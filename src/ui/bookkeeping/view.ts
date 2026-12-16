@@ -220,6 +220,9 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
     if (res.gate.open && res.ledgerErrors.length > 0) out.push(callout('error', 'Raportin rivejä ei voitu lukea:', res.ledgerErrors));
 
     out.push(downloadBlock(res));
+    const print = el('button', { className: 'btn btn--secondary bk-print', attrs: { type: 'button' } }, [icon('download'), 'Tulosta']);
+    print.addEventListener('click', () => window.print());
+    out.push(print);
     return out;
   }
 
@@ -227,7 +230,7 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
     const w: string[] = [];
     if (res.suspects.length > 0) {
       const rows = res.suspects
-        .map((s) => `${formatDate(s.bookingDate)} ${euros(s.amountCents)} (${s.payer || 'maksaja puuttuu'})`)
+        .map((s) => `${formatDate(s.bookingDate)} ${euros(s.amountCents)}`)
         .join('; ');
       w.push(
         `${plural(res.suspects.length, 'tiliotteen rivi muistuttaa', 'tiliotteen riviä muistuttaa')} MobilePay-tilitystä, ` +

@@ -557,3 +557,23 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
   .bk-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .input--mono { font: 13px/1.6 var(--font-mono); }
+
+/* Bookkeeping results */
+.bk-heading { font-size: 18px; font-weight: 600; margin-top: 8px; }
+.bk-card { display: grid; gap: 12px; }
+.bk-sub { font-size: 14px; font-weight: 600; margin-top: 4px; }
+.bk-hint { display: block; font-size: 13px; color: var(--ink-muted); }
+.bk-amount { display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
+.bk-copy { width: 28px; height: 28px; color: var(--ink-subtle); }
+.bk-copy .icon { width: 14px; height: 14px; }
+.bk-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
+.bk-details summary { cursor: pointer; font-weight: 500; }
+.bk-details > * + * { margin-top: 8px; }
+.bk-action { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--warning); }
+.bk-action .icon { width: 14px; height: 14px; flex: none; }
+.bk-notes td { padding-top: 0; font-size: 13px; color: var(--ink-muted); }
+.bk-total th, .bk-total td { background: none; text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--ink); font-weight: 600; border-top: 1px solid var(--line); padding: 10px 16px; text-align: left; }
+.bk-total td.is-num { text-align: right; }
+.bk-reconline { font-size: 14px; color: var(--ink-muted); }
+.bk-print { justify-self: start; }
+#bk-results { display: grid; gap: 16px; }
