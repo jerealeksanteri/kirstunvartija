@@ -406,6 +406,50 @@
         </div>
       </details>
 
+      <details class="panel template-panel" id="bookkeeping-panel">
+        <summary class="panel__head">
+          <div class="panel__titles">
+            <h2>Kirjanpito <span class="field__optional">valinnainen</span></h2>
+            <p class="panel__desc">Tunnistussäännöt ja sarakenimet. Muuta vain, jos MobilePayn tai OP:n tiedostot muuttuvat.</p>
+          </div>
+          <svg class="icon template-panel__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <div class="panel__body bk-form">
+          <div class="field">
+            <label class="field__label" for="bk-payer-names">Maksajan nimet (yksi per rivi)</label>
+            <textarea class="textarea" id="bk-payer-names" rows="3" spellcheck="false" data-field="bk:payerNames"></textarea>
+            <p class="field__msg field__msg--error" data-error="bk:payerNames"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="bk-explanation">Tiliotteen selitys</label>
+            <input class="input" id="bk-explanation" type="text" autocomplete="off" data-field="bk:statementExplanation">
+            <p class="field__msg field__msg--error" data-error="bk:statementExplanation"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="bk-pattern">Tilitysviitteen rakenne</label>
+            <input class="input input--mono" id="bk-pattern" type="text" spellcheck="false" autocomplete="off" data-field="bk:referencePattern">
+            <p class="field__hint"><span>Säännöllinen lauseke. Ryhmä <code>(?&lt;myyntipaikka&gt;…)</code> on pakollinen, <code>(?&lt;paiva&gt;…)</code> (PPKKVV) valinnainen.</span></p>
+            <p class="field__msg field__msg--error" data-error="bk:referencePattern"></p>
+          </div>
+          <label class="check" for="bk-ignore-spaces">
+            <input id="bk-ignore-spaces" type="checkbox">
+            <span><span class="check__title">Poista välilyönnit</span></span>
+          </label>
+          <label class="check" for="bk-ignore-zeros">
+            <input id="bk-ignore-zeros" type="checkbox">
+            <span><span class="check__title">Poista etunollat</span></span>
+          </label>
+          <fieldset class="bk-group"><legend class="field__label">Rivityypit (MobilePayn raportti)</legend><div class="bk-grid" id="bk-types"></div></fieldset>
+          <fieldset class="bk-group"><legend class="field__label">OP:n tiliote</legend><div class="bk-grid" id="bk-op"></div></fieldset>
+          <fieldset class="bk-group"><legend class="field__label">MobilePayn raportti</legend><div class="bk-grid" id="bk-mp"></div></fieldset>
+          <div>
+            <button type="button" class="btn btn--ghost btn--sm" id="bk-reset">
+              <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Palauta oletukset
+            </button>
+          </div>
+        </div>
+      </details>
+
       <section class="panel" aria-labelledby="h-backup">
         <header class="panel__head">
           <div class="panel__titles">

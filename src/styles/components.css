@@ -547,3 +547,13 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
   .dropzone { padding: 20px 14px; }
   .bk-download .btn { width: 100%; }
 }
+
+/* Bookkeeping settings */
+.bk-form { display: grid; gap: 16px; }
+.bk-group { margin: 0; padding: 0; border: 0; min-width: 0; }
+.bk-group legend { padding: 0; margin-bottom: 8px; }
+.bk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+@media (max-width: 520px) {
+  .bk-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.input--mono { font: 13px/1.6 var(--font-mono); }
