@@ -1,6 +1,6 @@
-# MobilePay Link Generator
+# MobilePay Helper
 
-Creates MobilePay payment links, QR codes and e-mail-ready payment instructions for associations (yhdistykset). Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
+MobilePay Helper bundles two tools for associations (yhdistykset): a payment-link tool (MobilePay payment links, QR codes and e-mail-ready payment instructions) and a bookkeeping aid that turns MobilePay reports and a bank statement into settlement summaries. Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
 
 Everything (settings and saved links) is stored in the browser's localStorage only. Nothing is sent anywhere.
 
@@ -15,11 +15,11 @@ Everything (settings and saved links) is stored in the browser's localStorage on
 
 ## Download
 
-Installers for macOS (Apple Silicon and Intel), Windows and Linux are on the [Releases page](https://github.com/jerealeksanteri/mobilepay-link-generator/releases/latest).
+Installers for macOS (Apple Silicon and Intel), Windows and Linux are on the [Releases page](https://github.com/jerealeksanteri/mobilepay-helper/releases/latest).
 
 The builds are not signed with paid developer certificates, so the first launch shows a warning:
 
-- **macOS:** open the app once, dismiss the warning, then choose *System Settings → Privacy & Security → Open Anyway*. If macOS says the app is damaged, run `xattr -cr "/Applications/MobilePay Link Generator.app"`.
+- **macOS:** open the app once, dismiss the warning, then choose *System Settings → Privacy & Security → Open Anyway*. If macOS says the app is damaged, run `xattr -cr "/Applications/MobilePay Helper.app"`.
 - **Windows:** in the SmartScreen dialog, choose *More info → Run anyway*.
 - **Linux:** make the AppImage executable (`chmod +x`), or install the `.deb` / `.rpm`.
 

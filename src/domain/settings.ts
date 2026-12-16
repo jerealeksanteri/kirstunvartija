@@ -32,7 +32,7 @@ export type SettingsDraft = Settings;
 /** Field errors keyed by "name" | "iban" | "bic" | "sp:<id>:label" | "sp:<id>:number". */
 export type SettingsErrors = Readonly<Record<string, string>>;
 
-export const SETTINGS_FILE_APP = 'mobilepay-link-generator';
+export const SETTINGS_FILE_APP = 'mobilepay-helper';
 
 export function newId(): string {
   return Math.random().toString(36).slice(2, 10);

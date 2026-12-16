@@ -55,11 +55,22 @@ describe('settings file', () => {
   it('round-trips through export and import', () => {
     const { settings } = validateSettings(draft({ template: 'Oma {linkki}' }));
     const file = JSON.parse(JSON.stringify(toSettingsFile(settings!)));
-    expect(file.app).toBe('mobilepay-link-generator');
+    expect(file.app).toBe('mobilepay-helper');
     const back = validateSettings(parseSettings(file)!).settings;
     expect(back?.organisation).toEqual(settings?.organisation);
     expect(back?.salesPoints.map((s) => [s.label, s.number])).toEqual([['Tapahtumat', '12345']]);
     expect(back?.template).toBe('Oma {linkki}');
+  });
+
+  it('imports files written by MobilePay Link Generator', () => {
+    const organisation = { name: 'Testi ry', iban: 'FI21 1234 5600 0007 85', bic: 'OKOYFIHH' };
+    const parsed = parseSettings({
+      app: 'mobilepay-link-generator',
+      version: 1,
+      organisation,
+      salesPoints: [{ label: 'Tapahtumat', number: '12345' }],
+    });
+    expect(parsed?.organisation).toEqual(organisation);
   });
 
   it('rejects files that are not settings', () => {

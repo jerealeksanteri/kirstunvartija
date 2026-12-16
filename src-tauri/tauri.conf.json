@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "MobilePay Link Generator",
+  "productName": "MobilePay Helper",
   "version": "../package.json",
-  "identifier": "io.github.jerealeksanteri.mobilepay-link-generator",
+  "identifier": "io.github.jerealeksanteri.mobilepay-helper",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "MobilePay Link Generator",
+        "title": "MobilePay Helper",
         "width": 1280,
         "height": 900,
         "minWidth": 400,
@@ -30,8 +30,8 @@
     "active": true,
     "targets": "all",
     "category": "Finance",
-    "shortDescription": "MobilePay-maksulinkit, QR-koodit ja maksuohjeet yhdistyksille",
-    "longDescription": "Luo MobilePay-maksulinkkejä, QR-koodeja ja sähköpostivalmiita maksuohjeita yhdistyksen maksuille.",
+    "shortDescription": "MobilePay-maksulinkit, QR-koodit, maksuohjeet ja tiliotteen kirjanpitoapu yhdistyksille",
+    "longDescription": "Luo MobilePay-maksulinkkejä, QR-koodeja ja sähköpostivalmiita maksuohjeita sekä muodosta MobilePay-raporteista ja tiliotteesta kirjanpidon tilitysyhteenvedot.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

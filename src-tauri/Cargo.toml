@@ -1,15 +1,15 @@
 [package]
-name = "mobilepay-link-generator"
+name = "mobilepay-helper"
 version = "0.0.0" # the app version comes from package.json (see tauri.conf.json)
-description = "MobilePay Link Generator desktop app"
+description = "MobilePay Helper desktop app: payment links and bookkeeping aid"
 authors = []
 license = ""
-repository = "https://github.com/jerealeksanteri/mobilepay-link-generator"
+repository = "https://github.com/jerealeksanteri/mobilepay-helper"
 edition = "2024"
 rust-version = "1.92"
 
 [lib]
-name = "mobilepay_link_generator_lib"
+name = "mobilepay_helper_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

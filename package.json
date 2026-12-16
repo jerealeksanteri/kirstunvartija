@@ -1,8 +1,8 @@
 {
-  "name": "mobilepay-link-generator",
+  "name": "mobilepay-helper",
   "private": true,
-  "version": "3.0.1",
-  "description": "MobilePay Link Generator: MobilePay-maksulinkit, QR-koodit ja maksuohjeet yhdistyksille.",
+  "version": "1.0.0",
+  "description": "MobilePay Helper: MobilePay-maksulinkit, QR-koodit ja tiliotteen kirjanpitoapu yhdistyksille.",
   "type": "module",
   "scripts": {
     "dev": "vite",

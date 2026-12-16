@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-  mobilepay_link_generator_lib::run();
+  mobilepay_helper_lib::run();
 }

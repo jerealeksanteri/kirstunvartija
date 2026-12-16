@@ -4,7 +4,7 @@
  * entered on first launch and editable under "Asetukset".
  */
 
-export const APP_NAME = 'MobilePay Link Generator';
+export const APP_NAME = 'MobilePay Helper';
 
 export const MOBILEPAY_LINK_BASE = 'https://mobilepay.fi/Yrityksille/Maksulinkki/maksulinkki-vastaus';
 
@@ -13,7 +13,7 @@ export const OTHER_SALES_POINT = 'other';
 
 /** localStorage keys. Everything stays in this browser only. */
 export const STORAGE_KEYS = {
-  settings: 'mplg-settings-v1',
-  saved: 'mplg-saved-links-v1',
-  mode: 'mplg-mode',
+  settings: 'mph-settings-v1',
+  saved: 'mph-saved-links-v1',
+  mode: 'mph-mode',
 } as const;

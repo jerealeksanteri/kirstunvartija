@@ -1,3 +1,4 @@
+import { APP_NAME } from '../config';
 import { ACCENTS, DEFAULT_ACCENT_ID, accentById } from '../domain/accents';
 import { slugify, toIsoDate } from '../domain/format';
 import { formatIban } from '../domain/iban';
@@ -267,7 +268,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
         draft = null;
       }
       if (!draft) {
-        toast('Tiedosto ei ole MobilePay Link Generatorin asetustiedosto.', { tone: 'error' });
+        toast('Tiedosto ei ole MobilePay Helperin asetustiedosto.', { tone: 'error' });
         return;
       }
       fill(draft);
@@ -288,7 +289,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       cancel.hidden = setup;
       callout.hidden = !setup;
       save.textContent = setup ? 'Aloita käyttö' : 'Tallenna asetukset';
-      document.title = `${setup ? 'Tervetuloa' : 'Asetukset'} · MobilePay Link Generator`;
+      document.title = `${setup ? 'Tervetuloa' : 'Asetukset'} · ${APP_NAME}`;
 
       fill(current ?? emptySettings());
 
