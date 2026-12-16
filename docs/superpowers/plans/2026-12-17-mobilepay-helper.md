@@ -271,6 +271,7 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   - `it('flags a matching reference with an unknown payer as suspect')`: payer `'NEW NAME OY'` → `'suspect'`.
   - `it('flags a matching reference with a different explanation as suspect')`.
   - `it('leaves ordinary rows alone')`: a row with reference `'1834'` → `'other'`.
+  - `it('keeps an outgoing payment to Vipps MobilePay')`: row `{ date: '20.12.2026', amount: '-83,51', ref: 'RF18 5390 0754 7034', payer: 'VIPPS MOBILEPAY AS', explanation: 'TILISIIRTO' }` (a top-up invoice payment) → `kind` `'other'`, and `salesPoint` is null. The name matches, but the reference does not match the settlement pattern, so the row stays on the statement. Task 10 asserts it is still in the cleaned file.
   - `it('reports the date range')`: `from`/`to` are the min/max booking dates.
   - `it('fails with the line number on a bad amount')`: the error contains `'rivi 3'` and `'Määrä EUROA'`.
   - `it('fails listing missing columns')`: the error contains the missing column name.
@@ -349,8 +350,8 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   3. Sort the oriented slices by their first `bookingDate` and concatenate them, dropping rows whose `key` was already seen (count `duplicates`).
   4. Re-check the chain across the joins. A break gives the same error, naming both files ("raporttien väliin jää aukko").
   5. Cut periods after each `payout` row **only**. Top-up, credit note, correction and unknown rows stay inside the period. Trailing rows after the last payout form one `open` period.
-  6. `openingBalanceCents = rows[0].balance − rows[0].amount`; a value ≠ 0 gives `incomplete-start`.
-  7. For payout periods, the sum of `amountCents` over all non-payout rows ≠ `payoutCents` gives `sum-mismatch`. Unknown rows are included in that sum and listed in `unknownTypes`; they are not an issue by themselves.
+  6. `openingBalanceCents = rows[0].balance − rows[0].amount`; a value ≠ 0 gives `incomplete-start`. Only the first period of a ledger can have it, because every later period starts after a payout at saldo 0.
+  7. For complete payout periods (no `incomplete-start`), the sum of `amountCents` over all non-payout rows ≠ `payoutCents` gives `sum-mismatch`. Unknown rows are included in that sum and listed in `unknownTypes`; they are not an issue by themselves.
 
   Fees come **only** from `fees` rows.
 
@@ -382,11 +383,11 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
 - Consumes: `Statement`, `StatementRow` (Task 5); `Ledger`, `Period` (Task 7); `referenceKey` (Task 4); `isReference`, `normaliseReference` (`src/domain/reference.ts`); `SalesPoint` (`src/domain/settings.ts`).
 - Produces:
   ```ts
-  export type MatchStatus = 'ok' | 'difference' | 'check' | 'missing';
+  export type MatchStatus = 'ok' | 'difference' | 'check' | 'missing' | 'incomplete';
   export interface Match {
     readonly row: StatementRow; readonly period: Period | null; readonly status: MatchStatus;
     readonly differenceCents: number;  // row.amountCents − period.payoutCents; 0 when missing
-    readonly notes: readonly string[]; // Finnish, e.g. 'Raportin aikaväli alkaa kesken tilityksen – laajenna aikaväliä taaksepäin.'
+    readonly notes: readonly string[]; // Finnish, e.g. the unknown-type note
   }
   export interface Totals {
     readonly sale: number; readonly refund: number; readonly fees: number;
@@ -398,6 +399,13 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
     readonly references: readonly { readonly reference: string; readonly saleCents: number; readonly count: number }[] | null;
     readonly noReference: { readonly saleCents: number; readonly count: number; readonly items: readonly { readonly date: string; readonly cents: number; readonly message: string }[] };
     readonly refunds: readonly { readonly date: string; readonly cents: number }[];
+    readonly voucher: readonly VoucherLine[];
+  }
+  export interface VoucherLine {
+    readonly label: string;                 // 'Pankki' | 'Netto (siirtosaamisia vastaan)' | 'MobilePay-palkkiot' | 'Myynti, viite 1834' | 'Myynti ilman viitettä' | 'Myynti' | raw type name
+    readonly debit: number; readonly credit: number; // cents, both ≥ 0, one of them 0
+    readonly chooseAccount: boolean;        // true → UI shows "valitse tili Kitsaassa"
+    readonly needsAction: string | null;    // 'Tuntematon rivityyppi – selvitä, mitä se on, ennen kuin kirjaat.' for unknown types
   }
   export interface Reconciliation {
     readonly matches: readonly Match[];
@@ -407,7 +415,9 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
     readonly unpaid: readonly Period[];           // open periods with rows dated inside statement from..to
     readonly suspects: readonly StatementRow[];
     readonly ledgerErrors: readonly string[];
-    readonly counts: { readonly ok: number; readonly difference: number; readonly check: number; readonly missing: number };
+    readonly counts: { readonly ok: number; readonly difference: number; readonly check: number; readonly missing: number; readonly incomplete: number };
+    readonly incompleteNotices: readonly string[]; // one per incomplete settlement on the statement
+    readonly needsAction: readonly { readonly salesPoint: string; readonly rawType: string; readonly count: number; readonly cents: number }[];
   }
   export function reconcile(statement: Statement, ledgers: readonly Ledger[], salesPoints: readonly SalesPoint[], s: BookkeepingSettings): Reconciliation;
   ```
@@ -417,21 +427,33 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   - Status:
     - `missing`: no period found. Note: "Tilitystä ei löydy raporteista. Raportin aikaväli on luultavasti liian kapea, tai myyntipaikan raportti puuttuu."
     - `difference`: the amounts differ.
-    - `check`: the period has issues.
-    - `ok`: none of the above.
-  - Totals use only matched periods. Each row goes to `previousYear` when `year(row.bookingDate) < year(match.row.bookingDate)`, otherwise to `current`.
+    - `incomplete`: the period has `incomplete-start`. This is not a reconciliation error. It is not compared, its rows are excluded from all totals, and `incompleteNotices` gets "Myyntipaikan <name> raportti alkaa kesken tilitysjakson, joten tilitykseltä <d.m.yyyy of OP booking> puuttuu rivejä. Lataa raportti, joka alkaa aikaisemmasta päivästä." An incomplete period that is not on the statement produces nothing.
+    - `check`: the period has `sum-mismatch`.
+    - `ok`: none of the above. Unknown types never change the status. They add the note "Tilityksessä on tuntematon rivityyppi <type> (<n> kpl, <amount> €)." and an entry in `needsAction`.
+  - Totals use only matched periods with status other than `incomplete` and `missing`. Each row goes to `previousYear` when `year(row.bookingDate) < year(match.row.bookingDate)`, otherwise to `current`.
   - `fees` is the sum of `fees` rows only. `net` is the sum of all non-payout rows' `amountCents` per bucket. Over both buckets, the net of the matched settlements equals the sum of their statement amounts when everything matches.
   - Names: the Link Generator sales point label if its `number` equals `salesPoint`, else `salesPointName`.
   - `references` is non-null when at least one sale has `isReference(message)`. It is keyed by `normaliseReference(message)` and sorted by reference.
   - Sales without a valid reference go to `noReference`.
   - Order: sales points sorted by name; matches by booking date, then sales point.
+  - `voucher` per bucket, built from that bucket's totals:
+    - debit `Pankki` = net (label `Netto (siirtosaamisia vastaan)` in `previousYear`); when net < 0, it is a credit instead;
+    - debit `MobilePay-palkkiot` = −fees;
+    - credit sales: one line per reference (`Myynti, viite <ref>`) plus `Myynti ilman viitettä`, or a single `Myynti` line when `references` is null;
+    - one line per refund / top-up / credit note / correction / unknown type (raw type name as label), with `chooseAccount: true`; negative amounts are debit, positive credit;
+    - unknown types also get `needsAction`;
+    - zero lines are omitted.
 
 - [ ] **Step 1: Write the failing tests** (statement via `opCsv` using `mobilePayRef(...).bank`; reports via `ledger`):
   - `it('matches settlements by reference and marks them ok')`.
   - `it('takes exactly the settlements on the statement')`: the report covers Sep 25 – Nov 5 and the statement covers October, with one settlement dated 30.9. booked by OP on 1.10. → that settlement is included; September-booked and November-booked ones go to `notOnStatement`.
   - `it('reports a statement row without a report settlement as missing')`: the note text is exactly as above.
   - `it('reports amount differences')`: the statement says 133,61 → `difference`, `differenceCents` 1.
-  - `it('marks incomplete-start and sum-mismatch as check')`.
+  - `it('marks sum-mismatch as check')`.
+  - `it('reports a mid-period report start as incomplete, not as an error')`: drop the first rows of a weekly ledger whose settlement is on the statement → status `incomplete`, `counts.check` 0 and `counts.difference` 0, the totals exclude that settlement, and `incompleteNotices[0]` is exactly the text above.
+  - `it('ignores an incomplete period that is not on the statement')`.
+  - `it('always balances the voucher')`: for fixtures with refunds, top-up (+), credit note (−), correction (+ and −), an unknown type and a cross-year split, every bucket's `sum(debit) === sum(credit)`, and net = sale + fees + all other items (signed).
+  - `it('marks unknown types as needing action without failing the match')`: status `ok`, the voucher line has `needsAction` set, and the run's `needsAction` lists the type.
   - `it('splits sales by vakioviite and lists the rest as no reference')`:
     - sales: `1834` ×2 (1700 each), `1821` ×1 (2500), `''` ×1 (500), `'kalja'` ×1 (300);
     - expected `references` `[{ reference: '1821', saleCents: 2500, count: 1 }, { reference: '1834', saleCents: 3400, count: 2 }]`;
@@ -519,6 +541,7 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   - `it('counts duplicates when the same report is dropped twice')`: `duplicates` equals the report's row count and the totals are unchanged. *(Review Focus 1)*
   - `it('marks a second statement as not used')`.
   - `it('reports unknown files without failing the run')`: an `.xlsx`-like random byte array, an empty file and a CSV with other columns → each is `unknown` with an error. *(Review Focus 2)*
+  - `it('keeps the outgoing Vipps MobilePay payment in the cleaned statement')`: the Task 5 fixture row is still in `readCsv(cleaned)`.
   - `it('handles a statement without MobilePay rows')`: `removedRows` 0, counts zero, `cleaned` byte-identical to the input. *(Review Focus 3)*
   - `it('says what is missing')`: the notices as specified.
   - `it('flags a multi-month statement')`: `multiMonth` true.
@@ -564,7 +587,8 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
 - [ ] **Step 2: Implement the summary panel** (spec, "Yhteenveto"):
   - the statement month or range, with the multi-month note;
   - rows total / removed / kept;
-  - counts per status;
+  - counts per status (`incomplete` worded "odottaa laajempaa raporttia", not as an error);
+  - `incompleteNotices` (neutral callout) and the "Vaatii toimenpiteen" list from `needsAction` (warning callout);
   - "K tilitystä ei tällä tiliotteella", "P päällekkäistä riviä ohitettu";
   - warnings for suspects, ledger errors, top-ups, unpaid rows, refunds and unknown types.
   
@@ -610,7 +634,8 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
 - Consumes: `BookkeepingResult` (Task 10); `copyText` (`src/services/clipboard.ts`); `formatCents`, `centsForClipboard` (Task 3).
 
 - [ ] **Step 1: Sales point cards** ("Summat myyntipaikoittain"). One `.panel` per `current` entry:
-  - `.kv` rows: Myynti brutto, Hyvitykset, Palkkiot, Netto, and the settlement count;
+  - `.kv` rows: Myynti brutto, Hyvitykset, Palkkiot, Muut rivit, Netto, and the settlement count;
+  - a "Tositerivit" table (Selite, Debet, Kredit) from `voucher`, with a totals row showing that debit = credit; `chooseAccount` lines show the hint "valitse tili Kitsaassa"; `needsAction` lines get a warning icon and the text;
   - a reference table (Viite, Brutto, Maksuja) when `references` is non-null;
   - an "Ilman viitettä" row with a `<details>` list of `date · amount · message`;
   - a refunds list.
@@ -619,7 +644,8 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
 - [ ] **Step 2: Previous year section.** When `previousYear` is non-empty, render the same cards under the heading "Edellisen vuoden myynnit (siirtosaamiset)", with one sentence explaining that these are excluded from the month. Add a reconciliation line: current net + previous-year net = the statement's MobilePay total.
 - [ ] **Step 3: Reconciliation table** (`.table`), one row per match:
   - columns: OP kirjauspäivä, Myyntipaikka, Jakso (first–last date), Tiliote, Raportti, Ero, Tila;
-  - the Tila column is a status pill with icon and text ("Täsmää", "Ero", "Tarkistettava", "Ei raportissa");
+  - the Tila column is a status pill with icon and text ("Täsmää", "Ero", "Tarkistettava", "Ei raportissa", and the neutral, non-red "Raportti alkaa kesken");
+  - `incompleteNotices` and `needsAction` show in the summary panel (Task 11) as their own callouts: neutral for incomplete, warning for needs action;
   - notes go under the row.
   
   Below the table:
