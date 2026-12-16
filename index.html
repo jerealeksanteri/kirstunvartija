@@ -260,7 +260,37 @@
   <main id="bookkeeping-view" class="container page" tabindex="-1" hidden aria-labelledby="bookkeeping-title">
     <div class="page-head">
       <h1 id="bookkeeping-title">Kirjanpito</h1>
+      <p>Pudota tähän kuukauden OP:n tiliote ja MobilePayn raportit (CSV). Sovellus täsmäyttää tilitykset ja puhdistaa tiliotteen.</p>
+      <p class="page-head__privacy">Tiedostoja ei tallenneta. Ne unohdetaan, kun poistut tältä sivulta.</p>
     </div>
+
+    <section class="panel" aria-labelledby="bk-intake-title">
+      <div class="panel__head">
+        <h2 id="bk-intake-title">Tiedostot</h2>
+        <button class="btn btn--ghost btn--sm" type="button" id="bk-clear" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Tyhjennä
+        </button>
+      </div>
+      <div class="panel__body bk-intake">
+        <div class="dropzone" id="bk-drop">
+          <svg class="icon dropzone__icon" aria-hidden="true"><use href="#i-upload"/></svg>
+          <p class="dropzone__title">Pudota CSV-tiedostot tähän</p>
+          <p class="dropzone__text">tai valitse ne koneelta</p>
+          <button class="btn btn--secondary" type="button" id="bk-pick">Valitse tiedostot</button>
+          <input type="file" id="bk-input" multiple accept=".csv,text/csv" hidden aria-label="Valitse CSV-tiedostot">
+        </div>
+        <ul class="file-list" id="bk-files" aria-label="Lisätyt tiedostot"></ul>
+      </div>
+    </section>
+
+    <section class="panel" id="bk-summary" aria-labelledby="bk-summary-title" aria-live="polite" hidden>
+      <div class="panel__head">
+        <h2 id="bk-summary-title">Yhteenveto</h2>
+      </div>
+      <div class="panel__body" id="bk-summary-body"></div>
+    </section>
+
+    <div id="bk-results"></div>
   </main>
 
   <!-- Settings; also the first-launch setup -->

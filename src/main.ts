@@ -21,6 +21,7 @@ import { parseRoute } from './routing';
 import { byId } from './ui/dom';
 import { createInstructions } from './ui/instructions';
 import { createPaymentForm } from './ui/payment-form';
+import { createBookkeepingView } from './ui/bookkeeping/view';
 import { createSavedList } from './ui/saved-list';
 import { createSettingsView } from './ui/settings-view';
 import { createSummary } from './ui/summary';
@@ -53,6 +54,7 @@ const savedList = createSavedList({
   onOpen: openSaved,
   onDelete: deleteSaved,
 });
+const bookkeepingView = createBookkeepingView({ getSettings: () => settings! });
 const settingsView = createSettingsView({ onSave: saveSettings, onAccentPreview: applyAccent });
 
 function instructionContext(s: Settings): InstructionContext {
@@ -97,6 +99,7 @@ const TOOL_NAMES = { links: 'Link Generator', bookkeeping: "Bookkeeper's Helper"
 
 function route(): void {
   const r = parseRoute(location.hash);
+  if (r.view !== 'bookkeeping' || !settings) bookkeepingView.close();
   const setup = !settings;
   const tool = r.view === 'links' || r.view === 'bookkeeping' ? TOOL_NAMES[r.view] : null;
 
@@ -107,6 +110,7 @@ function route(): void {
     showView('main');
   } else if (r.view === 'bookkeeping') {
     showView('bookkeeping-view');
+    bookkeepingView.open();
   } else {
     showView('menu-view');
   }
