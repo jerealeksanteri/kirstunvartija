@@ -427,7 +427,7 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   - Status:
     - `missing`: no period found. Note: "Tilitystä ei löydy raporteista. Raportin aikaväli on luultavasti liian kapea, tai myyntipaikan raportti puuttuu."
     - `difference`: the amounts differ.
-    - `incomplete`: the period has `incomplete-start`. This is not a reconciliation error. It is not compared, its rows are excluded from all totals, and `incompleteNotices` gets "Myyntipaikan <name> raportti alkaa kesken tilitysjakson, joten tilitykseltä <d.m.yyyy of OP booking> puuttuu rivejä. Lataa raportti, joka alkaa aikaisemmasta päivästä." An incomplete period that is not on the statement produces nothing.
+    - `incomplete`: the period has `incomplete-start`. This is not a reconciliation error. It is not compared, its rows are excluded from all totals, and `incompleteNotices` gets "Myyntipaikan <name> raportti alkaa kesken tilitysjakson, joten tilitykseltä <d.m.yyyy of OP booking> puuttuu rivejä. Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin lataat raportin, joka alkaa aikaisemmasta päivästä." An incomplete period that is not on the statement produces nothing.
     - `check`: the period has `sum-mismatch`.
     - `ok`: none of the above. Unknown types never change the status. They add the note "Tilityksessä on tuntematon rivityyppi <type> (<n> kpl, <amount> €)." and an entry in `needsAction`.
   - Totals use only matched periods with status other than `incomplete` and `missing`. Each row goes to `previousYear` when `year(row.bookingDate) < year(match.row.bookingDate)`, otherwise to `current`.
@@ -519,8 +519,11 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   export interface BookkeepingResult extends Reconciliation {
     readonly statement: { readonly fileName: string; readonly from: string; readonly to: string; readonly multiMonth: boolean; readonly totalRows: number; readonly removedRows: number; readonly keptRows: number };
     readonly duplicates: number;
-    readonly cleaned: Uint8Array;
+    readonly cleaned: Uint8Array | null;   // null when the gate is closed
     readonly cleanedFileName: string;
+    readonly gate: { readonly open: true } | { readonly open: false; readonly reasons: readonly string[] };
+    readonly removedCents: number;         // sum of removed statement rows
+    readonly voucherNetCents: number;      // Σ over current + previousYear of (debit − credit) on 'Pankki' / 'Netto (siirtosaamisia vastaan)' lines
   }
   export interface BookkeepingRun { readonly files: readonly FileStatus[]; readonly result: BookkeepingResult | null; readonly notice: string | null }
   export function detectKind(header: readonly string[], s: BookkeepingSettings): FileKind;
@@ -534,6 +537,12 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
     - A thrown decode/parse error also gives `unknown` with "Tiedostoa ei voitu lukea CSV-tiedostona."
   - Files of kind `statement` beyond the first are not used: their `error` is "Vain yksi tiliote kerrallaan – poista toinen." (The UI asks before adding a second; this is the domain guard.)
   - Removed rows are all `mobilepay` rows, including `missing` ones.
+  - **Gate** (spec, "Latauksen ehto"): `gate.open` only when `removedCents === voucherNetCents`. When it is closed:
+    - `cleaned` is null;
+    - `reasons` lists one Finnish message per `incomplete`, `missing`, `difference` and `check` match, using the texts from the spec;
+    - if the sums still differ with no such match, `reasons` gets the generic message with both amounts.
+  
+  The UI never sees `cleaned` while the gate is closed.
   - `result` is null when there is no valid statement. `notice` is then "Lisää OP:n tiliote." (or "Lisää MobilePayn raportit." when there is a statement but no report).
 
 - [ ] **Step 1: Write the failing end-to-end tests:**
@@ -542,6 +551,10 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   - `it('marks a second statement as not used')`.
   - `it('reports unknown files without failing the run')`: an `.xlsx`-like random byte array, an empty file and a CSV with other columns → each is `unknown` with an error. *(Review Focus 2)*
   - `it('keeps the outgoing Vipps MobilePay payment in the cleaned statement')`: the Task 5 fixture row is still in `readCsv(cleaned)`.
+  - `it('opens the gate only when removed rows equal the voucher net')`: in the full-month fixture, `removedCents === voucherNetCents` and the gate is open, with previous-year buckets included in a January fixture.
+  - `it('closes the gate for a mid-period report start')`: `cleaned` is null and `reasons[0]` equals the incomplete message for that sales point and date.
+  - `it('closes the gate for a missing report')` and `it('closes the gate for a difference')`: the reason texts are exactly as in the spec.
+  - `it('keeps the gate open when the incomplete period is not on the statement')`.
   - `it('handles a statement without MobilePay rows')`: `removedRows` 0, counts zero, `cleaned` byte-identical to the input. *(Review Focus 3)*
   - `it('says what is missing')`: the notices as specified.
   - `it('flags a multi-month statement')`: `multiMonth` true.
@@ -593,6 +606,11 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   - warnings for suspects, ledger errors, top-ups, unpaid rows, refunds and unknown types.
   
   Add the button "Lataa puhdistettu tiliote" with the caption "Poistettu N MobilePay-riviä, jäljellä M." It calls `saveFile(result.cleaned, { fileName: result.cleanedFileName, filter: { name: 'CSV-tiedosto', extensions: ['csv'] } })`.
+
+  When `gate.open` is false:
+  - the button is disabled;
+  - an error callout directly above it lists `gate.reasons` verbatim, so the reason and the fix are in the same message;
+  - the browser check includes a mid-period fixture to confirm this.
 - [ ] **Step 3: Verify in the browser** with fixture files. Generate them with a throwaway script in the scratchpad that imports `fixtures.ts` via `npx tsx` (do not commit the files):
   - drag-and-drop and the picker both work;
   - unknown and second-statement flows behave as specified;
@@ -635,7 +653,8 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
 
 - [ ] **Step 1: Sales point cards** ("Summat myyntipaikoittain"). One `.panel` per `current` entry:
   - `.kv` rows: Myynti brutto, Hyvitykset, Palkkiot, Muut rivit, Netto, and the settlement count;
-  - a "Tositerivit" table (Selite, Debet, Kredit) from `voucher`, with a totals row showing that debit = credit; `chooseAccount` lines show the hint "valitse tili Kitsaassa"; `needsAction` lines get a warning icon and the text;
+  - while `gate.open` is false, the "Tositerivit" table and every copy button are replaced by a short callout: "Tositerivejä ei voi ladata – katso syy yhteenvedosta." The totals and the reconciliation stay visible;
+  - otherwise a "Tositerivit" table (Selite, Debet, Kredit) from `voucher`, with a totals row showing that debit = credit; `chooseAccount` lines show the hint "valitse tili Kitsaassa"; `needsAction` lines get a warning icon and the text;
   - a reference table (Viite, Brutto, Maksuja) when `references` is non-null;
   - an "Ilman viitettä" row with a `<details>` list of `date · amount · message`;
   - a refunds list.

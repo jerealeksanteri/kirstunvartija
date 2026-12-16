@@ -175,7 +175,7 @@ Jos viite vastaa rakennetta mutta selitys tai maksaja ei täsmää, rivi jää t
 2. **Järjestys saldoketjusta.** Myyntipaikan rivien järjestys varmistetaan saldoketjulla: jokaisen rivin `Saldo` = edellisen rivin `Saldo` + rivin `Summa`. Jos ketju toimii vain käänteisessä järjestyksessä (uusin ensin), rivit käännetään. Jos ketju katkeaa kummassakin järjestyksessä, näytetään virhe myyntipaikan ja rivinumeron kanssa, eikä myyntipaikan tilityksiä muodosteta arvaamalla. Erillisistä tiedostoista tulevien rivien kohdalla ketju katkeaa luonnollisesti, jos tiedostojen väliin jää aukko. Se näytetään samana virheenä.
 3. **Tilitykset.** Tilitykseen kuuluvat kaikki rivit edellisen Maksu suunniteltu -rivin jälkeen, kyseinen Maksu suunniteltu -rivi mukaan lukien. Kirjauspäivillä ei ole merkitystä, joten päivä-, viikko- ja kuukausitilitys sekä negatiivisen saldon jälkeinen usean päivän tilitys toimivat samalla tavalla. Ainoastaan Maksu suunniteltu päättää tilityksen. Myös Laskutettu saldon korotus, Hyvityslasku, Korjaus ja tuntemattomat tyypit ovat tavallisia rivejä seuraavassa tilityksessä.
 4. Tilityksen tunniste on Maksu suunniteltu -rivin `Tilaustunnus/Viite` ja summa −`Summa`. Jokaisesta tilityksestä lasketaan brutto (Toteutunut), hyvitykset (Hyvitys), palkkiot (Palkkiot vähennetty), muut rivit tyypeittäin (saldon korotus, hyvityslasku, korjaus, tuntemattomat) ja netto = kaikkien muiden rivien `Summa` yhteensä.
-5. **Vajaa ensimmäinen jakso.** Tilitysjakso alkaa aina nollasaldosta. Jos raportin ensimmäisen rivin `Saldo` − `Summa` ≠ 0, raportti alkaa keskeltä jaksoa, ja ensimmäiseltä tilitykseltä puuttuu rivejä. Sitä **ei näytetä täsmäytysvirheenä**. Tilitys saa oman tilan "Raportti alkaa kesken", sen lukuja ei lasketa summiin, ja käyttäjälle kerrotaan: "Myyntipaikan X raportti alkaa kesken tilitysjakson, joten tilitykseltä pp.kk.vvvv puuttuu rivejä. Lataa raportti, joka alkaa aikaisemmasta päivästä." Jos vajaa tilitys ei ole tiliotteella, siitä ei kerrota mitään.
+5. **Vajaa ensimmäinen jakso.** Tilitysjakso alkaa aina nollasaldosta. Jos raportin ensimmäisen rivin `Saldo` − `Summa` ≠ 0, raportti alkaa keskeltä jaksoa, ja ensimmäiseltä tilitykseltä puuttuu rivejä. Sitä **ei näytetä täsmäytysvirheenä**. Tilitys saa oman tilan "Raportti alkaa kesken", sen lukuja ei lasketa summiin, ja puhdistetun tiliotteen ja tositerivien lataus estetään (ks. Latauksen ehto). Syy ja ohje kerrotaan samassa viestissä: "Myyntipaikan X raportti alkaa kesken tilitysjakson, joten tilitykseltä pp.kk.vvvv puuttuu rivejä. Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin lataat raportin, joka alkaa aikaisemmasta päivästä." Jos vajaa tilitys ei ole tiliotteella, siitä ei kerrota mitään, eikä se estä latausta.
 6. **Sisäinen tarkistus** (täydelle tilitykselle): kaikkien muiden rivien `Summa` yhteensä = tilityksen summa. Poikkeama näytetään varoituksena tilityksen kohdalla.
 
 Raportin viimeiset rivit viimeisen Maksu suunniteltu -rivin jälkeen ovat vielä tilittämättä. Ne näytetään tietona otsikolla "Tilittämättä", jos niiden kirjauspäivät osuvat tiliotteen aikavälille. Jos tilityksessä on Laskutettu saldon korotus -rivi, sen kohdalla kerrotaan: "Saldo oli negatiivinen, ja MobilePay laskuttaa X € erikseen. Kirjaa lasku sen maksun yhteydessä." *(Rakentajan päätös: harvinainen, joten ei automaattista kirjausehdotusta.)*
@@ -186,7 +186,7 @@ Tiliote määrää kuukauden. Mukaan otetaan täsmälleen ne tilitykset, jotka o
 
 - Tiliotteen rivi ja raportin tilitys yhdistetään vertaamalla viitettä asetetulla vertailusäännöllä (välilyönnit ja etunollat pois).
 - Raporttien tilitykset, joita ei ole tiliotteella, näytetään tietona otsikolla "Ei tällä tiliotteella". Näytetään myyntipaikka, kirjauspäivä ja netto, ja oletuksena ne ovat suljettuna. Ne eivät ole virhe, eikä niitä lasketa summiin.
-- Tiliotteen MobilePay-riville, jolle ei löydy tilitystä mistään raportista, näytetään virhe: "Tilitystä ei löydy raporteista. Raportin aikaväli on luultavasti liian kapea, tai myyntipaikan raportti puuttuu." Rivistä näytetään päivämäärä, summa, viite ja viitteestä luettu myyntipaikka. Rivi poistetaan silti puhdistetusta tiliotteesta, koska se on tunnistettu MobilePay-riviksi, ja siitä varoitetaan erikseen. *(Rakentajan päätös: rivi kirjataan joka tapauksessa MobilePay-tositteelle, kun raportti on saatu.)*
+- Tiliotteen MobilePay-riville, jolle ei löydy tilitystä mistään raportista, näytetään virhe: "Tilitystä ei löydy raporteista. Raportin aikaväli on luultavasti liian kapea, tai myyntipaikan raportti puuttuu." Rivistä näytetään päivämäärä, summa, viite ja viitteestä luettu myyntipaikka. Koska rivillä ei ole vastaavaa tositeriviä, puhdistetun tiliotteen ja tositerivien lataus estetään, kunnes raportti on lisätty (ks. Latauksen ehto).
 
 ### Täsmäytys
 
@@ -206,6 +206,20 @@ Jokaiselle tiliotteen MobilePay-riville näytetään:
 - MobilePay-rivit poistetaan alkuperäisen tiedoston tavuista. Kaikki muu (otsikko, muut rivit, merkistö, rivinvaihdot, lopun rivinvaihto) säilyy tavulleen.
 - Latausnimi on `<alkuperäinen nimi>-ilman-mobilepay.csv`. Desktopissa tallennus käyttää tallennusdialogia (`saveFile`), selaimessa latausta.
 - Painikkeen vieressä lukee, montako riviä poistettiin ja montako jäi.
+
+### Latauksen ehto
+
+Tiliotteelta ei saa poistaa yhtään MobilePay-riviä ilman vastaavaa tositeriviä. Siksi on yleinen sääntö:
+
+> Tiliotteelta poistettujen MobilePay-rivien summa = tositerivien Pankki- ja Netto (siirtosaamisia vastaan) -rivien summa kaikkien myyntipaikkojen yli (debet − kredit).
+
+- Jos ehto ei täyty, sekä puhdistetun tiliotteen lataus että tositerivit (taulukot ja kopiointipainikkeet) estetään. Täsmäytys, summat ja yhteenveto näkyvät edelleen, jotta syyn voi selvittää.
+- Estetyn latauksen kohdalla kerrotaan aina syy ja korjausohje samassa viestissä. Syyt tilityksen tilan mukaan:
+  - **raportti alkaa kesken:** viesti Tilitysten muodostuksen kohdasta 5
+  - **ei raportissa:** "Tiliotteella on MobilePay-tilitys (pp.kk.vvvv, X €, myyntipaikka Y), jota ei löydy raporteista. Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin lisäät raportin, joka kattaa tämän tilityksen."
+  - **ero** tai **tarkistettava:** "Tilityksen pp.kk.vvvv summa raportissa (X €) ei vastaa tiliotetta (Y €). Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin ero on selvitetty."
+  - muu syy (yleinen tarkistus): "Tiliotteelta poistettavien MobilePay-rivien summa (X €) ei vastaa tositerivien nettosummaa (Y €). Puhdistettua tiliotetta ja tositerivejä ei voi ladata."
+- Sääntö tarkistetaan laskennan lopussa riippumatta siitä, mistä ero johtuu. Se toimii viimeisenä varmistuksena myös virheille, joita yksittäiset tilat eivät tunnista.
 
 ### Summat myyntipaikoittain
 
@@ -282,6 +296,7 @@ Värit ja ikonit erottavat tilat (ok / varoitus / virhe) niin, että tila näkyy
   - raportti alkaa kesken jakson: oma tila, ei täsmäytysvirhe, ei summiin
   - tositerivit täsmäävät aina (debet = kredit) kaikilla rivityypeillä
   - lähtevä maksu Vipps MobilePaylle ilman tilitysviitettä jää tiliotteelle
+  - latauksen ehto: poistettujen rivien summa = tositerivien netto; vajaa tilitys, puuttuva raportti, ero ja tarkistettava estävät latauksen syyn kanssa
   - tuntematon rivityyppi
   - puuttuva sarake
   - Windows-1252-tiliote
