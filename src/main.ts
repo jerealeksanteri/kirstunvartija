@@ -172,10 +172,29 @@ byId('copy-instructions').addEventListener('click', async () => {
   if (ok) toast('Maksuohje kopioitu – liitä se sähköpostiin');
   else toast('Selain esti kopioinnin. Valitse teksti ja kopioi käsin.', { tone: 'error' });
 });
+async function openLink(url: string): Promise<void> {
+  try {
+    await openExternal(url);
+  } catch {
+    toast('Linkkiä ei voitu avata. Kopioi se ja avaa selaimessa.', { tone: 'error' });
+  }
+}
+
 byId('test-link').addEventListener('click', (e) => {
   e.preventDefault();
-  if (current) void openExternal(current.url);
+  if (current) void openLink(current.url);
 });
+
+// Links inside the e-mail previews (the MobilePay button, {linkki}) would otherwise
+// navigate the whole app window away; open them in the browser instead.
+for (const id of ['instructions-preview', 'tpl-preview']) {
+  byId(id).addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
+    if (!a) return;
+    e.preventDefault();
+    void openLink(a.href);
+  });
+}
 byId('reset-form').addEventListener('click', () => {
   form.reset();
   update();
