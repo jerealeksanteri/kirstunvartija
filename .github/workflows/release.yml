@@ -99,7 +99,7 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
           releaseBody: |
-            Kaksi työkalua: Linkkigeneraattori (maksulinkit, QR-koodit ja maksuohjeet) ja Kirjanpitäjän apuri (OP-tiliote ja MobilePay-raportit Kitsas-tuontia varten).
+            Kaksi työkalua: Link Generator (maksulinkit, QR-koodit ja maksuohjeet) ja Bookkeeper's Helper (OP-tiliote ja MobilePay-raportit Kitsas-tuontia varten).
 
             ## Lataus
 

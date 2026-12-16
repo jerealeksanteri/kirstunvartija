@@ -241,6 +241,13 @@ document.querySelector('.skip-link')?.addEventListener('click', (e) => {
   visibleView.focus();
 });
 
+// A file dropped anywhere but the bookkeeping drop zone must not make the webview open it in place of the app.
+for (const type of ['dragover', 'drop'] as const) {
+  document.addEventListener(type, (e) => {
+    if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+  });
+}
+
 window.addEventListener('hashchange', route);
 
 if (settings) applySettings(settings);

@@ -109,6 +109,14 @@ export function validateBookkeeping(d: BookkeepingSettings): { settings: Bookkee
   }
 
   const types = trimNames(d.types, 'bk:type', 'Anna rivityypin nimi.', errors);
+  // Report rows are mapped by name, so two types with one name would send every such row to the later type.
+  const typeNames = new Set<string>();
+  for (const [key, name] of Object.entries(types) as [keyof MpTypes, string][]) {
+    const folded = name.toLowerCase();
+    if (!folded) continue;
+    if (typeNames.has(folded)) errors[`bk:type:${key}`] = 'Sama nimi on jo toisella rivityypillä.';
+    typeNames.add(folded);
+  }
   const opColumns = trimNames(d.opColumns, 'bk:op', 'Anna sarakkeen nimi.', errors);
   const mpColumns = trimNames(d.mpColumns, 'bk:mp', 'Anna sarakkeen nimi.', errors);
 

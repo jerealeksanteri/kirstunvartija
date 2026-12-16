@@ -21,10 +21,14 @@ function matchRows(m: Match): HTMLElement[] {
   const pill = el('span', { className: `status${s.cls}` }, [icon(s.icon), s.text]);
   // A difference only means something for a complete settlement; incomplete and missing ones show none.
   const diff = m.status === 'difference' ? amount(m.differenceCents, 'ero', false) : '–';
+  // A row without a report shows its reference too, so it can be found in the MobilePay portal.
+  const salesPoint = m.status === 'missing' && m.row.reference
+    ? el('span', {}, [m.row.salesPoint ?? '', el('span', { className: 'bk-hint is-tabular', text: `Viite ${m.row.reference}` })])
+    : (m.row.salesPoint ?? '');
   const rows = [
     el('tr', {}, [
       td('OP kirjauspäivä', formatDate(m.row.bookingDate), 'is-tabular'),
-      td('Myyntipaikka', m.row.salesPoint ?? ''),
+      td('Myyntipaikka', salesPoint),
       td('Jakso', m.period ? range(m.period.firstDate, m.period.lastDate) : '–', 'is-tabular'),
       td('Tiliote', euros(m.row.amountCents), 'is-num'),
       td('Raportti', m.period?.payoutCents != null && m.status !== 'incomplete' ? euros(m.period.payoutCents) : '–', 'is-num'),

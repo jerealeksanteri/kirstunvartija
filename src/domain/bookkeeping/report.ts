@@ -21,12 +21,15 @@ export interface ReportRow {
   readonly message: string;
   readonly payoutReference: string;
   readonly plannedPayoutDate: string;
-  /** All raw fields of the record joined by '\u001f'; in memory only, used only for de-duplication. */
+  /** Raw fields of the record except customer name and phone, joined by '\u001f'; used only for de-duplication. */
   readonly key: string;
 }
 
 const MISSING_MESSAGE =
   'Raportista puuttuu Viesti-sarake, joten maksuja ei voi jakaa vakioviitteille. Lataa raportti uudelleen MobilePayn portaalista ja valitse latauksessa Henkilökohtaiset tiedot.';
+
+/** Customer name and phone columns (lower-case), left out of `ReportRow.key`. */
+const PERSONAL_COLUMNS: readonly string[] = ['asiakkaan nimi', 'asiakkaan puhelinnumero'];
 
 export function parseReport(fileName: string, table: CsvTable, s: BookkeepingSettings): ParseResult<readonly ReportRow[]> {
   const cols = s.mpColumns;
@@ -36,6 +39,11 @@ export function parseReport(fileName: string, table: CsvTable, s: BookkeepingSet
   const msg = matchColumns(table.header, { message: messageColumn });
   if (!msg.ok) return { ok: false, error: MISSING_MESSAGE };
   const ix = { ...match.index, message: msg.index.message };
+
+  // Customer name and phone stay out of the de-duplication key; without those columns every field is used.
+  const personal = new Set(
+    table.header.flatMap((h, i) => (PERSONAL_COLUMNS.includes(h.replace(/^\uFEFF/, '').trim().toLowerCase()) ? [i] : [])),
+  );
 
   const typeByName = new Map<string, Exclude<ReportRowType, 'unknown'>>();
   for (const k of Object.keys(s.types) as (keyof MpTypes)[]) typeByName.set(s.types[k].trim().toLowerCase(), k);
@@ -72,7 +80,7 @@ export function parseReport(fileName: string, table: CsvTable, s: BookkeepingSet
       message: cell(ix.message),
       payoutReference: cell(ix.payoutReference),
       plannedPayoutDate: cell(ix.plannedPayoutDate),
-      key: rec.fields.join('\u001f'),
+      key: rec.fields.filter((_, i) => !personal.has(i)).join('\u001f'),
     });
   }
   return { ok: true, value: rows };

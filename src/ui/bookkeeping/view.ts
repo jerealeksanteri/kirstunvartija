@@ -75,7 +75,13 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
     const gen = generation;
     const incoming: Entry[] = [];
     for (const f of files) {
-      const bytes = new Uint8Array(await f.arrayBuffer());
+      let bytes: Uint8Array;
+      try {
+        bytes = new Uint8Array(await f.arrayBuffer());
+      } catch {
+        toast(`Tiedostoa ${f.name} ei voitu lukea.`, { tone: 'error' });
+        continue;
+      }
       incoming.push({ name: f.name, bytes, kind: kindOf(bytes) });
     }
     if (gen !== generation) return;
@@ -259,18 +265,19 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
     const btn = el('button', { className: 'btn btn--primary', attrs: { type: 'button' } }, [icon('download'), 'Lataa puhdistettu tiliote']);
     btn.disabled = !res.gate.open;
     btn.addEventListener('click', () => void download(res));
-    block.append(
-      btn,
-      el('p', {
+    block.append(btn);
+    // With the gate closed nothing is removed yet; the callout above explains why.
+    if (res.gate.open) {
+      block.append(el('p', {
         className: 'bk-download__caption',
         text: `Poistettu ${plural(res.statement.removedRows, 'MobilePay-rivi', 'MobilePay-riviä')}, jäljellä ${res.statement.keptRows}.`,
-      }),
-    );
+      }));
+    }
     return block;
   }
 
   async function download(res: BookkeepingResult): Promise<void> {
-    if (!res.cleaned || downloading) return;
+    if (!res.gate.open || !res.cleaned || downloading) return;
     downloading = true;
     try {
       const saved = await saveFile(res.cleaned, {
@@ -312,10 +319,6 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
     drop.classList.remove('is-over');
     void addFiles(Array.from(e.dataTransfer?.files ?? []));
   });
-  // A file dropped beside the zone must not make the browser navigate away to it.
-  for (const type of ['dragover', 'drop'] as const) {
-    byId('bookkeeping-view').addEventListener(type, (e) => e.preventDefault());
-  }
 
   return {
     open() {

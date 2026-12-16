@@ -104,6 +104,47 @@ describe('buildLedgers', () => {
     expect(without(newest.ledgers, ['line'])).toEqual(without(oldest.ledgers, ['line']));
   });
 
+  /** Fee-free single sales each followed by a payout: the saldo chain holds read either way. */
+  const alternating = (dates: readonly [string, string]): MpRow[] => {
+    const row = (date: string, type: string, amount: string, balance: string, payoutRef = ''): MpRow => ({
+      salesPointName: 'Testi myyntipaikka',
+      shortNumber: '12345',
+      bookingDate: date,
+      type,
+      amount,
+      balance,
+      payoutRef,
+    });
+    return [
+      row(dates[0], 'Toteutunut', '10.00', '10.00'),
+      row(dates[0], 'Maksu suunniteltu', '-10.00', '0.00', mobilePayRef('12345', dates[0]).report),
+      row(dates[1], 'Toteutunut', '10.00', '10.00'),
+      row(dates[1], 'Maksu suunniteltu', '-10.00', '0.00', mobilePayRef('12345', dates[1]).report),
+    ];
+  };
+
+  it('orders a slice that chains both ways by booking date', () => {
+    const src = alternating(['2026-12-31', '2027-01-01']);
+    const oldest = buildLedgers([rowsOf(mpCsv(src))]);
+    const newest = buildLedgers([rowsOf(mpCsv(src, { newestFirst: true }))]);
+    const periods = periodsOf(newest.ledgers[0]);
+    expect(periods).toHaveLength(2);
+    expect(periods[0]!.payoutReference).toBe(mobilePayRef('12345', '2026-12-31').report);
+    expect(periods[0]!.rows.map((r) => [r.type, r.bookingDate])).toEqual([
+      ['sale', '2026-12-31'],
+      ['payout', '2026-12-31'],
+    ]);
+    expect(without(newest.ledgers, ['line'])).toEqual(without(oldest.ledgers, ['line']));
+  });
+
+  it('errors when a slice chains both ways and its dates cannot tell the order', () => {
+    const src = alternating(['2027-01-01', '2027-01-01']);
+    const { ledgers } = buildLedgers([rowsOf(mpCsv(src), 'sama.csv')]);
+    expect(ledgers[0]!.ok === false && ledgers[0]!.error).toBe(
+      'Rivien järjestystä ei voi päätellä (tiedosto sama.csv) – lataa raportti uudelleen.',
+    );
+  });
+
   it('errors on a broken saldo chain', () => {
     const src = ledger('12345', days(3));
     src[4] = { ...src[4]!, balance: '99.99' };

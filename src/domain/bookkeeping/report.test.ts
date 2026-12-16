@@ -119,12 +119,18 @@ describe('parseReport', () => {
       const keys = Object.keys(row);
       expect(keys).not.toContain('name');
       expect(keys.some((k) => /phone/i.test(k))).toBe(false);
-      const { key, ...rest } = row;
-      expect(Object.values(rest)).not.toContain('Testi Asiakas');
-      expect(JSON.stringify(rest)).not.toContain('Testi Asiakas');
-      expect(JSON.stringify(rest)).not.toContain('+358');
-      expect(typeof key).toBe('string');
+      expect(Object.values(row)).not.toContain('Testi Asiakas');
+      expect(JSON.stringify(row)).not.toContain('Testi Asiakas');
+      expect(JSON.stringify(row)).not.toContain('+358');
+      expect(row.key).not.toContain('Testi Asiakas');
     }
-    expect(rows[0]!.key).toContain('Testi Asiakas');
+    // The key still holds the other fields, so de-duplication tells rows apart.
+    expect(rows[0]!.key).toContain('Kahvi');
+  });
+
+  it('builds the key from all fields when name and phone columns are absent', () => {
+    const rows = rowsOf(parse(base(), { omit: ['Asiakkaan nimi', 'Asiakkaan puhelinnumero'] }));
+    expect(rows[0]!.key).toContain('Kahvi');
+    expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
   });
 });

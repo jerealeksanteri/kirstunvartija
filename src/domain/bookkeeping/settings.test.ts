@@ -78,6 +78,12 @@ describe('validateBookkeeping', () => {
     expect(validateBookkeeping({ ...D, types: { ...D.types, refund: '' } }).errors['bk:type:refund']).toBe('Anna rivityypin nimi.');
   });
 
+  it('rejects two row types with the same name, on the later one', () => {
+    const r = validateBookkeeping({ ...D, types: { ...D.types, correction: ' toteutunut ' } });
+    expect(r.settings).toBeNull();
+    expect(r.errors).toEqual({ 'bk:type:correction': 'Sama nimi on jo toisella rivityypillä.' });
+  });
+
   it('trims names and drops blank payer lines', () => {
     const r = validateBookkeeping({
       ...D,

@@ -43,12 +43,22 @@ function firstBreak(rows: readonly ReportRow[]): number {
 const inFileError = (row: ReportRow) =>
   `Saldo ei täsmää rivillä ${row.line} (tiedosto ${row.fileName}) – tiedosto on muokattu tai rivejä puuttuu.`;
 
-/** One file's rows of one sales point in chain order, or the error naming the first row that breaks it. */
+/**
+ * One file's rows of one sales point in chain order, or the error naming the first row that breaks it. When the
+ * chain holds both ways (amounts alternate ±x), the booking dates of the first and last row decide the order.
+ */
 function orient(slice: readonly ReportRow[]): { rows: readonly ReportRow[] } | { error: string } {
   const forward = firstBreak(slice);
-  if (forward === slice.length) return { rows: slice };
   const reversed = [...slice].reverse();
   const backward = firstBreak(reversed);
+  if (forward === slice.length && backward === reversed.length && slice.length > 1) {
+    const first = slice[0]!;
+    const last = slice[slice.length - 1]!;
+    if (first.bookingDate < last.bookingDate) return { rows: slice };
+    if (first.bookingDate > last.bookingDate) return { rows: reversed };
+    return { error: `Rivien järjestystä ei voi päätellä (tiedosto ${first.fileName}) – lataa raportti uudelleen.` };
+  }
+  if (forward === slice.length) return { rows: slice };
   if (backward === reversed.length) return { rows: reversed };
   // Name the row where the more plausible order (the one that holds longer) breaks.
   return { error: inFileError(backward > forward ? reversed[backward]! : slice[forward]!) };
