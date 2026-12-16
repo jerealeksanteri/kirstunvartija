@@ -1,6 +1,7 @@
 import { APP_NAME } from '../config';
 import { ACCENTS, DEFAULT_ACCENT_ID, accentById } from '../domain/accents';
 import { slugify, toIsoDate } from '../domain/format';
+import { DEFAULT_BOOKKEEPING } from '../domain/bookkeeping/settings';
 import { formatIban } from '../domain/iban';
 import { buildInstructions } from '../domain/instructions';
 import { buildPaymentUrl, isValidPhone, type Payment } from '../domain/payment';
@@ -44,6 +45,8 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   const tplInput = byId<HTMLTextAreaElement>('tpl-input');
   const tplIssues = byId('tpl-issues');
   const tplPreview = byId('tpl-preview');
+  /** Bookkeeping settings have no form fields yet; they pass through unchanged. */
+  let bookkeeping: SettingsDraft['bookkeeping'] = DEFAULT_BOOKKEEPING;
 
   orgName.dataset.field = 'name';
   orgIban.dataset.field = 'iban';
@@ -203,10 +206,12 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       })),
       accent: selectedAccent(),
       template: tplInput.value,
+      bookkeeping,
     };
   }
 
   function fill(d: SettingsDraft): void {
+    bookkeeping = d.bookkeeping;
     orgName.value = d.organisation.name;
     orgIban.value = d.organisation.iban;
     orgBic.value = d.organisation.bic;
