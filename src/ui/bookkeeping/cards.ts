@@ -39,6 +39,8 @@ function table(label: string, head: { text: string; num?: boolean }[], body: HTM
 
 function voucherRow(line: VoucherLine, what: string): HTMLElement {
   const label = el('td', { attrs: { 'data-label': 'Selite' } }, [el('span', { text: line.label })]);
+  // A refund's message tells which event it belongs to; free text, so print hides it.
+  if (line.detail) label.append(el('span', { className: 'bk-hint bk-private', text: `”${line.detail}”` }));
   if (line.chooseAccount) label.append(el('span', { className: 'bk-hint', text: 'valitse tili Kitsaassa' }));
   if (line.needsAction) label.append(el('span', { className: 'bk-action' }, [icon('alert'), line.needsAction]));
   const cell = (cents: number, side: string) =>
@@ -120,7 +122,11 @@ export function salesPointCard(t: SalesPointTotals, gateOpen: boolean): HTMLElem
     body.append(
       el('h4', { className: 'bk-sub', text: 'Hyvitykset' }),
       el('ul', { className: 'bk-list' }, t.refunds.map((r) =>
-        el('li', {}, [`${formatDate(r.date)} · `, amount(r.cents, `hyvitys ${formatDate(r.date)}, ${what}`, gateOpen)]),
+        el('li', {}, [
+          `${formatDate(r.date)} · `,
+          amount(r.cents, `hyvitys ${formatDate(r.date)}, ${what}`, gateOpen),
+          el('span', { className: 'bk-private', text: ` · ${r.message || '(ei viestiä)'}` }),
+        ]),
       )),
     );
   }

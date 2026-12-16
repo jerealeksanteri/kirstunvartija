@@ -218,7 +218,7 @@ Tiliotteelta ei saa poistaa yhtään MobilePay-riviä ilman vastaavaa tositerivi
   - **raportti alkaa kesken:** viesti Tilitysten muodostuksen kohdasta 5
   - **ei raportissa:** "Tiliotteella on myyntipaikan 12345 tilitys 30.9.2026, jota ei löydy raporteista. Lataa myyntipaikan 12345 raportti, joka kattaa tämän päivän."
   - **ero** tai **tarkistettava:** "Myyntipaikan 12345 tilityksen 30.9.2026 summa raportissa (X €) ei vastaa tiliotetta (Y €). Selvitä ero ennen latausta."
-- Kaikissa viesteissä myyntipaikan numero ja tilityspäivä luetaan tiliotteen tilitysviitteestä (ryhmät `myyntipaikka` ja `paiva`). Jos asetettu rakenne ei sisällä `paiva`-ryhmää, käytetään OP:n kirjauspäivää. Viestien yläpuolella lukee "Puhdistettua tiliotetta ja tositerivejä ei voi ladata:", joten syy ja esto ovat samassa viestissä.
+- Kaikissa viesteissä myyntipaikan numero ja tilityspäivä luetaan tiliotteen tilitysviitteestä (ryhmät `myyntipaikka` ja `paiva`). Kun myyntipaikan nimi on tiedossa (Link Generatorin myyntipaikoista tai jostain saman myyntipaikan raportista), viestissä näytetään nimi ja numero, esim. "Esimerkki – Tapahtumat (12345)"; pelkkä numero vain, kun nimeä ei ole saatavilla. Jos asetettu rakenne ei sisällä `paiva`-ryhmää, käytetään OP:n kirjauspäivää. Viestien yläpuolella lukee "Puhdistettua tiliotetta ja tositerivejä ei voi ladata:", joten syy ja esto ovat samassa viestissä.
   - muu syy (yleinen tarkistus): "Tiliotteelta poistettavien MobilePay-rivien summa (X €) ei vastaa tositerivien nettosummaa (Y €). Puhdistettua tiliotetta ja tositerivejä ei voi ladata."
 - Sääntö tarkistetaan laskennan lopussa riippumatta siitä, mistä ero johtuu. Se toimii viimeisenä varmistuksena myös virheille, joita yksittäiset tilat eivät tunnista.
 
@@ -229,13 +229,13 @@ Lasketaan vain tiliotteella olevista tilityksistä. Jokaiselle myyntipaikalle (r
 - myynti brutto, hyvitykset, palkkiot (Palkkiot vähennetty -rivien summa), muut rivit tyypeittäin (saldon korotus, hyvityslasku, korjaus, tuntemattomat; vain jos niitä on) ja netto (= tiliotteen MobilePay-rivien summa tälle myyntipaikalle)
 - tilitysten määrä
 - **viitejako**, kun myyntipaikalla on yksikin maksu, jonka Viesti on kelvollinen vakioviite (sama tarkistus kuin Link Generatorissa): taulukko, jossa viite, brutto ja maksujen määrä, sekä erillinen rivi **ilman viitettä** (tyhjä viesti tai vapaa teksti). Maksut ilman viitettä voi avata listaksi (kirjauspäivä, summa, viesti) selvittelyä varten.
-- **hyvitykset** listana: kirjauspäivä ja summa. Hyvityksen viesti on vapaata tekstiä, joten hyvityksiä ei jaeta viitteille. Rahastonhoitaja kohdistaa ne Kitsaassa.
+- **hyvitykset** listana: kirjauspäivä, summa ja viesti (viesti piilotetaan tulosteesta). Hyvitys on yleensä tietyn tapahtuman lipun palautus, mutta viesti on vapaata tekstiä, joten sovellus ei kohdista sitä viitteelle; rahastonhoitaja kirjaa sen samalle tilille ja projektille kuin alkuperäisen myynnin.
 - Palkkioita ei jaeta viitteittäin.
 - **Tositerivit**, joista Tuonti-tosite kirjataan. Ne täsmäävät aina: debet = kredit, ja netto = brutto − palkkiot + muut erät (hyvitykset ovat muita eriä).
   - Debet *Pankki*: netto. Siirtosaamisosiossa rivin nimi on *Netto (siirtosaamisia vastaan)*.
   - Debet *MobilePay-palkkiot*: palkkiot.
   - Kredit *Myynti*: brutto. Jos myyntipaikalla on viitejako, myynti on viitteittäin omilla riveillään, ja maksut ilman viitettä ovat omalla rivillään.
-  - Hyvitykset, korjaukset, saldon korotukset, hyvityslaskut ja tuntemattomat tyypit ovat omia rivejään tyypin nimellä merkinnällä "valitse tili Kitsaassa". Negatiivinen erä on debet, positiivinen kredit.
+  - Jokainen hyvitys on oma rivinsä (`Hyvitys pp.kk.vvvv` ja viesti), jotta sen voi kirjata alkuperäisen tapahtuman tilille ja projektille. Korjaukset, saldon korotukset, hyvityslaskut ja tuntemattomat tyypit kootaan yhdeksi riviksi tyyppiä kohden. Kaikissa näissä on merkintä "valitse tili Kitsaassa". Negatiivinen erä on debet, positiivinen kredit.
   - Tuntemattoman tyypin rivi merkitään lisäksi toimenpidettä vaativaksi: "Tuntematon rivityyppi – selvitä, mitä se on, ennen kuin kirjaat."
   - Tilejä ei nimetä, koska tilikartta on Kitsaassa.
 - Nimiä tai puhelinnumeroita ei näytetä missään.

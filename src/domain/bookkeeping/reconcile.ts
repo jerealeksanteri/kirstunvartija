@@ -38,6 +38,8 @@ export interface Totals {
 export interface VoucherLine {
   /** 'Pankki' | 'Netto (siirtosaamisia vastaan)' | 'MobilePay-palkkiot' | 'Myynti, viite <ref>' | 'Myynti ilman viitettä' | 'Myynti' | raw type name. */
   readonly label: string;
+  /** Extra context for the line, e.g. a refund's message; free text, so the UI hides it from print. */
+  readonly detail?: string;
   /** Cents, both ≥ 0, one of them 0. */
   readonly debit: number;
   readonly credit: number;
@@ -58,8 +60,8 @@ export interface SalesPointTotals {
     readonly count: number;
     readonly items: readonly { readonly date: string; readonly cents: number; readonly message: string }[];
   };
-  /** Refund rows as they are (negative cents). */
-  readonly refunds: readonly { readonly date: string; readonly cents: number }[];
+  /** Refund rows as they are (negative cents), with the payer's message so each can be traced to its event. */
+  readonly refunds: readonly { readonly date: string; readonly cents: number; readonly message: string }[];
   readonly voucher: readonly VoucherLine[];
 }
 
@@ -89,8 +91,11 @@ const isIncomplete = (p: Period) => p.issues.includes('incomplete-start');
 
 /* ------------------------------------------------------------------ Match */
 
-function matchRow(row: StatementRow, period: Period | null): Match {
-  const sp = row.salesPoint ?? '';
+/** "Name (12345)" when the sales point's name is known, otherwise just the number. */
+type SalesPointLabel = (salesPoint: string) => string;
+
+function matchRow(row: StatementRow, period: Period | null, label: SalesPointLabel): Match {
+  const sp = label(row.salesPoint ?? '');
   const date = formatDate(row.settlementDate);
   if (!period) {
     const note =
@@ -100,7 +105,7 @@ function matchRow(row: StatementRow, period: Period | null): Match {
   }
   const differenceCents = row.amountCents - (period.payoutCents ?? 0);
   if (isIncomplete(period)) {
-    return { row, period, status: 'incomplete', differenceCents, notes: [], reason: incompleteNotice(row) };
+    return { row, period, status: 'incomplete', differenceCents, notes: [], reason: incompleteNotice(row, label) };
   }
 
   const sumNote = (reportCents: number) =>
@@ -130,8 +135,8 @@ function matchRow(row: StatementRow, period: Period | null): Match {
   return { row, period, status, differenceCents, notes, reason };
 }
 
-const incompleteNotice = (row: StatementRow) =>
-  `Myyntipaikan ${row.salesPoint ?? ''} raportti alkaa kesken tilitysjakson, joten tilitykseltä ` +
+const incompleteNotice = (row: StatementRow, label: SalesPointLabel) =>
+  `Myyntipaikan ${label(row.salesPoint ?? '')} raportti alkaa kesken tilitysjakson, joten tilitykseltä ` +
   `${formatDate(row.settlementDate)} puuttuu rivejä. Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ` +
   'ennen kuin lataat raportin, joka alkaa aikaisemmasta päivästä.';
 
@@ -146,11 +151,12 @@ interface Acc {
   refund: number;
   fees: number;
   net: number;
-  /** Refunds, top-ups, credit notes, corrections and unknown types by raw type name. */
+  /** Top-ups, credit notes, corrections and unknown types by raw type name. */
   readonly items: Map<string, { type: ReportRowType; cents: number }>;
   readonly references: Map<string, { saleCents: number; count: number }>;
   readonly noReference: { saleCents: number; count: number; items: { date: string; cents: number; message: string }[] };
-  readonly refunds: { date: string; cents: number }[];
+  /** Each refund separately: it usually returns one event's ticket and is booked like that event's sale. */
+  readonly refunds: { date: string; cents: number; message: string; rawType: string }[];
 }
 
 function newAcc(salesPoint: string, name: string): Acc {
@@ -184,7 +190,8 @@ function addRow(acc: Acc, period: Period, r: ReportRow): void {
   }
   if (r.type === 'refund') {
     acc.refund += r.amountCents;
-    acc.refunds.push({ date: r.bookingDate, cents: r.amountCents });
+    acc.refunds.push({ date: r.bookingDate, cents: r.amountCents, message: r.message, rawType: r.rawType });
+    return;
   }
   const item = acc.items.get(r.rawType) ?? { type: r.type, cents: 0 };
   item.cents += r.amountCents;
@@ -194,9 +201,12 @@ function addRow(acc: Acc, period: Period, r: ReportRow): void {
 function buildVoucher(acc: Acc, bankLabel: string): VoucherLine[] {
   const lines: VoucherLine[] = [];
   /** `signed` is debit − credit. */
-  const add = (label: string, signed: number, chooseAccount = false, needsAction: string | null = null) => {
+  const add = (label: string, signed: number, chooseAccount = false, needsAction: string | null = null, detail = '') => {
     if (signed === 0) return;
-    lines.push({ label, debit: signed > 0 ? signed : 0, credit: signed < 0 ? -signed : 0, chooseAccount, needsAction });
+    lines.push({
+      label, ...(detail ? { detail } : {}),
+      debit: signed > 0 ? signed : 0, credit: signed < 0 ? -signed : 0, chooseAccount, needsAction,
+    });
   };
   add(bankLabel, acc.net);
   add('MobilePay-palkkiot', -acc.fees);
@@ -206,8 +216,8 @@ function buildVoucher(acc: Acc, bankLabel: string): VoucherLine[] {
   } else {
     add('Myynti', -acc.sale);
   }
-  const items = [...acc.items].sort(([, a], [, b]) => Number(b.type === 'refund') - Number(a.type === 'refund'));
-  for (const [rawType, item] of items) {
+  for (const r of acc.refunds) add(`${r.rawType} ${formatDate(r.date)}`, -r.cents, true, null, r.message);
+  for (const [rawType, item] of acc.items) {
     add(rawType, -item.cents, true, item.type === 'unknown' ? UNKNOWN_TYPE_ACTION : null);
   }
   return lines;
@@ -225,7 +235,7 @@ function finish(acc: Acc, bankLabel: string): SalesPointTotals {
       refund: acc.refund,
       fees: acc.fees,
       other: [...acc.items]
-        .filter(([, i]) => i.type !== 'refund' && i.cents !== 0)
+        .filter(([, i]) => i.cents !== 0)
         .map(([type, i]) => ({ type, cents: i.cents })),
       net: acc.net,
     },
@@ -233,7 +243,7 @@ function finish(acc: Acc, bankLabel: string): SalesPointTotals {
       ? sortedReferences(acc).map(([reference, r]) => ({ reference, saleCents: r.saleCents, count: r.count }))
       : null,
     noReference: acc.noReference,
-    refunds: acc.refunds,
+    refunds: acc.refunds.map(({ date, cents, message }) => ({ date, cents, message })),
     voucher: buildVoucher(acc, bankLabel),
   };
 }
@@ -258,10 +268,20 @@ export function reconcile(
     if (key && !byKey.has(key)) byKey.set(key, p);
   }
 
+  // A name is known from the Link Generator settings or from any report of that sales point (even a failed one).
+  const knownName = (salesPoint: string) =>
+    salesPoints.find((sp) => sp.number.replace(/^0+/, '') === salesPoint)?.label ||
+    ledgers.find((l) => l.salesPoint === salesPoint)?.salesPointName ||
+    '';
+  const label: SalesPointLabel = (salesPoint) => {
+    const name = knownName(salesPoint);
+    return name && name !== salesPoint ? `${name} (${salesPoint})` : salesPoint;
+  };
+
   const matches = statement.rows
     .filter((r) => r.kind === 'mobilepay')
     .sort((a, b) => a.bookingDate.localeCompare(b.bookingDate) || byNumber(a.salesPoint ?? '', b.salesPoint ?? ''))
-    .map((row) => matchRow(row, byKey.get(row.referenceKey) ?? null));
+    .map((row) => matchRow(row, byKey.get(row.referenceKey) ?? null, label));
 
   const nameOf = (p: Period) =>
     salesPoints.find((sp) => sp.number.replace(/^0+/, '') === p.salesPoint)?.label || p.salesPointName;
@@ -310,7 +330,7 @@ export function reconcile(
     suspects: statement.rows.filter((r) => r.kind === 'suspect'),
     ledgerErrors: ledgers.flatMap((l) => (l.ok ? [] : [l.error])),
     counts,
-    incompleteNotices: matches.filter((m) => m.status === 'incomplete').map((m) => incompleteNotice(m.row)),
+    incompleteNotices: matches.filter((m) => m.status === 'incomplete').map((m) => incompleteNotice(m.row, label)),
     needsAction: [...needsAction.values()].sort(
       (a, b) => byNumber(a.salesPoint, b.salesPoint) || a.rawType.localeCompare(b.rawType, 'fi'),
     ),

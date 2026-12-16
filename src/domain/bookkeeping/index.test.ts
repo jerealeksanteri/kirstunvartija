@@ -110,7 +110,7 @@ const monthFiles = (): InputFile[] => [
 const isMobilePay = (r: OpRow) => r.payer === 'VIPPS MOBILEPAY AS' && r.explanation === 'VIITESIIRTO';
 
 const INCOMPLETE_12345 =
-  'Myyntipaikan 12345 raportti alkaa kesken tilitysjakson, joten tilitykseltä 7.12.2026 puuttuu rivejä. ' +
+  'Myyntipaikan Tuvan kahvila (12345) raportti alkaa kesken tilitysjakson, joten tilitykseltä 7.12.2026 puuttuu rivejä. ' +
   'Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin lataat raportin, joka alkaa aikaisemmasta päivästä.';
 
 /* ------------------------------------------------------------------ Tests */
@@ -324,7 +324,7 @@ describe('runBookkeeping', () => {
     expect(r.counts.difference).toBe(1);
     expect(r.cleaned).toBeNull();
     expect(reasonsOf(r)).toEqual([
-      'Myyntipaikan 12345 tilityksen 1.10.2026 summa raportissa (133,60 €) ei vastaa tiliotetta (133,61 €). Selvitä ero ennen latausta.',
+      'Myyntipaikan Testi myyntipaikka (12345) tilityksen 1.10.2026 summa raportissa (133,60 €) ei vastaa tiliotetta (133,61 €). Selvitä ero ennen latausta.',
     ]);
   });
 

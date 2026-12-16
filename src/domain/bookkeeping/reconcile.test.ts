@@ -137,6 +137,10 @@ describe('reconcile', () => {
     expect(r.matches[0]!.notes).toEqual([
       'Tiliotteella on myyntipaikan 12345 tilitys 30.9.2026, jota ei löydy raporteista. Lataa myyntipaikan 12345 raportti, joka kattaa tämän päivän.',
     ]);
+    // The failed ledger still tells the name of 23456, so it is shown with the number.
+    expect(r.matches[1]!.notes).toEqual([
+      'Tiliotteella on myyntipaikan Toinen (23456) tilitys 30.9.2026, jota ei löydy raporteista. Lataa myyntipaikan Toinen (23456) raportti, joka kattaa tämän päivän.',
+    ]);
     expect(r.matches.map((m) => m.reason)).toEqual([r.matches[0]!.notes[0], r.matches[1]!.notes[0]]);
     expect(r.counts.missing).toBe(2);
     expect(r.ledgerErrors).toEqual(['Saldo ei täsmää rivillä 3.']);
@@ -151,7 +155,7 @@ describe('reconcile', () => {
     expect(m.status).toBe('difference');
     expect(m.differenceCents).toBe(1);
     expect(m.notes).toEqual([
-      'Myyntipaikan 12345 tilityksen 1.10.2026 summa raportissa (133,60 €) ei vastaa tiliotetta (133,61 €). Selvitä ero ennen latausta.',
+      'Myyntipaikan Testi myyntipaikka (12345) tilityksen 1.10.2026 summa raportissa (133,60 €) ei vastaa tiliotetta (133,61 €). Selvitä ero ennen latausta.',
     ]);
     expect(m.reason).toBe(m.notes[0]);
     expect(r.counts).toEqual({ ok: 0, difference: 1, check: 0, missing: 0, incomplete: 0 });
@@ -166,7 +170,7 @@ describe('reconcile', () => {
     expect(r.matches.map((m) => m.status)).toEqual(['ok', 'check']);
     expect(r.matches[1]!.differenceCents).toBe(0);
     expect(r.matches[1]!.notes).toEqual([
-      'Myyntipaikan 12345 tilityksen 2.3.2026 summa raportissa (14,50 €) ei vastaa tiliotetta (14,60 €). Selvitä ero ennen latausta.',
+      'Myyntipaikan Testi myyntipaikka (12345) tilityksen 2.3.2026 summa raportissa (14,50 €) ei vastaa tiliotetta (14,60 €). Selvitä ero ennen latausta.',
     ]);
     expect(r.matches.map((m) => m.reason)).toEqual([null, r.matches[1]!.notes[0]]);
     expect(r.counts.check).toBe(1);
@@ -180,7 +184,7 @@ describe('reconcile', () => {
     expect(r.matches.map((m) => m.status)).toEqual(['incomplete', 'ok']);
     expect(r.counts).toEqual({ ok: 1, difference: 0, check: 0, missing: 0, incomplete: 1 });
     expect(r.incompleteNotices).toEqual([
-      'Myyntipaikan 12345 raportti alkaa kesken tilitysjakson, joten tilitykseltä 7.3.2026 puuttuu rivejä. Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin lataat raportin, joka alkaa aikaisemmasta päivästä.',
+      'Myyntipaikan Testi myyntipaikka (12345) raportti alkaa kesken tilitysjakson, joten tilitykseltä 7.3.2026 puuttuu rivejä. Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin lataat raportin, joka alkaa aikaisemmasta päivästä.',
     ]);
     expect(r.matches.map((m) => m.reason)).toEqual([r.incompleteNotices[0], null]);
     const second = allPeriods(ledgers)[1]!;
@@ -310,19 +314,27 @@ describe('reconcile', () => {
     ]);
   });
 
-  it('lists refunds separately', () => {
-    const ledgers = ledgersOf(ledger('12345', [day('2026-03-01', [1000], [200]), day('2026-03-02', [3000], [300, 100])]));
+  it('lists every refund with its message and gives each its own voucher line', () => {
+    const messages = ['Lippu, Sitsit', '', 'Peruttu ekskursio'];
+    let n = 0;
+    const rows = ledger('12345', [day('2026-03-01', [1000], [200]), day('2026-03-02', [3000], [300, 100])]).map((row) =>
+      row.type === 'Hyvitys' ? { ...row, message: messages[n++] } : row,
+    );
+    const ledgers = ledgersOf(rows);
     const t = only(run(ledgers, payoutsOf(ledgers)).current);
     expect(t.refunds).toEqual([
-      { date: '2026-03-01', cents: -200 },
-      { date: '2026-03-02', cents: -300 },
-      { date: '2026-03-02', cents: -100 },
+      { date: '2026-03-01', cents: -200, message: 'Lippu, Sitsit' },
+      { date: '2026-03-02', cents: -300, message: '' },
+      { date: '2026-03-02', cents: -100, message: 'Peruttu ekskursio' },
     ]);
     expect(t.totals.refund).toBe(-600);
     expect(t.totals.other).toEqual([]);
     expect(t.voucher.filter((l) => l.chooseAccount)).toEqual([
-      { label: 'Hyvitys', debit: 600, credit: 0, chooseAccount: true, needsAction: null },
+      { label: 'Hyvitys 1.3.2026', detail: 'Lippu, Sitsit', debit: 200, credit: 0, chooseAccount: true, needsAction: null },
+      { label: 'Hyvitys 2.3.2026', debit: 300, credit: 0, chooseAccount: true, needsAction: null },
+      { label: 'Hyvitys 2.3.2026', detail: 'Peruttu ekskursio', debit: 100, credit: 0, chooseAccount: true, needsAction: null },
     ]);
+    expect(sum(t.voucher.map((l) => l.debit))).toBe(sum(t.voucher.map((l) => l.credit)));
   });
 
   it('uses Link Generator names when the number matches', () => {
@@ -365,8 +377,8 @@ describe('reconcile', () => {
     const cur = only(r.current);
     expect(prev.totals).toEqual({ sale: 6500, refund: -400, fees: -120, other: [], net: 5980 });
     expect(cur.totals).toEqual({ sale: 3900, refund: -100, fees: -120, other: [], net: 3680 });
-    expect(prev.refunds).toEqual([{ date: '2026-12-30', cents: -400 }]);
-    expect(cur.refunds).toEqual([{ date: '2027-01-02', cents: -100 }]);
+    expect(prev.refunds).toEqual([{ date: '2026-12-30', cents: -400, message: '' }]);
+    expect(cur.refunds).toEqual([{ date: '2027-01-02', cents: -100, message: '' }]);
     expect(prev.settlements).toBe(1);
     expect(cur.settlements).toBe(1);
     expect(prev.totals.net + cur.totals.net).toBe(r.matches[0]!.row.amountCents);
