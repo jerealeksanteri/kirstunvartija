@@ -93,7 +93,7 @@ function showView(id: ViewId): HTMLElement {
   return visibleView;
 }
 
-const TOOL_NAMES = { links: 'Maksulinkit', bookkeeping: 'Kirjanpito' } as const;
+const TOOL_NAMES = { links: 'Link Generator', bookkeeping: "Bookkeeper's Helper" } as const;
 
 function route(): void {
   const r = parseRoute(location.hash);
