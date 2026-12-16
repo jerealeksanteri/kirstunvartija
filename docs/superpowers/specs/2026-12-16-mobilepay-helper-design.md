@@ -123,7 +123,7 @@ Nykyiset asetukset (yhdistys, myyntipaikat, korostusväri, maksuohjepohja) säil
 |---|---|
 | Maksajan nimet (lista, yksi täsmäys riittää) | `VIPPS MOBILEPAY AS`, `VIPPS` |
 | Tiliotteen selitys | `VIITESIIRTO` |
-| Tilitysviitteen rakenne (säännöllinen lauseke, nimetty ryhmä `myyntipaikka`; verrataan viitteeseen, josta välilyönnit on poistettu, etunollan kanssa tai ilman) | `^0?2(?<myyntipaikka>\d{8})001\d{6}\d$` |
+| Tilitysviitteen rakenne (säännöllinen lauseke; nimetty ryhmä `myyntipaikka` pakollinen, `paiva` (PPKKVV) valinnainen; verrataan viitteeseen, josta välilyönnit on poistettu, etunollan kanssa tai ilman) | `^0?2(?<myyntipaikka>\d{8})001(?<paiva>\d{6})\d$` |
 | Viitteiden vertailu: poista välilyönnit / poista etunollat | kyllä / kyllä |
 | Rivityyppi: maksu | `Toteutunut` |
 | Rivityyppi: hyvitys | `Hyvitys` |
@@ -186,7 +186,7 @@ Tiliote määrää kuukauden. Mukaan otetaan täsmälleen ne tilitykset, jotka o
 
 - Tiliotteen rivi ja raportin tilitys yhdistetään vertaamalla viitettä asetetulla vertailusäännöllä (välilyönnit ja etunollat pois).
 - Raporttien tilitykset, joita ei ole tiliotteella, näytetään tietona otsikolla "Ei tällä tiliotteella". Näytetään myyntipaikka, kirjauspäivä ja netto, ja oletuksena ne ovat suljettuna. Ne eivät ole virhe, eikä niitä lasketa summiin.
-- Tiliotteen MobilePay-riville, jolle ei löydy tilitystä mistään raportista, näytetään virhe: "Tilitystä ei löydy raporteista. Raportin aikaväli on luultavasti liian kapea, tai myyntipaikan raportti puuttuu." Rivistä näytetään päivämäärä, summa, viite ja viitteestä luettu myyntipaikka. Koska rivillä ei ole vastaavaa tositeriviä, puhdistetun tiliotteen ja tositerivien lataus estetään, kunnes raportti on lisätty (ks. Latauksen ehto).
+- Tiliotteen MobilePay-riville, jolle ei löydy tilitystä mistään raportista, näytetään virhe, jossa on tilitysviitteestä luettu myyntipaikan numero ja tilityspäivä, esim. "Tiliotteella on myyntipaikan 12345 tilitys 30.9.2026, jota ei löydy raporteista. Lataa myyntipaikan 12345 raportti, joka kattaa tämän päivän." Näin näkee heti, puuttuuko koko myyntipaikan raportti vai alkaako se liian myöhään. Rivistä näytetään lisäksi OP:n kirjauspäivä, summa ja viite. Koska rivillä ei ole vastaavaa tositeriviä, puhdistetun tiliotteen ja tositerivien lataus estetään, kunnes raportti on lisätty (ks. Latauksen ehto).
 
 ### Täsmäytys
 
@@ -216,8 +216,9 @@ Tiliotteelta ei saa poistaa yhtään MobilePay-riviä ilman vastaavaa tositerivi
 - Jos ehto ei täyty, sekä puhdistetun tiliotteen lataus että tositerivit (taulukot ja kopiointipainikkeet) estetään. Täsmäytys, summat ja yhteenveto näkyvät edelleen, jotta syyn voi selvittää.
 - Estetyn latauksen kohdalla kerrotaan aina syy ja korjausohje samassa viestissä. Syyt tilityksen tilan mukaan:
   - **raportti alkaa kesken:** viesti Tilitysten muodostuksen kohdasta 5
-  - **ei raportissa:** "Tiliotteella on MobilePay-tilitys (pp.kk.vvvv, X €, myyntipaikka Y), jota ei löydy raporteista. Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin lisäät raportin, joka kattaa tämän tilityksen."
-  - **ero** tai **tarkistettava:** "Tilityksen pp.kk.vvvv summa raportissa (X €) ei vastaa tiliotetta (Y €). Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin ero on selvitetty."
+  - **ei raportissa:** "Tiliotteella on myyntipaikan 12345 tilitys 30.9.2026, jota ei löydy raporteista. Lataa myyntipaikan 12345 raportti, joka kattaa tämän päivän."
+  - **ero** tai **tarkistettava:** "Myyntipaikan 12345 tilityksen 30.9.2026 summa raportissa (X €) ei vastaa tiliotetta (Y €). Selvitä ero ennen latausta."
+- Kaikissa viesteissä myyntipaikan numero ja tilityspäivä luetaan tiliotteen tilitysviitteestä (ryhmät `myyntipaikka` ja `paiva`). Jos asetettu rakenne ei sisällä `paiva`-ryhmää, käytetään OP:n kirjauspäivää. Viestien yläpuolella lukee "Puhdistettua tiliotetta ja tositerivejä ei voi ladata:", joten syy ja esto ovat samassa viestissä.
   - muu syy (yleinen tarkistus): "Tiliotteelta poistettavien MobilePay-rivien summa (X €) ei vastaa tositerivien nettosummaa (Y €). Puhdistettua tiliotetta ja tositerivejä ei voi ladata."
 - Sääntö tarkistetaan laskennan lopussa riippumatta siitä, mistä ero johtuu. Se toimii viimeisenä varmistuksena myös virheille, joita yksittäiset tilat eivät tunnista.
 
@@ -302,6 +303,10 @@ Värit ja ikonit erottavat tilat (ok / varoitus / virhe) niin, että tila näkyy
   - Windows-1252-tiliote
   - CRLF-rivinvaihdot ja tavutarkka puhdistus
   - tammikuun siirtosaamiset
+
+## Myöhemmin (ei toteuteta nyt)
+
+- **Tositerivien vienti Kitsaaseen tiedostona.** Kitsaan ohjeissa ei ole kuvattu rajapintaa, mutta Kitsas tuo kirjauksia CSV-tiedostosta (https://kitsas.fi/docs/kirjaus/tuonti/). Ohjeen esimerkissä on otsikkorivi `Tosite,Päivämäärä,Nro,Tili,Debet,Kredit,Selite`. Erottimeksi käy pilkku, puolipiste tai sarkain, ja päivämäärät `PP.KK.VVVV` tai ISO. Kaikki tiedoston kirjaukset tulevat samalle Tuonti-tyyppiselle tositteelle, joten yksi tiedosto tehtäisiin myyntipaikkaa kohden. Vienti vaatii tilinumerot, mikä on ristiriidassa nykyisen periaatteen kanssa, ettei Kitsaan tietoja kopioida. Ratkaistava silloin: annetaanko tilit viennin yhteydessä vai asetuksissa. Lisäksi tarkistettava, toimiiko CSV-tuonti Kitsaan pilviversiossa ja voiko tuonnissa liittää raportin. `BookkeepingResult`in tositerivit (`voucher`) ovat valmiiksi tällaisen viennin lähde.
 
 ## Avoimet asiat
 

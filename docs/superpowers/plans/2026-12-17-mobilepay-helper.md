@@ -215,13 +215,16 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   export function referenceKey(raw: string, s: BookkeepingSettings): string;
   /** Tests the pattern against the reference with whitespace removed; returns the `myyntipaikka` group without leading zeros, or null. */
   export function salesPointFromReference(raw: string, s: BookkeepingSettings): string | null;
+  /** ISO date from the optional `paiva` group (DDMMYY), or null. */
+  export function settlementDateFromReference(raw: string, s: BookkeepingSettings): string | null;
   ```
 - `Settings` gains `readonly bookkeeping: BookkeepingSettings`. `emptySettings()` uses `DEFAULT_BOOKKEEPING`. `validateSettings` merges `bk:*` errors. `toSettingsFile` writes `version: 2` including `bookkeeping`. `parseSettings` sets `bookkeeping: parseBookkeeping(o.bookkeeping)`.
 
 - [ ] **Step 1: Write the failing tests.**
   - `DEFAULT_BOOKKEEPING.payerNames` equals `['VIPPS MOBILEPAY AS', 'VIPPS']`.
   - `DEFAULT_BOOKKEEPING.types` equals `{ sale: 'Toteutunut', refund: 'Hyvitys', fees: 'Palkkiot vähennetty', payout: 'Maksu suunniteltu', topUp: 'Laskutettu saldon korotus', creditNote: 'Hyvityslasku', correction: 'Korjaus' }`.
-  - `DEFAULT_BOOKKEEPING.referencePattern` is `'^0?2(?<myyntipaikka>\\d{8})001\\d{6}\\d$'`.
+  - `DEFAULT_BOOKKEEPING.referencePattern` is `'^0?2(?<myyntipaikka>\\d{8})001(?<paiva>\\d{6})\\d$'`.
+  - `settlementDateFromReference('2000 12345 00130 09262', D)` returns `'2026-09-30'` (`paiva` = DDMMYY, year 20YY). It returns null when the pattern has no `paiva` group, does not match, or gives an invalid date.
   - `salesPointFromReference('2000 12345 00108 01269', D)` and `salesPointFromReference('02000123450010801269', D)` both return `'12345'` (group with leading zeros stripped). `salesPointFromReference('1834', D)` returns `null`.
   - `referenceKey('2000 12345 00108 01269', D)` and `referenceKey('02000123450010801269', D)` both return `'2000123450010801269'`.
   - With `refIgnoreLeadingZeros: false`, the two keys differ.
@@ -259,6 +262,7 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
     readonly explanation: string;
     readonly kind: StatementRowKind;
     readonly salesPoint: string | null; // from the pattern group, for 'mobilepay' and 'suspect'
+    readonly settlementDate: string;    // settlementDateFromReference, falling back to bookingDate
   }
   export interface Statement { readonly fileName: string; readonly table: CsvTable; readonly rows: readonly StatementRow[]; readonly from: string; readonly to: string }
   export type ParseResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string };
@@ -266,7 +270,7 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   ```
 
 - [ ] **Step 1: Write the failing tests** (fixtures from `opCsv`):
-  - `it('recognises a MobilePay settlement')`: row `{ date: '01.10.2026', amount: '+133,60', ref: '2000 12345 00130 09262', payer: 'VIPPS MOBILEPAY AS,', explanation: 'VIITESIIRTO' }` → `kind` `'mobilepay'`, `salesPoint` `'12345'` (via `salesPointFromReference`), `amountCents` 13360, `bookingDate` `'2026-10-01'`.
+  - `it('recognises a MobilePay settlement')`: row `{ date: '01.10.2026', amount: '+133,60', ref: '2000 12345 00130 09262', payer: 'VIPPS MOBILEPAY AS,', explanation: 'VIITESIIRTO' }` → `kind` `'mobilepay'`, `salesPoint` `'12345'` (via `salesPointFromReference`), `settlementDate` `'2026-09-30'`, `amountCents` 13360, `bookingDate` `'2026-10-01'`.
   - `it('accepts the shorter payer name VIPPS AS')` → `'mobilepay'`.
   - `it('flags a matching reference with an unknown payer as suspect')`: payer `'NEW NAME OY'` → `'suspect'`.
   - `it('flags a matching reference with a different explanation as suspect')`.
@@ -425,10 +429,11 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   Rules (spec, "Kuukausi ja tilitysten valinta", "Täsmäytys", "Summat myyntipaikoittain", "Siirtosaamiset"):
   - Match on `referenceKey(payoutReference) === row.referenceKey`.
   - Status:
-    - `missing`: no period found. Note: "Tilitystä ei löydy raporteista. Raportin aikaväli on luultavasti liian kapea, tai myyntipaikan raportti puuttuu."
+    - `missing`: no period found. Note: "Tiliotteella on myyntipaikan <row.salesPoint> tilitys <d.m.yyyy of row.settlementDate>, jota ei löydy raporteista. Lataa myyntipaikan <row.salesPoint> raportti, joka kattaa tämän päivän." The number is the reference's sales point, not a Link Generator label, so it matches what the user searches for in the MobilePay portal.
     - `difference`: the amounts differ.
-    - `incomplete`: the period has `incomplete-start`. This is not a reconciliation error. It is not compared, its rows are excluded from all totals, and `incompleteNotices` gets "Myyntipaikan <name> raportti alkaa kesken tilitysjakson, joten tilitykseltä <d.m.yyyy of OP booking> puuttuu rivejä. Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin lataat raportin, joka alkaa aikaisemmasta päivästä." An incomplete period that is not on the statement produces nothing.
+    - `incomplete`: the period has `incomplete-start`. This is not a reconciliation error. It is not compared, its rows are excluded from all totals, and `incompleteNotices` gets "Myyntipaikan <name> raportti alkaa kesken tilitysjakson, joten tilitykseltä <d.m.yyyy of row.settlementDate> puuttuu rivejä. Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin lataat raportin, joka alkaa aikaisemmasta päivästä." An incomplete period that is not on the statement produces nothing.
     - `check`: the period has `sum-mismatch`.
+    - Note for `difference` and `check`: "Myyntipaikan <row.salesPoint> tilityksen <d.m.yyyy of row.settlementDate> summa raportissa (<report> €) ei vastaa tiliotetta (<statement> €). Selvitä ero ennen latausta."
     - `ok`: none of the above. Unknown types never change the status. They add the note "Tilityksessä on tuntematon rivityyppi <type> (<n> kpl, <amount> €)." and an entry in `needsAction`.
   - Totals use only matched periods with status other than `incomplete` and `missing`. Each row goes to `previousYear` when `year(row.bookingDate) < year(match.row.bookingDate)`, otherwise to `current`.
   - `fees` is the sum of `fees` rows only. `net` is the sum of all non-payout rows' `amountCents` per bucket. Over both buckets, the net of the matched settlements equals the sum of their statement amounts when everything matches.
@@ -553,7 +558,9 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
   - `it('keeps the outgoing Vipps MobilePay payment in the cleaned statement')`: the Task 5 fixture row is still in `readCsv(cleaned)`.
   - `it('opens the gate only when removed rows equal the voucher net')`: in the full-month fixture, `removedCents === voucherNetCents` and the gate is open, with previous-year buckets included in a January fixture.
   - `it('closes the gate for a mid-period report start')`: `cleaned` is null and `reasons[0]` equals the incomplete message for that sales point and date.
-  - `it('closes the gate for a missing report')` and `it('closes the gate for a difference')`: the reason texts are exactly as in the spec.
+  - `it('closes the gate for a missing report')`: the statement row `2000 12345 00130 09262` has no report → `reasons` contains exactly "Tiliotteella on myyntipaikan 12345 tilitys 30.9.2026, jota ei löydy raporteista. Lataa myyntipaikan 12345 raportti, joka kattaa tämän päivän."
+  - `it('closes the gate for a difference')`: the reason text is exactly as specified in Task 8.
+  - `it('falls back to the OP booking date when the pattern has no paiva group')`.
   - `it('keeps the gate open when the incomplete period is not on the statement')`.
   - `it('handles a statement without MobilePay rows')`: `removedRows` 0, counts zero, `cleaned` byte-identical to the input. *(Review Focus 3)*
   - `it('says what is missing')`: the notices as specified.
@@ -609,7 +616,7 @@ All files go in `src/domain/bookkeeping/`. Test fixtures live in `src/domain/boo
 
   When `gate.open` is false:
   - the button is disabled;
-  - an error callout directly above it lists `gate.reasons` verbatim, so the reason and the fix are in the same message;
+  - an error callout directly above it, titled "Puhdistettua tiliotetta ja tositerivejä ei voi ladata:", lists `gate.reasons` verbatim, so the reason and the fix are in the same message;
   - the browser check includes a mid-period fixture to confirm this.
 - [ ] **Step 3: Verify in the browser** with fixture files. Generate them with a throwaway script in the scratchpad that imports `fixtures.ts` via `npx tsx` (do not commit the files):
   - drag-and-drop and the picker both work;
