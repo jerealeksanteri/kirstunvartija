@@ -1,0 +1,14 @@
+/* Printing gives the summary (with QR) and the payment instructions only. */
+@media print {
+  :root { color-scheme: light; }
+  body { background: #fff; }
+  .topbar, .skip-link, .page-head, .workspace > .panel:first-child,
+  .toolbar, .saved, .toast-region, .panel__actions { display: none !important; }
+  .instructions__body { background: none; }
+  .email-preview { border: 0; box-shadow: none; padding: 0; margin: 0; }
+  .page { padding: 0; gap: 16px; }
+  .workspace { display: block; }
+  .summary { position: static; }
+  .panel { box-shadow: none; break-inside: avoid; }
+  .textarea { min-height: 0; height: auto !important; border: 0; padding: 0; background: none; resize: none; }
+}

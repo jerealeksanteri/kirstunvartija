@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MobilePay Link Generator</title>
+  <meta name="description" content="Koosta MobilePay-maksulinkki, QR-koodi ja maksuohje yhdistyksen maksuille.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141922" media="(prefers-color-scheme: dark)">
+  <!-- Replaced at runtime with the chosen accent colour -->
+  <link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d4ed8'/%3E%3C/svg%3E">
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+  <!-- Icon sprite (Lucide-style strokes). Referenced with <svg class="icon"><use href="#i-…"/></svg>. -->
+  <svg xmlns="http://www.w3.org/2000/svg" hidden>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Siirry sisältöön</a>
+
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="brand" href="#/">
+        <span class="brand__mark" aria-hidden="true"><svg class="icon"><use href="#i-link"/></svg></span>
+        <span class="brand__name">MobilePay Link Generator</span>
+        <span class="brand__sep" id="brand-sep" aria-hidden="true" hidden>/</span>
+        <span class="brand__org" id="brand-org"></span>
+      </a>
+
+      <div class="topbar__actions">
+      <fieldset class="segmented" id="theme-switch">
+        <legend class="sr-only">Teema</legend>
+        <label title="Järjestelmän mukaan">
+          <input type="radio" name="theme" value="auto">
+          <svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>
+          <span class="sr-only">Järjestelmän mukaan</span>
+        </label>
+        <label title="Vaalea">
+          <input type="radio" name="theme" value="light">
+          <svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>
+          <span class="sr-only">Vaalea</span>
+        </label>
+        <label title="Tumma">
+          <input type="radio" name="theme" value="dark">
+          <svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>
+          <span class="sr-only">Tumma</span>
+        </label>
+      </fieldset>
+      <a class="btn btn--ghost btn--sm" href="#/asetukset" id="settings-link">
+        <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="btn__label">Asetukset</span>
+      </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container page" tabindex="-1">
+    <div class="page-head">
+      <h1>Maksulinkit</h1>
+      <p>Täytä summa ja vakioviite. Saat MobilePay-linkin, QR-koodin ja maksuohjeen suomeksi ja englanniksi.</p>
+    </div>
+
+    <div class="workspace">
+      <!-- Form -->
+      <section class="panel" aria-labelledby="h-form">
+        <header class="panel__head">
+          <h2 id="h-form">Maksun tiedot</h2>
+          <button type="button" class="btn btn--ghost btn--sm" id="reset-form">
+            <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Tyhjennä
+          </button>
+        </header>
+
+        <form class="panel__body form" id="payment-form" novalidate>
+          <div class="field span-2">
+            <label class="field__label" for="sales-point">Myyntipaikka</label>
+            <div class="select">
+              <select class="input" id="sales-point"></select>
+              <svg class="icon select__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </div>
+          </div>
+
+          <div class="field span-2" id="custom-number-field" hidden>
+            <label class="field__label" for="custom-number">MobilePay-numero</label>
+            <input class="input input--num" id="custom-number" type="text" inputmode="numeric" maxlength="6"
+                   placeholder="5–6 numeroa" autocomplete="off" aria-describedby="custom-number-error">
+            <p class="field__msg field__msg--error" id="custom-number-error" aria-live="polite"></p>
+          </div>
+
+          <div class="field span-2">
+            <label class="field__label" for="event">Tapahtuma</label>
+            <input class="input" id="event" type="text" placeholder="esim. Pikkujoulut / Christmas party" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="amount">Summa</label>
+            <div class="input-group">
+              <input class="input input--num" id="amount" type="text" inputmode="decimal" placeholder="15,00"
+                     autocomplete="off" aria-describedby="amount-error">
+              <span class="input-group__addon" aria-hidden="true">EUR</span>
+            </div>
+            <p class="field__msg field__msg--error" id="amount-error" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="due">Eräpäivä <span class="field__optional">valinnainen</span></label>
+            <input class="input input--num" id="due" type="date">
+          </div>
+
+          <div class="field span-2">
+            <label class="field__label" for="reference">Vakioviite <span class="field__optional">valinnainen</span></label>
+            <input class="input input--num" id="reference" type="text" inputmode="numeric" maxlength="24"
+                   placeholder="esim. 1834" autocomplete="off" aria-describedby="reference-hint reference-error">
+            <p class="field__hint" id="reference-hint">Kirjanpidon vakioviite (esim. Kitsas). Tarkistenumero tarkistetaan automaattisesti.</p>
+            <p class="field__msg field__msg--error" id="reference-error" aria-live="polite"></p>
+          </div>
+
+          <label class="check span-2" for="lock">
+            <input id="lock" type="checkbox" checked>
+            <span>
+              <span class="check__title">Lukitse viesti</span>
+              <span class="check__desc">Maksaja ei voi muuttaa viitettä. Summaa lukitus ei koske, joten täsmäytä tapahtuman kokonaissumma tilityksestä.</span>
+            </span>
+          </label>
+        </form>
+      </section>
+
+      <!-- Summary -->
+      <section class="panel summary" aria-labelledby="h-summary">
+        <header class="panel__head">
+          <h2 id="h-summary">Yhteenveto</h2>
+          <span class="badge" id="summary-status" data-tone="neutral">Keskeneräinen</span>
+        </header>
+
+        <div class="panel__body summary__body">
+          <div class="summary__grid">
+            <dl class="kv">
+              <div class="kv__row kv__row--lead"><dt>Summa</dt><dd id="s-amount">—</dd></div>
+              <div class="kv__row"><dt>Tapahtuma</dt><dd id="s-event">—</dd></div>
+              <div class="kv__row"><dt>Viite</dt><dd id="s-reference">—</dd></div>
+              <div class="kv__row"><dt>Eräpäivä</dt><dd id="s-due">—</dd></div>
+              <div class="kv__row"><dt>MobilePay-numero</dt><dd id="s-number">—</dd></div>
+              <div class="kv__row"><dt>Viestin lukitus</dt><dd id="s-lock">—</dd></div>
+            </dl>
+            <figure class="qr" id="qr" data-empty="true">
+              <span class="qr__placeholder">QR-koodi syntyy, kun tiedot ovat valmiit.</span>
+            </figure>
+          </div>
+
+          <div class="field">
+            <span class="field__label" id="link-label">Maksulinkki</span>
+            <p class="code" id="payment-link" aria-labelledby="link-label" data-empty="true">Syötä summa ja valitse myyntipaikka.</p>
+          </div>
+
+          <div class="toolbar">
+            <button type="button" class="btn btn--primary" id="copy-link" disabled>
+              <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Kopioi linkki
+            </button>
+            <a class="btn btn--secondary" id="test-link" href="#" target="_blank" rel="noopener" aria-disabled="true" tabindex="-1">
+              <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>Testaa linkki
+            </a>
+            <button type="button" class="btn btn--secondary" id="download-qr" disabled>
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Lataa QR
+            </button>
+            <button type="button" class="btn btn--secondary" id="save-link" disabled>
+              <svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>Tallenna
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Instructions -->
+    <section class="panel" aria-labelledby="h-instructions">
+      <header class="panel__head">
+        <div class="panel__titles">
+          <h2 id="h-instructions">Maksuohje ilmoittautuneille</h2>
+          <p class="panel__desc">Liitä sähköpostiin: muotoilu, maksupainike ja tilitiedot säilyvät.</p>
+        </div>
+        <div class="panel__actions">
+          <a class="btn btn--ghost btn--sm" href="#/asetukset/pohja">
+            <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>Muokkaa pohjaa
+          </a>
+          <fieldset class="segmented segmented--text" id="instructions-view">
+            <legend class="sr-only">Näkymä</legend>
+            <label><input type="radio" name="instructions-view" value="email" checked>Sähköposti</label>
+            <label><input type="radio" name="instructions-view" value="text">Teksti</label>
+          </fieldset>
+          <button type="button" class="btn btn--primary" id="copy-instructions" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Kopioi maksuohje
+          </button>
+        </div>
+      </header>
+      <div class="panel__body instructions__body">
+        <div class="email-preview" id="instructions-preview" aria-label="Sähköpostin esikatselu" role="document" data-empty="true"></div>
+        <textarea class="textarea" id="instructions" readonly aria-label="Maksuohje pelkkänä tekstinä" hidden></textarea>
+      </div>
+    </section>
+
+    <!-- Saved links -->
+    <section class="panel saved" aria-labelledby="h-saved">
+      <header class="panel__head">
+        <div class="panel__titles">
+          <h2 id="h-saved">Tallennetut linkit <span class="count" id="saved-count">0</span></h2>
+          <p class="panel__desc">Lista säilyy vain tässä selaimessa.</p>
+        </div>
+      </header>
+      <div class="panel__body panel__body--flush" id="saved-list"></div>
+    </section>
+  </main>
+
+  <!-- Settings; also the first-launch setup -->
+  <main id="settings-view" class="container page settings-page" tabindex="-1" hidden aria-labelledby="settings-title">
+    <div class="page-head">
+      <a class="btn btn--ghost btn--sm back-link" href="#/" id="settings-back">
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>Takaisin
+      </a>
+      <h1 id="settings-title">Asetukset</h1>
+      <p id="settings-intro">Yhdistyksen tiedot, myyntipaikat ja ulkoasu. Asetukset tallentuvat vain tähän selaimeen.</p>
+    </div>
+
+    <div class="callout" id="import-callout" hidden>
+      <div>
+        <p class="callout__title">Onko sinulla asetustiedosto?</p>
+        <p class="callout__text">Jos edellinen käyttäjä vei asetukset tiedostoon, tuo ne tästä, niin kaikki on valmiina.</p>
+      </div>
+      <button type="button" class="btn btn--secondary" data-action="import">
+        <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo asetukset
+      </button>
+    </div>
+
+    <form id="settings-form" class="settings-stack" novalidate>
+      <section class="panel" aria-labelledby="h-org">
+        <header class="panel__head">
+          <div class="panel__titles">
+            <h2 id="h-org">Yhdistys</h2>
+            <p class="panel__desc">Näkyy maksuohjeessa tilisiirron tietoina.</p>
+          </div>
+        </header>
+        <div class="panel__body form">
+          <div class="field span-2">
+            <label class="field__label" for="org-name">Yhdistyksen nimi</label>
+            <input class="input" id="org-name" type="text" autocomplete="organization" placeholder="esim. Esimerkkikilta ry" aria-describedby="err-name">
+            <p class="field__msg field__msg--error" id="err-name"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="org-iban">Tilinumero (IBAN)</label>
+            <input class="input input--num" id="org-iban" type="text" autocomplete="off" spellcheck="false" placeholder="FI00 0000 0000 0000 00" aria-describedby="err-iban">
+            <p class="field__msg field__msg--error" id="err-iban"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="org-bic">BIC <span class="field__optional">valinnainen</span></label>
+            <input class="input input--num" id="org-bic" type="text" autocomplete="off" spellcheck="false" placeholder="esim. OKOYFIHH" aria-describedby="bic-hint err-bic">
+            <p class="field__hint" id="bic-hint">Tarvitaan ulkomaisiin maksuihin.</p>
+            <p class="field__msg field__msg--error" id="err-bic"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-sp">
+        <header class="panel__head">
+          <div class="panel__titles">
+            <h2 id="h-sp">MobilePay-myyntipaikat</h2>
+            <p class="panel__desc">Lyhytnumerot, joihin maksulinkit ohjaavat. Löytyvät MobilePay-yritysportaalista.</p>
+          </div>
+        </header>
+        <div class="panel__body">
+          <div class="sp-list" id="sp-list"></div>
+          <button type="button" class="btn btn--secondary btn--sm" id="sp-add">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Lisää myyntipaikka
+          </button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-look">
+        <header class="panel__head">
+          <div class="panel__titles">
+            <h2 id="h-look">Ulkoasu</h2>
+            <p class="panel__desc">Korostusväri näkyy painikkeissa ja maksuohjeen maksupainikkeessa. Vaalean ja tumman tilan voi vaihtaa yläpalkista.</p>
+          </div>
+        </header>
+        <div class="panel__body">
+          <fieldset class="swatches" id="accent-picker">
+            <legend class="sr-only">Korostusväri</legend>
+          </fieldset>
+        </div>
+      </section>
+
+      <details class="panel template-panel" id="template-panel">
+        <summary class="panel__head">
+          <div class="panel__titles">
+            <h2>Maksuohjepohja <span class="field__optional">valinnainen</span></h2>
+            <p class="panel__desc">Muokkaa maksuohjeen tekstiä. Oletuspohja on suomeksi ja englanniksi.</p>
+          </div>
+          <svg class="icon template-panel__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <div class="panel__body template-editor">
+          <div class="template-editor__edit">
+            <div class="chips" id="tpl-chips" aria-label="Lisää kenttä"></div>
+            <textarea class="textarea textarea--code" id="tpl-input" spellcheck="false" aria-label="Maksuohjepohja" aria-describedby="tpl-issues"></textarea>
+            <ul class="tpl-issues" id="tpl-issues" aria-live="polite"></ul>
+            <dl class="syntax">
+              <div><dt><code># Otsikko</code></dt><dd>Otsikko</dd></div>
+              <div><dt><code>## Väliotsikko</code></dt><dd>Väliotsikko</dd></div>
+              <div><dt><code>**teksti**</code></dt><dd>Lihavointi</dd></div>
+              <div><dt><code>- Nimi: arvo</code></dt><dd>Tietotaulukon rivi</dd></div>
+              <div><dt><code>&gt; teksti</code></dt><dd>Pieni harmaa huomautus</dd></div>
+              <div><dt><code>---</code></dt><dd>Erotinviiva</dd></div>
+              <div><dt><code>[ … ]</code></dt><dd>Näytetään vain, jos sen kentillä on arvo</dd></div>
+            </dl>
+            <p class="field__hint">Rivi, jonka kenttä on tyhjä (esim. ei eräpäivää), jätetään pois automaattisesti.</p>
+            <div>
+              <button type="button" class="btn btn--ghost btn--sm" id="tpl-reset">
+                <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Palauta oletuspohja
+              </button>
+            </div>
+          </div>
+          <div class="template-editor__preview">
+            <p class="field__label">Esikatselu <span class="field__optional">esimerkkimaksulla</span></p>
+            <div class="email-preview" id="tpl-preview" role="document" aria-label="Pohjan esikatselu"></div>
+          </div>
+        </div>
+      </details>
+
+      <section class="panel" aria-labelledby="h-backup">
+        <header class="panel__head">
+          <div class="panel__titles">
+            <h2 id="h-backup">Varmuuskopio</h2>
+            <p class="panel__desc">Siirrä asetukset toiselle koneelle tai seuraavalle rahastonhoitajalle.</p>
+          </div>
+        </header>
+        <div class="panel__body toolbar">
+          <button type="button" class="btn btn--secondary" id="settings-export">
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Vie asetukset
+          </button>
+          <button type="button" class="btn btn--secondary" data-action="import">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo asetukset
+          </button>
+        </div>
+      </section>
+    </form>
+
+    <div class="savebar">
+      <p class="savebar__note">Tiedot tallentuvat vain tähän selaimeen.</p>
+      <div class="toolbar">
+        <a class="btn btn--secondary" href="#/" id="settings-cancel">Peruuta</a>
+        <button type="submit" form="settings-form" class="btn btn--primary" id="settings-save">Tallenna asetukset</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>

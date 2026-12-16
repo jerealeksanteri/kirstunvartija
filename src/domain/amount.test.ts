@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { amountParam, parseAmount } from './amount';
+
+describe('parseAmount', () => {
+  it.each([
+    ['15', 15],
+    ['12,50', 12.5],
+    ['12.5', 12.5],
+    ['1 250,50', 1250.5],
+    ['15 €', 15],
+    ['  7,05 ', 7.05],
+  ])('parses %j', (raw, expected) => {
+    expect(parseAmount(raw)).toEqual({ ok: true, value: expected });
+  });
+
+  it('treats empty input as incomplete, not as an error', () => {
+    expect(parseAmount('   ')).toEqual({ ok: false, error: '' });
+  });
+
+  it.each(['abc', '12,505', '1,2,3', '-5'])('rejects %j with a format hint', (raw) => {
+    const r = parseAmount(raw);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toMatch(/muodossa/);
+  });
+
+  it('rejects zero', () => {
+    expect(parseAmount('0')).toEqual({ ok: false, error: 'Summan pitää olla yli 0 €.' });
+  });
+});
+
+describe('amountParam', () => {
+  it('omits decimals for whole euros and pads cents', () => {
+    expect(amountParam(15)).toBe('15');
+    expect(amountParam(12.5)).toBe('12.50');
+  });
+});

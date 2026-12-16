@@ -1,0 +1,32 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment files (Vite loads .env*; *.local is always machine-specific)
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Files this app saves, in case one is saved into the project by accident:
+# exported settings contain the organisation's IBAN and sales points.
+mobilepay-asetukset-*.json
+qr-*.png
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local AI and design-tool state (may contain absolute paths of this machine)
+.claude/settings.local.json
+.playwright-mcp/
+.impeccable/

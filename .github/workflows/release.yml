@@ -1,0 +1,126 @@
+# Builds the desktop app for macOS (universal), Linux and Windows and publishes a GitHub release.
+#
+# Release a new version:
+#   npm version patch        # or minor / major: bumps package.json, commits, tags vX.Y.Z
+#   git push --follow-tags   # pushing the tag starts this workflow
+#
+# The release is created as a draft and published only after all three builds succeed.
+# Running the workflow manually (Actions → Release → Run workflow) builds a draft only, for testing.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "$expected" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version ($expected). Use 'npm version' to bump and tag."
+            exit 1
+          fi
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            runner: macos-latest
+            args: --target universal-apple-darwin
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+          - name: Linux
+            runner: ubuntu-22.04   # older glibc → the AppImage/deb run on more distributions
+            args: ''
+            rust-targets: ''
+          - name: Windows
+            runner: windows-latest
+            args: ''
+            rust-targets: ''
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        if: matrix.name == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: MobilePay Link Generator v__VERSION__
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
+          releaseBody: |
+            ## Lataus
+
+            | Käyttöjärjestelmä | Tiedosto |
+            |---|---|
+            | **macOS** (Apple Silicon ja Intel) | `.dmg` |
+            | **Windows** | `-setup.exe` (tai `.msi`) |
+            | **Linux** | `.AppImage`, `.deb` (Debian/Ubuntu) tai `.rpm` (Fedora) |
+
+            ## Ensimmäinen käynnistys
+
+            Sovellusta ei ole allekirjoitettu maksullisilla kehittäjävarmenteilla, joten käyttöjärjestelmä varoittaa ensimmäisellä kerralla:
+
+            - **macOS:** avaa sovellus kerran, sulje varoitus, ja valitse *Järjestelmäasetukset → Tietosuoja ja turvallisuus → Avaa silti*. Jos macOS sanoo sovelluksen olevan vahingoittunut, aja Päätteessä `xattr -cr "/Applications/MobilePay Link Generator.app"`.
+            - **Windows:** SmartScreen-ikkunassa valitse *Lisätietoja → Suorita silti*.
+            - **Linux (AppImage):** anna tiedostolle suoritusoikeus (`chmod +x`) ja käynnistä.
+
+            Kaikki tiedot tallentuvat vain omalle koneellesi.
+
+  publish:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
