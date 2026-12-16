@@ -91,21 +91,28 @@ UTF-8 (mahdollisesti BOM), pilkulla eroteltu, desimaalierotin piste (`-133.60`).
 
 Myyntipaikka, MSN/MobilePay-lyhytnumero, Maa, Maksuratkaisu, Aika, Kirjauspäivä, Tyyppi, Summa, Saldo, Palkkio, Nettosumma, Valuutta, Asiakkaan nimi, Asiakkaan puhelinnumero, Viesti, Kategoria, PSP-viite, Tilaustunnus/Viite, Maksunumero, Maksutili, Suunniteltu maksupäivä
 
-Raportti on myyntipaikan saldon tilikirja. Rivityypit (`Tyyppi`) oikean raportin perusteella:
+`Viesti`-sarake on raportissa vain, jos raportti ladataan MobilePayn portaalista valinnalla **Henkilökohtaiset tiedot**. Ilman sitä viitejakoa ei voi tehdä. Jos sarake puuttuu, tiedosto hylätään viestillä, joka kertoo, miten raportti ladataan uudelleen (ks. Tiedostojen vastaanotto).
+
+Raportti on myyntipaikan saldon tilikirja. Tunnetut rivityypit (`Tyyppi`), Vipps MobilePayn ohjeiden ja oikean raportin perusteella:
 
 | Tyyppi | Merkitys | Summa | Muuta |
 |---|---|---|---|
-| Toteutunut | maksu (myynti) | brutto, positiivinen | `Viesti` = vakioviite tai vapaa teksti; `Palkkio` ja `Nettosumma` ovat tietona, eikä niitä käytetä |
-| Hyvitys | palautus asiakkaalle | negatiivinen | `Palkkio` tyhjä, `Viesti` vapaata tekstiä |
-| Palkkiot vähennetty | päivän palkkiot yhteensä | negatiivinen | yksi rivi päivää kohden, `PSP-viite` = `<kauppiastunnus>-<vvvvkkpp>` |
-| Maksu suunniteltu | tilitys pankkiin | negatiivinen (= −tilitys) | `Tilaustunnus/Viite` = pankin viite etunollalla, `Maksunumero`, `Suunniteltu maksupäivä`; saldo menee nollaan |
-| Laskutettu saldon korotus | MobilePay laskuttaa negatiivisen saldon | positiivinen | ei tilitystä pankkiin; saldo menee nollaan |
+| Toteutunut | maksu (myynti) | brutto, positiivinen | `Viesti` = vakioviite tai vapaa teksti; `Palkkio` ja `Nettosumma` ovat rivikohtaista tietoa, eikä niitä käytetä |
+| Hyvitys | palautus asiakkaalle | negatiivinen | `Viesti` vapaata tekstiä |
+| Palkkiot vähennetty | päivän palkkiot yhteensä | negatiivinen | kerran päivässä |
+| Maksu suunniteltu | tilitys pankkiin | negatiivinen (= −tilitys) | `Tilaustunnus/Viite` = tilitysviite, `Suunniteltu maksupäivä`; saldo palaa nollaan |
+| Laskutettu saldon korotus | MobilePay laskuttaa negatiivisen saldon | positiivinen | ei tilitystä pankkiin |
+| Hyvityslasku | MobilePayn hyvityslasku | ± | |
+| Korjaus | MobilePayn korjaus | ± | |
+
+Uusia tyyppejä voi tulla. Tuntematon tyyppi näytetään erikseen, mutta sen summa lasketaan mukaan tilityksen täsmäytykseen, koska se vaikuttaa saldoon.
 
 Havainnot, joihin laskenta perustuu:
-- `Saldo` on myyntipaikan juokseva saldo: jokaisen rivin saldo = edellisen rivin saldo + rivin `Summa`. Maksu suunniteltu ja Laskutettu saldon korotus vievät saldon nollaan.
-- Nyt MobilePay tilittää päivittäin, mutta tilitysväli voi muuttua viikoksi tai kuukaudeksi. Siksi tilitykseen kuuluvat kaikki saman myyntipaikan rivit edellisen tilityksen jälkeen, eikä niitä ryhmitellä kirjauspäivän mukaan (ks. Tilitysten muodostus).
-- Palkkio näkyy kahdesti: jokaisen Toteutunut-rivin `Palkkio`-sarakkeessa ja Palkkiot vähennetty -rivillä. Vain Palkkiot vähennetty -rivit vaikuttavat saldoon, ja vain niitä käytetään laskennassa. `Palkkio`- ja `Nettosumma`-sarakkeita ei lueta lainkaan, joten samaa palkkiota ei voi laskea kahdesti.
-- Pankin viite on Maksu suunniteltu -rivin `Tilaustunnus/Viite`, kun välilyönnit ja etunollat poistetaan (`02000123450010801269` ↔ `2000 12345 00108 01269`).
+- `Saldo` on myyntipaikan juokseva saldo: jokaisen rivin saldo = edellisen rivin saldo + rivin `Summa`. Saldo palaa nollaan tilityksessä (Maksu suunniteltu).
+- Tilitykseen kuuluvat kaikki saman myyntipaikan rivit edellisen Maksu suunniteltu -rivin jälkeen raportin järjestyksessä (Vipps MobilePayn virallinen tapa). Rivejä ei sidota kirjauspäivän perusteella. Edes päivittäinen tilitys ei ole aina yksi päivä: kun saldo on negatiivinen, tilityksiä ei synny, ja seuraava tilitys kattaa useita päiviä. Tilitysväli voi myös muuttua viikoksi tai kuukaudeksi.
+- Tilityksen täsmäytys tehdään `Summa`-sarakkeella: tilityksen kaikkien muiden rivien summa = −(Maksu suunniteltu -rivin `Summa`).
+- Palkkio näkyy kahdesti: rivikohtaisesti Toteutunut-rivin `Palkkio`-sarakkeessa ja kerran päivässä Palkkiot vähennetty -rivillä. Vain Palkkiot vähennetty -rivit vaikuttavat saldoon. Palkkiosumma (Kitsaassa palvelumaksutili) on Palkkiot vähennetty -rivien summa. `Palkkio`- ja `Nettosumma`-sarakkeita ei lueta lainkaan, joten samaa palkkiota ei voi laskea kahdesti.
+- Tilitysviitteen oletusmuoto Suomessa on `02{myyntipaikka 8 numeroa}001{PP}{KK}{VV}{tarkiste}`, esim. `02000123450010801269`. Muotoa voi muokata MobilePayn yritysportaalissa. Pankin tiliotteella sama viite näkyy ilman etunollaa ja ryhmiteltynä (`2000 12345 00108 01269`).
 - Päivämäärät ovat `vvvv-kk-pp` ja `Aika` `vvvv-kk-pp hh:mm:ss`.
 
 ## Asetukset
@@ -116,18 +123,20 @@ Nykyiset asetukset (yhdistys, myyntipaikat, korostusväri, maksuohjepohja) säil
 |---|---|
 | Maksajan nimet (lista, yksi täsmäys riittää) | `VIPPS MOBILEPAY AS`, `VIPPS` |
 | Tiliotteen selitys | `VIITESIIRTO` |
-| Tilitysviitteen rakenne (säännöllinen lauseke, nimetty ryhmä `myyntipaikka`) | `^2000(?<myyntipaikka>\d{5,6})\d{3}\d{6}\d$` |
+| Tilitysviitteen rakenne (säännöllinen lauseke, nimetty ryhmä `myyntipaikka`; verrataan viitteeseen, josta välilyönnit on poistettu, etunollan kanssa tai ilman) | `^0?2(?<myyntipaikka>\d{8})001\d{6}\d$` |
 | Viitteiden vertailu: poista välilyönnit / poista etunollat | kyllä / kyllä |
 | Rivityyppi: maksu | `Toteutunut` |
 | Rivityyppi: hyvitys | `Hyvitys` |
 | Rivityyppi: palkkiot | `Palkkiot vähennetty` |
 | Rivityyppi: tilitys | `Maksu suunniteltu` |
 | Rivityyppi: saldon korotus | `Laskutettu saldon korotus` |
+| Rivityyppi: hyvityslasku | `Hyvityslasku` |
+| Rivityyppi: korjaus | `Korjaus` |
 | OP:n sarakkeet | ks. Lähdetiedostot |
 | MobilePayn sarakkeet (vain käytetyt) | Myyntipaikka, MSN/MobilePay-lyhytnumero, Kirjauspäivä, Tyyppi, Summa, Saldo, Viesti, Tilaustunnus/Viite, Suunniteltu maksupäivä |
 
 - Kentät ovat tavallisia tekstikenttiä. Listat (maksajan nimet) ovat tekstialueita, yksi arvo riviä kohden. *(Rakentajan päätös: harvoin muokattavia, joten erillinen listaeditori ei ole tarpeen.)*
-- Säännöllinen lauseke tarkistetaan tallennettaessa. Virheellinen lauseke tai puuttuva ryhmä näytetään kenttävirheenä.
+- Säännöllinen lauseke tarkistetaan tallennettaessa. Virheellinen lauseke tai puuttuva ryhmä näytetään kenttävirheenä. Ryhmästä `myyntipaikka` poistetaan etunollat ennen vertailua raportin lyhytnumeroon (`00012345` → `12345`).
 - Sarakenimet ja rivityypit verrataan tiedostoon trimmattuina ja kirjainkoosta välittämättä. Kaikkia OP:n sarakkeita ei käytetä laskentaan. Ne ovat asetuksissa, jotta tiedoston tunnistus ja virheilmoitukset ovat täsmällisiä.
 
 ## Bookkeeper's Helper
@@ -136,17 +145,18 @@ Nykyiset asetukset (yhdistys, myyntipaikat, korostusväri, maksuohjepohja) säil
 
 - Näkymässä on pudotusalue ja "Valitse tiedostot" (useita kerralla). Tiedostoja voi lisätä ja poistaa yksitellen, ja tulokset lasketaan uudelleen joka muutoksella.
 - Tiedoston tyyppi tunnistetaan otsikkorivistä. OP:n tiliote tunnistetaan OP:n sarakkeista ja MobilePay-raportti MobilePayn sarakkeista. Tiedostonimeen ei luoteta.
-- Merkistö: UTF-8 (myös BOM), muuten Windows-1252. Erotin (`;` tai `,`) valitaan otsikkorivin perusteella. Lainausmerkit käsitellään CSV:n tavalliseen tapaan, koska Viesti- ja nimikentissä voi olla pilkkuja.
+- Merkistö: MobilePayn raportti on UTF-8 (myös BOM). OP:n tiliotteelle sallitaan lisäksi Windows-1252, koska sen merkistöä ei ole varmistettu. Erotin (`;` tai `,`) valitaan otsikkorivin perusteella. Lainausmerkit käsitellään RFC 4180:n mukaan: lainausmerkeissä olevassa kentässä voi olla pilkkuja, lainausmerkkejä ja rivinvaihtoja.
 - Tiedostolistassa näkyy jokaisesta tiedostosta tyyppi ja rivimäärä, tiliotteesta kirjauspäivien aikaväli ja raporteista myyntipaikka ja kirjauspäivien aikaväli.
 - Virheet näytetään tiedoston kohdalla selvällä suomella, eikä tiedostoa käytetä:
   - tuntematon tiedosto: luettelo sarakkeista, joita odotettiin, ja linkki asetuksiin
   - puuttuva sarake: sarakkeen nimi
+  - raportista puuttuu `Viesti`: "Raportista puuttuu Viesti-sarake, joten maksuja ei voi jakaa vakioviitteille. Lataa raportti uudelleen MobilePayn portaalista ja valitse latauksessa Henkilökohtaiset tiedot." Tiedosto tunnistetaan silti MobilePay-raportiksi, jotta ohje osuu oikeaan tiedostoon.
   - lukukelvoton summa tai päivämäärä: rivinumero
 - Tiliotteita voi olla kerrallaan yksi. Toinen tiliote korvaa ensimmäisen vasta, kun käyttäjä vahvistaa sen.
 - Raporttien aikavälit saavat mennä päällekkäin. Täsmälleen samat rivit (kaikki sarakkeet samat) lasketaan kerran. Montako päällekkäistä riviä ohitettiin, kerrotaan.
 - Desktopissa Tauri sieppaa tiedostojen pudotukset oletuksena. Ikkunan `dragDropEnabled` asetetaan `false`, jotta pudotusalue saa ne HTML-tapahtumina.
 - Tiliotteen aikaväli voi olla mikä tahansa. Kuukausi näytetään kirjauspäivien perusteella. Jos tiliote kattaa useamman kuukauden, otsikossa näytetään aikaväli ja huomautus, eikä tiedostoa hylätä. *(Rakentajan päätös.)*
-- Raportin tuntematon rivityyppi näytetään varoituksena tyypin, määrän ja summan kanssa. Rivejä ei lasketa mukaan, ja niiden päivän tilitys merkitään tarkistettavaksi.
+- Raportin tuntematon rivityyppi näytetään erikseen tyypin, määrän ja summan kanssa. Sen summa lasketaan mukaan tilityksen täsmäytykseen.
 
 ### MobilePay-rivien tunnistus tiliotteelta
 
@@ -161,11 +171,11 @@ Jos viite vastaa rakennetta mutta selitys tai maksaja ei täsmää, rivi jää t
 
 1. **Myyntipaikat erikseen.** Kaikkien raporttien rivit (päällekkäiset poistettuina) jaetaan myyntipaikoittain (`MSN/MobilePay-lyhytnumero`). Rivien järjestys säilyy: ensin tiedoston sisäinen järjestys, ja tiedostot liitetään toisiinsa kirjauspäivien mukaan.
 2. **Järjestys saldoketjusta.** Myyntipaikan rivien järjestys varmistetaan saldoketjulla: jokaisen rivin `Saldo` = edellisen rivin `Saldo` + rivin `Summa`. Jos ketju toimii vain käänteisessä järjestyksessä (uusin ensin), rivit käännetään. Jos ketju katkeaa kummassakin järjestyksessä, näytetään virhe myyntipaikan ja rivinumeron kanssa, eikä myyntipaikan tilityksiä muodosteta arvaamalla. Erillisistä tiedostoista tulevien rivien kohdalla ketju katkeaa luonnollisesti, jos tiedostojen väliin jää aukko. Se näytetään samana virheenä.
-3. **Jaksot.** Rivit jaetaan jaksoihin. Jakso päättyy Maksu suunniteltu- tai Laskutettu saldon korotus -riviin, ja seuraava jakso alkaa sen jälkeisestä rivistä. Jaksoon kuuluvat kaikki rivit edellisen jakson jälkeen, kirjauspäivistä riippumatta, joten päivä-, viikko- ja kuukausitilitys toimivat samalla tavalla.
-4. **Tilitys** on jakso, joka päättyy Maksu suunniteltu -riviin. Sen tunniste on rivin `Tilaustunnus/Viite` ja summa −`Summa`. Jokaisesta tilityksestä lasketaan brutto (Toteutunut), hyvitykset (Hyvitys), palkkiot (Palkkiot vähennetty) ja netto.
-5. **Sisäinen tarkistus:** jakson alkusaldo (ensimmäisen rivin saldo − summa) on 0, ja brutto + hyvitykset + palkkiot = tilityksen summa. Jos raportin aikaväli alkaa kesken tilitysjakson, alkusaldo ei ole 0. Tilitys merkitään silloin keskeneräiseksi: "Raportin aikaväli alkaa kesken tilityksen – laajenna aikaväliä taaksepäin." Muut poikkeamat näytetään varoituksena tilityksen kohdalla.
+3. **Tilitykset.** Tilitykseen kuuluvat kaikki rivit edellisen Maksu suunniteltu -rivin jälkeen, kyseinen Maksu suunniteltu -rivi mukaan lukien. Kirjauspäivillä ei ole merkitystä, joten päivä-, viikko- ja kuukausitilitys sekä negatiivisen saldon jälkeinen usean päivän tilitys toimivat samalla tavalla. Ainoastaan Maksu suunniteltu päättää tilityksen. Myös Laskutettu saldon korotus, Hyvityslasku, Korjaus ja tuntemattomat tyypit ovat tavallisia rivejä seuraavassa tilityksessä.
+4. Tilityksen tunniste on Maksu suunniteltu -rivin `Tilaustunnus/Viite` ja summa −`Summa`. Jokaisesta tilityksestä lasketaan brutto (Toteutunut), hyvitykset (Hyvitys), palkkiot (Palkkiot vähennetty), muut rivit tyypeittäin (saldon korotus, hyvityslasku, korjaus, tuntemattomat) ja netto = kaikkien muiden rivien `Summa` yhteensä.
+5. **Sisäinen tarkistus:** tilityksen alkusaldo (ensimmäisen rivin saldo − summa) on 0, ja kaikkien muiden rivien `Summa` yhteensä = tilityksen summa. Jos raportin aikaväli alkaa kesken tilitystä, alkusaldo ei ole 0. Tilitys merkitään silloin keskeneräiseksi: "Raportin aikaväli alkaa kesken tilityksen – laajenna aikaväliä taaksepäin." Muut poikkeamat näytetään varoituksena tilityksen kohdalla.
 
-Laskutettu saldon korotus -riviin päättyvä jakso ei ole tilitys. Se näytetään tietona otsikolla "Jaksot ilman tilitystä", jos jakson kirjauspäivät osuvat tiliotteen aikavälille: "Hyvitykset ylittivät myynnin. MobilePay laskuttaa X € erikseen, eikä tästä jaksosta tule tilitystä. Kirjaa jakson rivit ja lasku käsin." Jakson brutto, hyvitykset, palkkiot ja korotus näytetään. *(Rakentajan päätös: harvinainen, joten ei automaattista kirjausehdotusta.)* Raportin viimeinen, päättymätön jakso (ei vielä tilitetty) näytetään samassa osiossa ilman korotusselitystä.
+Raportin viimeiset rivit viimeisen Maksu suunniteltu -rivin jälkeen ovat vielä tilittämättä. Ne näytetään tietona otsikolla "Tilittämättä", jos niiden kirjauspäivät osuvat tiliotteen aikavälille. Jos tilityksessä on Laskutettu saldon korotus -rivi, sen kohdalla kerrotaan: "Saldo oli negatiivinen, ja MobilePay laskuttaa X € erikseen. Kirjaa lasku sen maksun yhteydessä." *(Rakentajan päätös: harvinainen, joten ei automaattista kirjausehdotusta.)*
 
 ### Kuukausi ja tilitysten valinta
 
@@ -183,7 +193,8 @@ Jokaiselle tiliotteen MobilePay-riville näytetään:
 - tila:
   - **täsmää**, kun summat ovat samat sentilleen ja sisäinen tarkistus on kunnossa
   - **ero**, kun summat eroavat (molemmat summat ja erotus näytetään)
-  - **tarkistettava**, kun sisäinen tarkistus ei mennyt läpi tai päivällä on tuntemattomia rivityyppejä
+  - **tarkistettava**, kun sisäinen tarkistus ei mennyt läpi
+  - tuntemattomat rivityypit eivät yksinään muuta tilaa, mutta ne näytetään huomautuksena tilityksen kohdalla
   - **ei raportissa**
 
 ### Puhdistettu tiliote
@@ -196,7 +207,7 @@ Jokaiselle tiliotteen MobilePay-riville näytetään:
 
 Lasketaan vain tiliotteella olevista tilityksistä. Jokaiselle myyntipaikalle (raportin `MSN/MobilePay-lyhytnumero`; nimeksi Link Generatorin myyntipaikan nimi, jos numero löytyy sieltä, muuten raportin `Myyntipaikka`):
 
-- myynti brutto, hyvitykset, palkkiot (Palkkiot vähennetty -rivien summa) ja netto (= tiliotteen MobilePay-rivien summa tälle myyntipaikalle)
+- myynti brutto, hyvitykset, palkkiot (Palkkiot vähennetty -rivien summa), muut rivit tyypeittäin (saldon korotus, hyvityslasku, korjaus, tuntemattomat; vain jos niitä on) ja netto (= tiliotteen MobilePay-rivien summa tälle myyntipaikalle)
 - tilitysten määrä
 - **viitejako**, kun myyntipaikalla on yksikin maksu, jonka Viesti on kelvollinen vakioviite (sama tarkistus kuin Link Generatorissa): taulukko, jossa viite, brutto ja maksujen määrä, sekä erillinen rivi **ilman viitettä** (tyhjä viesti tai vapaa teksti). Maksut ilman viitettä voi avata listaksi (kirjauspäivä, summa, viesti) selvittelyä varten.
 - **hyvitykset** listana: kirjauspäivä ja summa. Hyvityksen viesti on vapaata tekstiä, joten hyvityksiä ei jaeta viitteille. Rahastonhoitaja kohdistaa ne Kitsaassa.
@@ -208,7 +219,7 @@ Lasketaan vain tiliotteella olevista tilityksistä. Jokaiselle myyntipaikalle (r
 
 Vuosi ratkaistaan **rivikohtaisesti**. Tiliotteella olevan tilityksen Toteutunut-, Hyvitys- ja Palkkiot vähennetty -rivi on edellisen vuoden myyntiä, kun rivin `Kirjauspäivä`n vuosi on aiempi kuin tilityksen OP-kirjauspäivän vuosi. Tilikausi on kalenterivuosi. Vuodenvaihteen yli ulottuva tilitys (esim. viikkotilitys 29.12.–4.1.) jakautuu siis kahteen osaan: joulukuun rivit siirtosaamisiin, tammikuun rivit kuukauden summiin.
 
-- Edellisen vuoden rivit näytetään omassa osiossaan **Edellisen vuoden myynnit (siirtosaamiset)**. Osiossa on samat luvut kuin kuukauden summissa: myyntipaikoittain brutto, hyvitykset, palkkiot ja netto sekä viitejako.
+- Edellisen vuoden rivit näytetään omassa osiossaan **Edellisen vuoden myynnit (siirtosaamiset)**. Osiossa on samat luvut kuin kuukauden summissa: myyntipaikoittain brutto, hyvitykset, palkkiot, muut rivit ja netto sekä viitejako.
 - Nämä rivit **eivät** sisälly kuukauden summiin. Kuukauden summat ja siirtosaamisosio muodostavat yhdessä tiliotteen MobilePay-rivien summan, ja se näytetään täsmäytysrivinä.
 - Palkkiot jaetaan vuosille Palkkiot vähennetty -rivien oman kirjauspäivän mukaan. Jos MobilePay siirtyy vähentämään palkkiot yhtenä rivinä tilitystä kohden, vuodenvaihteen yli ulottuvan tilityksen palkkiot menevät kokonaan tuon rivin vuodelle. Se hyväksytään, koska palkkioita ei lasketa kahdesta lähteestä.
 - Logiikka on yleinen eikä sidottu tammikuuhun, mutta käytännössä se laukeaa vain tammikuussa.
@@ -220,7 +231,7 @@ Tulosten ylimpänä on aina tiivis yhteenveto:
 - tiliote: kuukausi, rivejä yhteensä, MobilePay-rivejä poistettu N, jäljelle M
 - tilitykset: X täsmää, Y ei täsmää, Z puuttuu raporteista
 - raportit: K tilitystä ei tällä tiliotteella (tietona), P päällekkäistä riviä ohitettu
-- varoitukset: tunnistamattomat maksajat, tuntemattomat rivityypit, päivät ilman tilitystä, hyvitykset
+- varoitukset: tunnistamattomat maksajat, tuntemattomat rivityypit, saldon korotukset, tilittämättömät rivit, hyvitykset
 
 Värit ja ikonit erottavat tilat (ok / varoitus / virhe) niin, että tila näkyy myös ilman värejä. Sivun voi tulostaa tai tallentaa PDF:ksi tulostustyylillä. Tuloste ei sisällä henkilötietoja: ei maksajien nimiä eikä ilman viitettä -listan viestejä.
 
@@ -252,7 +263,10 @@ Värit ja ikonit erottavat tilat (ok / varoitus / virhe) niin, että tila näkyy
   - UTF-8 BOM, desimaalipiste, lainausmerkeissä olevat pilkut ja `""`
   - päällekkäiset raportit
   - tuntematon maksaja
-  - hyvitys ja saldon korotus
+  - hyvitys, saldon korotus, hyvityslasku ja korjaus tilityksen sisällä
+  - tuntematon rivityyppi lasketaan täsmäytykseen ja näytetään erikseen
+  - negatiivisen saldon jälkeinen usean päivän tilitys päivittäisessä tilityksessä
+  - raportti ilman Viesti-saraketta
   - tuntematon rivityyppi
   - puuttuva sarake
   - Windows-1252-tiliote
@@ -261,5 +275,5 @@ Värit ja ikonit erottavat tilat (ok / varoitus / virhe) niin, että tila näkyy
 
 ## Avoimet asiat
 
-- Tilitysviitteen rakenne on päätelty kolmesta esimerkkiviitteestä: kiinteä `2000`, myyntipaikka, `001`, päivä `ppkkvv` ja tarkiste. Rakenne on muokattavissa asetuksissa. Jos tunnistus ei toimi oikealla tiliotteella, asetus korjataan.
-- Rivityyppien nimet ovat suomenkielisestä MobilePay-portaalista. Jos portaalin kieli tai nimet muuttuvat, ne korjataan asetuksissa.
+- Tilitysviitteen oletusmuoto on Vipps MobilePayn ohjeen mukainen (`02` + myyntipaikka 8 numeroa + `001` + `PPKKVV` + tarkiste). Jos yhdistys muuttaa muotoa yritysportaalissa, asetus korjataan.
+- Rivityyppien nimet ovat suomenkielisestä MobilePay-portaalista (Toteutunut on varmistettu oikeasta raportista; Hyvityslasku ja Korjaus ohjeesta). Jos portaalin kieli tai nimet muuttuvat, ne korjataan asetuksissa.
