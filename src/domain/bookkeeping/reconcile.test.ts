@@ -91,6 +91,7 @@ describe('reconcile', () => {
       expect(m.period).toBe(allPeriods(ledgers)[i]);
       expect(m.differenceCents).toBe(0);
       expect(m.notes).toEqual([]);
+      expect(m.reason).toBeNull();
     });
     expect(r.counts).toEqual({ ok: 3, difference: 0, check: 0, missing: 0, incomplete: 0 });
     const t = only(r.current);
@@ -136,6 +137,7 @@ describe('reconcile', () => {
     expect(r.matches[0]!.notes).toEqual([
       'Tiliotteella on myyntipaikan 12345 tilitys 30.9.2026, jota ei löydy raporteista. Lataa myyntipaikan 12345 raportti, joka kattaa tämän päivän.',
     ]);
+    expect(r.matches.map((m) => m.reason)).toEqual([r.matches[0]!.notes[0], r.matches[1]!.notes[0]]);
     expect(r.counts.missing).toBe(2);
     expect(r.ledgerErrors).toEqual(['Saldo ei täsmää rivillä 3.']);
     expect(r.current).toEqual([]);
@@ -151,6 +153,7 @@ describe('reconcile', () => {
     expect(m.notes).toEqual([
       'Myyntipaikan 12345 tilityksen 1.10.2026 summa raportissa (133,60 €) ei vastaa tiliotetta (133,61 €). Selvitä ero ennen latausta.',
     ]);
+    expect(m.reason).toBe(m.notes[0]);
     expect(r.counts).toEqual({ ok: 0, difference: 1, check: 0, missing: 0, incomplete: 0 });
   });
 
@@ -165,6 +168,7 @@ describe('reconcile', () => {
     expect(r.matches[1]!.notes).toEqual([
       'Myyntipaikan 12345 tilityksen 2.3.2026 summa raportissa (14,50 €) ei vastaa tiliotetta (14,60 €). Selvitä ero ennen latausta.',
     ]);
+    expect(r.matches.map((m) => m.reason)).toEqual([null, r.matches[1]!.notes[0]]);
     expect(r.counts.check).toBe(1);
   });
 
@@ -178,6 +182,7 @@ describe('reconcile', () => {
     expect(r.incompleteNotices).toEqual([
       'Myyntipaikan 12345 raportti alkaa kesken tilitysjakson, joten tilitykseltä 7.3.2026 puuttuu rivejä. Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ennen kuin lataat raportin, joka alkaa aikaisemmasta päivästä.',
     ]);
+    expect(r.matches.map((m) => m.reason)).toEqual([r.incompleteNotices[0], null]);
     const second = allPeriods(ledgers)[1]!;
     const t = only(r.current);
     expect(t.settlements).toBe(1);

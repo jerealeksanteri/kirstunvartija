@@ -22,6 +22,8 @@ export interface Match {
   readonly differenceCents: number;
   /** Finnish notes: the reason for missing / difference / check, top-ups and unknown types. */
   readonly notes: readonly string[];
+  /** The Finnish message that blocks downloads: the incomplete notice, the missing note or the difference/check note; null when ok. */
+  readonly reason: string | null;
 }
 
 export interface Totals {
@@ -94,24 +96,28 @@ function matchRow(row: StatementRow, period: Period | null): Match {
     const note =
       `Tiliotteella on myyntipaikan ${sp} tilitys ${date}, jota ei löydy raporteista. ` +
       `Lataa myyntipaikan ${sp} raportti, joka kattaa tämän päivän.`;
-    return { row, period: null, status: 'missing', differenceCents: 0, notes: [note] };
+    return { row, period: null, status: 'missing', differenceCents: 0, notes: [note], reason: note };
   }
   const differenceCents = row.amountCents - (period.payoutCents ?? 0);
-  if (isIncomplete(period)) return { row, period, status: 'incomplete', differenceCents, notes: [] };
+  if (isIncomplete(period)) {
+    return { row, period, status: 'incomplete', differenceCents, notes: [], reason: incompleteNotice(row) };
+  }
 
   const sumNote = (reportCents: number) =>
     `Myyntipaikan ${sp} tilityksen ${date} summa raportissa (${euros(reportCents)}) ei vastaa tiliotetta ` +
     `(${euros(row.amountCents)}). Selvitä ero ennen latausta.`;
   const notes: string[] = [];
   let status: MatchStatus = 'ok';
+  let reason: string | null = null;
   if (differenceCents !== 0) {
     status = 'difference';
-    notes.push(sumNote(period.payoutCents ?? 0));
+    reason = sumNote(period.payoutCents ?? 0);
   } else if (period.issues.includes('sum-mismatch')) {
     // The payout equals the statement here, so the rows' own sum is the figure that disagrees.
     status = 'check';
-    notes.push(sumNote(rowsNet(period)));
+    reason = sumNote(rowsNet(period));
   }
+  if (reason !== null) notes.push(reason);
   if (period.sums.topUp !== 0) {
     notes.push(
       `Saldo oli negatiivinen, ja MobilePay laskuttaa ${euros(Math.abs(period.sums.topUp))} erikseen. ` +
@@ -121,7 +127,7 @@ function matchRow(row: StatementRow, period: Period | null): Match {
   for (const u of period.unknownTypes) {
     notes.push(`Tilityksessä on tuntematon rivityyppi ${u.rawType} (${u.count} kpl, ${euros(u.cents)}).`);
   }
-  return { row, period, status, differenceCents, notes };
+  return { row, period, status, differenceCents, notes, reason };
 }
 
 const incompleteNotice = (row: StatementRow) =>
