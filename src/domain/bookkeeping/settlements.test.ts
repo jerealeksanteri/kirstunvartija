@@ -101,7 +101,7 @@ describe('buildLedgers', () => {
     const oldest = buildLedgers([rowsOf(mpCsv(src))]);
     const newest = buildLedgers([rowsOf(mpCsv(src, { newestFirst: true }))]);
     expect(periodsOf(newest.ledgers[0])).toHaveLength(3);
-    expect(without(newest.ledgers, ['line'])).toEqual(without(oldest.ledgers, ['line']));
+    expect(without(newest.ledgers, ['line', 'byteStart', 'byteEnd'])).toEqual(without(oldest.ledgers, ['line', 'byteStart', 'byteEnd']));
   });
 
   /** Fee-free single sales each followed by a payout: the saldo chain holds read either way. */
@@ -134,7 +134,7 @@ describe('buildLedgers', () => {
       ['sale', '2026-12-31'],
       ['payout', '2026-12-31'],
     ]);
-    expect(without(newest.ledgers, ['line'])).toEqual(without(oldest.ledgers, ['line']));
+    expect(without(newest.ledgers, ['line', 'byteStart', 'byteEnd'])).toEqual(without(oldest.ledgers, ['line', 'byteStart', 'byteEnd']));
   });
 
   it('errors when a slice chains both ways and its dates cannot tell the order', () => {
@@ -286,7 +286,7 @@ describe('buildLedgers', () => {
     expect(merged.duplicates).toBe(overlap);
     expect(full.duplicates).toBe(0);
     expect(periodsOf(merged.ledgers[0])).toHaveLength(24);
-    expect(without(merged.ledgers, ['fileName', 'line'])).toEqual(without(full.ledgers, ['fileName', 'line']));
+    expect(without(merged.ledgers, ['fileName', 'line', 'byteStart', 'byteEnd', 'source'])).toEqual(without(full.ledgers, ['fileName', 'line', 'byteStart', 'byteEnd', 'source']));
   });
 
   it('merges a combined file with a separate file of another sales point', () => {
@@ -304,7 +304,7 @@ describe('buildLedgers', () => {
       ['34567', 'Myymälä', true],
     ]);
     expect(merged.duplicates).toBe(0);
-    expect(without(merged.ledgers, ['fileName', 'line'])).toEqual(without(separate.ledgers, ['fileName', 'line']));
+    expect(without(merged.ledgers, ['fileName', 'line', 'byteStart', 'byteEnd', 'source'])).toEqual(without(separate.ledgers, ['fileName', 'line', 'byteStart', 'byteEnd', 'source']));
   });
 
   it('counts fees once', () => {

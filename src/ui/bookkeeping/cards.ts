@@ -2,7 +2,9 @@
 import type { SalesPointTotals, VoucherLine } from '../../domain/bookkeeping/reconcile';
 import { centsForClipboard, formatCents } from '../../domain/bookkeeping/values';
 import { formatDate } from '../../domain/format';
+import type { Attachment } from '../../domain/bookkeeping/attachment';
 import { copyText } from '../../services/clipboard';
+import { isDesktop, saveFile } from '../../services/platform';
 import { el, icon } from '../dom';
 import { toast } from '../toast';
 
@@ -90,7 +92,39 @@ function referenceSection(t: SalesPointTotals, gateOpen: boolean): HTMLElement[]
   return out;
 }
 
-export function salesPointCard(t: SalesPointTotals, gateOpen: boolean): HTMLElement {
+/** undefined: this card has no attachment button; null: the download gate is closed; otherwise the built attachment. */
+export type AttachmentSlot = Attachment | null | undefined;
+
+function attachmentControl(slot: Exclude<AttachmentSlot, undefined>, what: string): HTMLElement {
+  if (slot && !slot.ok) return el('p', { className: 'bk-hint bk-noprint', text: slot.error });
+  const btn = el('button', {
+    className: 'btn btn--secondary btn--sm',
+    attrs: { type: 'button', 'aria-label': `Lataa tositteen liite, ${what}` },
+  }, [icon('download'), 'Lataa tositteen liite']);
+  if (!slot) {
+    btn.disabled = true;
+    btn.title = 'Ei voi ladata – katso syy yhteenvedosta.';
+    return btn;
+  }
+  let saving = false;
+  btn.addEventListener('click', () => {
+    if (saving) return;
+    saving = true;
+    void (async () => {
+      try {
+        const saved = await saveFile(slot.bytes, { fileName: slot.fileName, filter: { name: 'CSV-tiedosto', extensions: ['csv'] } });
+        if (saved) toast(isDesktop ? 'Liite tallennettu' : 'Liite ladattu');
+      } catch {
+        toast('Liitettä ei voitu tallentaa.', { tone: 'error' });
+      } finally {
+        saving = false;
+      }
+    })();
+  });
+  return btn;
+}
+
+export function salesPointCard(t: SalesPointTotals, gateOpen: boolean, attachment?: AttachmentSlot): HTMLElement {
   const what = `myyntipaikka ${t.salesPoint}`;
   const kvRows: [string, number | string][] = [
     ['Myynti brutto', t.totals.sale],
@@ -129,6 +163,12 @@ export function salesPointCard(t: SalesPointTotals, gateOpen: boolean): HTMLElem
         ]),
       )),
     );
+  }
+  if (attachment !== undefined) {
+    const parts = [attachmentControl(attachment, what)];
+    // The attachment lists payers' names and phone-number fragments.
+    if (attachment?.ok) parts.push(el('p', { className: 'bk-hint bk-noprint', text: 'Liite sisältää maksajien nimiä – säilytä se kirjanpidon liitteenä.' }));
+    body.append(el('div', { className: 'bk-attachment' }, parts));
   }
   const title = t.name && t.name !== t.salesPoint ? `${t.salesPoint} – ${t.name}` : `Myyntipaikka ${t.salesPoint}`;
   return el('section', { className: 'panel', attrs: { 'aria-label': `Myyntipaikka ${t.salesPoint}` } }, [

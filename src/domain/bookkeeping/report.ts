@@ -9,6 +9,11 @@ export type ReportRowType = 'sale' | 'refund' | 'fees' | 'payout' | 'topUp' | 'c
 export interface ReportRow {
   readonly fileName: string;
   readonly line: number;
+  /** Index of the report file in the run. */
+  readonly source: number;
+  /** Byte range of the record in the original file; the end is exclusive and includes the line terminator. */
+  readonly byteStart: number;
+  readonly byteEnd: number;
   /** Short number without leading zeros. */
   readonly salesPoint: string;
   readonly salesPointName: string;
@@ -31,7 +36,7 @@ const MISSING_MESSAGE =
 /** Customer name and phone columns (lower-case), left out of `ReportRow.key`. */
 const PERSONAL_COLUMNS: readonly string[] = ['asiakkaan nimi', 'asiakkaan puhelinnumero'];
 
-export function parseReport(fileName: string, table: CsvTable, s: BookkeepingSettings): ParseResult<readonly ReportRow[]> {
+export function parseReport(fileName: string, table: CsvTable, s: BookkeepingSettings, source = 0): ParseResult<readonly ReportRow[]> {
   const cols = s.mpColumns;
   const { message: messageColumn, ...others } = cols;
   const match = matchColumns(table.header, others);
@@ -70,6 +75,9 @@ export function parseReport(fileName: string, table: CsvTable, s: BookkeepingSet
     rows.push({
       fileName,
       line: rec.line,
+      source,
+      byteStart: rec.byteStart,
+      byteEnd: rec.byteEnd,
       salesPoint: cell(ix.shortNumber).replace(/^0+/, ''),
       salesPointName: cell(ix.salesPoint),
       bookingDate,

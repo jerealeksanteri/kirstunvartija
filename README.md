@@ -21,7 +21,8 @@ A second tool for the treasurer or bookkeeper. Drop in the month's OP bank state
 - the bank statement with the MobilePay settlement rows removed, ready to import into Kitsas;
 - per-sales-point totals, split by vakioviite (standard reference), with balanced voucher lines;
 - a reconciliation of every settlement against the statement;
-- in January, the previous-year portion of the settlements.
+- in January, the previous-year portion of the settlements;
+- a per-sales-point attachment (CSV) with the original report rows of this statement's settlements, to be attached to the voucher in Kitsas.
 
 Downloads stay blocked until every removed statement row has a matching voucher line, so nothing slips through unbooked.
 
@@ -30,7 +31,7 @@ Downloads stay blocked until every removed statement row has a matching voucher 
 - **OP:** the account statement for the month, as CSV.
 - **MobilePay:** the reports from the MobilePay portal, as CSV. Select *Henkilökohtaiset tiedot* (personal details) when exporting, otherwise the Viesti column (the vakioviite) is missing and the split cannot be made. Any date range that covers the month works (e.g. year to date). Use one combined file or one file per sales point.
 
-**Privacy:** files are processed only in memory and forgotten when you leave the page. Nothing is uploaded.
+**Privacy:** files are processed only in memory and forgotten when you leave the page. Nothing is uploaded. The voucher attachment you can download contains payers' names and phone-number fragments, so store it only as part of the bookkeeping records.
 
 The recognition rules and column names live under *Asetukset → Kirjanpito*. Change them only if OP or MobilePay change their file formats.
 
@@ -124,3 +125,7 @@ src-tauri/                 Desktop app (Tauri 2): window, bundle and icon config
 ```
 
 Data flows one way: any form change → `validateDraft()` → every view re-renders from the result.
+
+## License
+
+MIT © 2026 Jere Niemi. See [LICENSE](LICENSE). The software is provided "as is", without warranty of any kind: check the results before you book them, and the responsibility for the bookkeeping stays with the bookkeeper.
