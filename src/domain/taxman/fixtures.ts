@@ -1,0 +1,89 @@
+/** Test fixtures for The Taxman: build MS Forms style XLSX files as bytes. Fake data only. */
+import { strToU8, zipSync } from 'fflate';
+
+export interface FormsXlsxOptions {
+  inlineStrings?: boolean;
+  richText?: boolean;
+  /** Cell reference (e.g. "B2") to a number written as a numeric cell. */
+  numbers?: Record<string, number>;
+  emptyTrailingRows?: number;
+  sheetPath?: string;
+}
+
+function esc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function colLetters(i: number): string {
+  let n = i + 1;
+  let s = '';
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+/** Text as <t> directly, or as runs with a formatting run and a phonetic run that must be ignored. */
+function textXml(s: string, rich: boolean): string {
+  if (!rich) return `<t xml:space="preserve">${esc(s)}</t>`;
+  const mid = Math.ceil(s.length / 2);
+  return (
+    `<r><t xml:space="preserve">${esc(s.slice(0, mid))}</t></r>` +
+    `<r><rPr><b/></rPr><t xml:space="preserve">${esc(s.slice(mid))}</t></r>` +
+    `<rPh sb="0" eb="1"><t>PHONETIC</t></rPh>`
+  );
+}
+
+export function formsXlsx(header: string[], rows: string[][], opts: FormsXlsxOptions = {}): Uint8Array {
+  const sheetPath = opts.sheetPath ?? 'xl/worksheets/sheet1.xml';
+  const shared: string[] = [];
+  const all: string[][] = [header, ...rows];
+  for (let i = 0; i < (opts.emptyTrailingRows ?? 0); i++) all.push(header.map(() => ''));
+  const rich = opts.richText ?? false;
+
+  const rowXml = all.map((row, r) => {
+    const cells = row.map((value, c) => {
+      const ref = `${colLetters(c)}${r + 1}`;
+      const num = opts.numbers?.[ref];
+      if (num !== undefined) return `<c r="${ref}"><v>${num}</v></c>`;
+      if (value === '') return `<c r="${ref}"/>`;
+      if (opts.inlineStrings) return `<c r="${ref}" t="inlineStr"><is>${textXml(value, rich)}</is></c>`;
+      shared.push(value);
+      return `<c r="${ref}" t="s"><v>${shared.length - 1}</v></c>`;
+    });
+    return `<row r="${r + 1}">${cells.join('')}</row>`;
+  });
+
+  const sheet =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rowXml.join('')}</sheetData></worksheet>`;
+  const sst =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${shared.length}" uniqueCount="${shared.length}">` +
+    shared.map((s) => `<si>${textXml(s, rich)}</si>`).join('') +
+    `</sst>`;
+  const workbook =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
+    `<sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const target = sheetPath.replace(/^xl\//, '');
+  const rels =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="${target}"/>` +
+    `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>` +
+    `</Relationships>`;
+  const types =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>`;
+
+  return zipSync({
+    '[Content_Types].xml': strToU8(types),
+    'xl/workbook.xml': strToU8(workbook),
+    'xl/_rels/workbook.xml.rels': strToU8(rels),
+    'xl/sharedStrings.xml': strToU8(sst),
+    [sheetPath]: strToU8(sheet),
+  });
+}
