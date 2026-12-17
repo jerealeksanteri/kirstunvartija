@@ -150,6 +150,8 @@ interface EventWork {
   readonly resolvedPayments: { readonly payment: TaxPayment; readonly note: string }[];
   /** Rejected (payment, registrant) pairs, see `pairKey`. */
   readonly rejected: Set<string>;
+  /** Payments with any reject in this event, even one naming an absent registrant (R10: never automatic here). */
+  readonly rejectedPayments: Set<string>;
   /** resolveRegistrant notes by registrant id. */
   readonly notes: Map<string, string>;
 }
@@ -235,7 +237,7 @@ function assign(work: EventWork, candidates: readonly Candidate[]): void {
       work.suggestions.push({
         payment: c.payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: c.crossReason ?? TIE, crossFrom: c.crossFrom,
       });
-    } else if (best === 'certain' && unique && c.ownRef && c.payment.kind === 'payment') {
+    } else if (best === 'certain' && unique && c.ownRef && c.payment.kind === 'payment' && !work.rejectedPayments.has(c.payment.id)) {
       lock(work, pick, c.payment, 'auto');
     } else {
       work.suggestions.push({ payment: c.payment, tier: best, candidates: [pick.id], reason: c.crossReason, crossFrom: c.crossFrom });
@@ -274,9 +276,10 @@ const isPriceMultiple = (cents: number, prices: readonly number[]) =>
   cents > 0 && prices.some((p) => p > 0 && cents % p === 0);
 
 /**
- * §4 step 5 and §5 "Käsin tehtävät päätökset". Assignments lock first (the first one wins if a payment
- * is assigned twice), then resolved payments leave processing. Decisions naming a payment or registrant
- * absent from this run are ignored. Returns the ids of the payments taken out of matching.
+ * §4 step 5 and §5 "Käsin tehtävät päätökset". Assignments lock first, then resolved payments leave
+ * processing. Events are visited in reference order, so when a payment is assigned (or resolved) in two
+ * events, the event with the smaller reference wins whatever the input order. Decisions naming a payment
+ * or registrant absent from this run are ignored. Returns the ids of the payments taken out of matching.
  */
 function applyDecisions(
   works: readonly EventWork[],
@@ -286,10 +289,12 @@ function applyDecisions(
   const byId = new Map(payments.map((p) => [p.id, p] as const));
   const handled = new Set<string>();
   const listOf = (w: EventWork) => decisions[w.event.reference] ?? [];
-  for (const w of works) {
+  const ordered = [...works].sort((a, b) => cmpStr(a.event.reference, b.event.reference));
+  for (const w of ordered) {
     for (const d of listOf(w)) {
       if (d.type === 'reject') {
         w.rejected.add(pairKey(d.paymentId, d.registrantId));
+        w.rejectedPayments.add(d.paymentId);
       } else if (d.type === 'resolveRegistrant') {
         if (w.byId.has(d.registrantId)) w.notes.set(d.registrantId, d.note);
       } else if (d.type === 'assign') {
@@ -302,7 +307,7 @@ function applyDecisions(
       }
     }
   }
-  for (const w of works) {
+  for (const w of ordered) {
     for (const d of listOf(w)) {
       if (d.type !== 'resolvePayment') continue;
       const p = byId.get(d.paymentId);
@@ -338,9 +343,11 @@ function assemble(work: EventWork, refs: ReadonlyMap<string, readonly string[]>)
   const resolvedPayments = [...work.resolvedPayments].sort((a, b) => byPaymentKey(a.payment, b.payment));
 
   const carriesRef = (p: TaxPayment) => (refs.get(p.id) ?? []).includes(event.reference);
+  // R11: a payment with several references is listed in each named event but received in none (no double count).
+  const singleRef = (p: TaxPayment) => (refs.get(p.id) ?? []).length === 1;
   const received = [
     ...registrants.flatMap((r) => r.payments.map((l) => l.payment)),
-    ...unregistered.filter(carriesRef),
+    ...unregistered.filter((p) => carriesRef(p) && singleRef(p)),
   ];
   const mobilepay = received.filter((p) => p.channel === 'mobilepay');
   const count = (pred: (r: RegistrantResult) => boolean) => registrants.filter(pred).length;
@@ -390,6 +397,7 @@ export function matchEvents(input: MatchInput): MatchResult {
       unregistered: [],
       resolvedPayments: [],
       rejected: new Set(),
+      rejectedPayments: new Set(),
       notes: new Map(),
     };
   });

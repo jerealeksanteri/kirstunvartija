@@ -213,9 +213,11 @@ describe('matchEvents, stage 1', () => {
     expect(r.totals.receivedCents).toBe(1500);
   });
 
-  it('stage 2 lists stay empty', () => {
+  it('a payment without a reference that matches a name is a stage 2 suggestion, not a list entry', () => {
     const p = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['kiitos'] });
     const res = matchEvents(input([matti], [p]));
+    expect(res.events[0]!.suggestions).toEqual([{ payment: p, tier: 'certain', candidates: ['matti'], reason: null, crossFrom: null }]);
+    expect(res.events[0]!.registrants[0]!.payments).toEqual([]);
     expect(res.unmatchedNoRef).toEqual([]);
     expect(res.multiRef).toEqual([]);
     expect(res.otherEventPayments).toBe(0);
@@ -359,6 +361,13 @@ describe('matchEvents, stage 2', () => {
     expect(res.unmatchedNoRef).toEqual([inY]);
   });
 
+  it('the window includes its first day and today', () => {
+    const first = payment({ id: 'mp:sale:1', date: '2026-11-01', payerName: 'Matti Meikäläinen' });
+    const last = payment({ id: 'mp:sale:2', date: '2026-12-17', payerName: 'Liisa Virtanen' });
+    const r = run([matti, liisa], [first, last]);
+    expect(r.suggestions.map((s) => [s.payment.id, s.candidates])).toEqual([['mp:sale:1', ['matti']], ['mp:sale:2', ['liisa']]]);
+  });
+
   it('an event without a start date has an open window', () => {
     const p = payment({ id: 'mp:sale:1', date: '2025-01-01', salesPoint: '12345', payerName: 'Matti Meikäläinen' });
     const r = matchEvents(input([matti], [p], { event: taxEvent({ start: '' }) })).events[0]!;
@@ -462,6 +471,14 @@ describe('matchEvents, cross-assignment', () => {
     expect(y.totals.mobilepayRef).toEqual({ count: 0, cents: 0 });
   });
 
+  it('a cross candidate at tier certain is a suggestion, never automatic', () => {
+    const only = registrant({ id: 'liisa', displayName: 'Liisa Virtanen', expectedCents: 1500 });
+    const y = matchEvents(two([matti], [only], [p])).events[1]!;
+    expect(y.registrants[0]!.payments).toEqual([]);
+    expect(y.registrants[0]!.status).toBe('unpaid');
+    expect(y.suggestions.map((s) => [s.tier, s.candidates, s.crossFrom])).toEqual([['certain', ['liisa'], '1834']]);
+  });
+
   it('no cross-assignment when the payer matches in the own event at least likely', () => {
     const liisaX = registrant({ id: 'liisa-x', displayName: 'Liisa Virtane' });
     const [x, y] = matchEvents(two([liisaX], [liisa], [p])).events;
@@ -509,6 +526,35 @@ describe('matchEvents, decisions', () => {
     const r = withDecisions([matti, liisaM], [decided, certain], [{ type: 'assign', paymentId: decided.id, registrantId: 'matti' }]);
     expect(auto(r, 'matti')).toEqual([['mp:sale:1', 'decision'], ['mp:sale:2', 'auto']]);
     expect(r.registrants[0]!.status).toBe('double');
+  });
+
+  it('a payment with a rejection is never automatic', () => {
+    const a = registrant({ id: 'a', row: 2, displayName: 'Matti Meikäläinen' });
+    const b = registrant({ id: 'b', row: 3, displayName: 'Matti Meikäläinen' });
+    const p = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['1834'] });
+    const r = withDecisions([a, b], [p], [{ type: 'reject', paymentId: p.id, registrantId: 'a' }]);
+    expect(r.registrants.flatMap((x) => x.payments)).toEqual([]);
+    expect(r.suggestions).toEqual([{ payment: p, tier: 'certain', candidates: ['b'], reason: null, crossFrom: null }]);
+  });
+
+  it('a rejection naming a registrant absent from this run still prevents the automatic assignment', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['1834'] });
+    const r = withDecisions([matti], [p], [{ type: 'reject', paymentId: p.id, registrantId: 'nimi:poistunut' }]);
+    expect(r.registrants[0]!.payments).toEqual([]);
+    expect(r.suggestions).toEqual([{ payment: p, tier: 'certain', candidates: ['matti'], reason: null, crossFrom: null }]);
+  });
+
+  it('a payment assigned in two events goes to the event with the smaller reference, in any event order', () => {
+    const p = payment({ id: 'mp:sale:1', salesPoint: '34567', payerName: 'Matti Meikäläinen' });
+    const inp = two([matti], [mattiY], [p], {
+      '1847': [{ type: 'assign', paymentId: p.id, registrantId: 'matti-y' }],
+      '1834': [{ type: 'assign', paymentId: p.id, registrantId: 'matti' }],
+    });
+    const a = matchEvents(inp);
+    const b = matchEvents({ ...inp, events: [...inp.events].reverse() });
+    expect(b.events).toEqual([...a.events].reverse());
+    expect(auto(a.events[0]!, 'matti')).toEqual([['mp:sale:1', 'decision']]);
+    expect(auto(a.events[1]!, 'matti-y')).toEqual([]);
   });
 
   it('a rejected pair is not a candidate', () => {
@@ -592,6 +638,16 @@ describe('matchEvents, several references', () => {
     expect([...x!.suggestions, ...y!.suggestions]).toEqual([]);
     expect([...x!.registrants, ...y!.registrants].flatMap((r) => r.payments)).toEqual([]);
     expect(res.otherEventPayments).toBe(0);
+    // R11: listed in both, counted as received in neither.
+    for (const e of [x!, y!]) {
+      expect(e.totals).toMatchObject({
+        unregistered: 1,
+        receivedCents: 0,
+        mobilepayRef: { count: 0, cents: 0 },
+        mobilepayNoRef: { count: 0, cents: 0 },
+        transfer: { count: 0, cents: 0 },
+      });
+    }
   });
 
   it('a selected and a non-selected reference', () => {
