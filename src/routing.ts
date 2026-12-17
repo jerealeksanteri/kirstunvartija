@@ -2,10 +2,13 @@ export type Route =
   | { view: 'menu' }
   | { view: 'links' }
   | { view: 'bookkeeping' }
-  | { view: 'settings'; template: boolean };
+  | { view: 'settings'; template: boolean }
+  | { view: 'help'; section: string | null };
 
-/** #/ = menu, #/linkit = payment links, #/kirjanpito = bookkeeping, #/asetukset[/pohja] = settings. */
+/** #/ = menu, #/linkit = payment links, #/kirjanpito = bookkeeping, #/asetukset[/pohja] = settings, #/ohje[/<id>] = user guide. */
 export function parseRoute(hash: string): Route {
+  if (hash === '#/ohje') return { view: 'help', section: null };
+  if (hash.startsWith('#/ohje/') && hash.length > 7) return { view: 'help', section: safeDecode(hash.slice(7)) };
   switch (hash) {
     case '#/linkit': return { view: 'links' };
     case '#/kirjanpito': return { view: 'bookkeeping' };
@@ -13,4 +16,8 @@ export function parseRoute(hash: string): Route {
     case '#/asetukset/pohja': return { view: 'settings', template: true };
     default: return { view: 'menu' };
   }
+}
+
+function safeDecode(s: string): string {
+  try { return decodeURIComponent(s); } catch { return s; }
 }

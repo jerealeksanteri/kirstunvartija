@@ -1,7 +1,7 @@
 {
   "name": "mobilepay-helper",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "description": "MobilePay Helper: MobilePay-maksulinkit, QR-koodit ja tiliotteen kirjanpitoapu yhdistyksille.",
   "type": "module",
@@ -14,10 +14,12 @@
     "test:watch": "vitest",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "help:fixtures": "tsx scripts/help-fixtures.ts"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1",
+    "tsx": "4.23.16",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
@@ -29,6 +31,7 @@
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-fs": "^2.8.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
+    "marked": "18.4.2",
     "qrcode-generator": "^2.0.4"
   },
   "engines": {

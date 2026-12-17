@@ -280,7 +280,7 @@ Värit ja ikonit erottavat tilat (ok / varoitus / virhe) niin, että tila näkyy
 ### Tila ja yksityisyys
 
 - Tiedostojen sisältö ja tulokset elävät vain muistissa. Mitään ei kirjoiteta localStorageen, levylle (paitsi käyttäjän tallentama puhdistettu tiliote) tai konsoliin.
-- "Tyhjennä" poistaa kaikki tiedostot ja tulokset. Kun käyttäjä poistuu työkalusta (reitti vaihtuu), tiedot tyhjennetään. Sivulla kerrotaan tästä yhdellä lauseella.
+- "Tyhjennä" poistaa kaikki tiedostot ja tulokset. Kun käyttäjä poistuu työkalusta (reitti vaihtuu), tiedot tyhjennetään. Poikkeus: käyttöohjeessa (`#/ohje`) käynti ei tyhjennä niitä. Sivulla kerrotaan tästä yhdellä lauseella.
 - Raportin henkilötietosarakkeita (Asiakkaan nimi, Asiakkaan puhelinnumero) ei lueta jäsennettyyn malliin lainkaan.
 
 ## Rakenne (rakentajan hienosäädettävissä)

@@ -1,0 +1,329 @@
+/**
+ * Keeps the user guide (docs/kayttoohje.md) and the wiki (docs/wiki/*.md) in step with the app: every user-facing
+ * message is explained, internal links and images resolve, and no real-looking data slips into the public repo.
+ */
+import { describe, expect, it } from 'vitest';
+import guide from '../docs/kayttoohje.md?raw';
+import { headingSlug } from './ui/help/render';
+
+const wiki = import.meta.glob<string>('../docs/wiki/*.md', { query: '?raw', import: 'default', eager: true });
+const images = new Set(Object.keys(import.meta.glob('../public/ohje/*.png')));
+const wikiImages = new Set(Object.keys(import.meta.glob('../docs/wiki/images/*')));
+/** Files the wiki may link to on GitHub (keys like '/src/main.ts'); nothing is loaded. */
+const repoFiles = Object.keys(
+  import.meta.glob(
+    ['/*', '/.github/**', '/src/**', '/scripts/**', '/docs/**', '/public/**', '/src-tauri/**', '!/src-tauri/target/**', '!/src-tauri/gen/**'],
+    { query: '?url', import: 'default' },
+  ),
+);
+
+/**
+ * A stable fragment of every message the app shows to the user (blocks, warnings, notices, field errors and error
+ * toasts). When you add a message to the app, explain it in the guide's "Viestit ja niiden korjaaminen" section and
+ * add its fragment here. Fragments avoid the parts that vary (names, dates, amounts).
+ */
+const MESSAGES: readonly string[] = [
+  // Bookkeeper's Helper: file list (src/domain/bookkeeping/index.ts, statement.ts, report.ts; src/ui/bookkeeping/view.ts)
+  'Tuntematon tiedosto',
+  'Tarkista sarakkeiden nimet asetuksista',
+  'puuttuu sarake',
+  'Tiliotteesta puuttuu sarake',
+  'Raportista puuttuu sarake',
+  'Raportista puuttuu Viesti-sarake',
+  'ei voi lukea päivämääräksi',
+  'ei voi lukea summaksi',
+  'Vain yksi tiliote kerrallaan',
+  'Korvataanko tiliote',
+  'Tiedostoa ei voitu lukea',
+  'Lisää OP:n tiliote',
+  'Lisää MobilePayn raportit',
+  // Saldo chain (src/domain/bookkeeping/settlements.ts)
+  'Saldo ei täsmää',
+  'tiedosto on muokattu tai rivejä puuttuu',
+  'raporttien väliin jää aukko',
+  'Rivien järjestystä ei voi päätellä',
+  // Reconciliation and the download gate (src/domain/bookkeeping/reconcile.ts, index.ts)
+  'alkaa kesken tilitysjakson',
+  'jota ei löydy raporteista',
+  'ei vastaa tiliotetta',
+  'Selvitä ero ennen latausta',
+  'ei vastaa tositerivien nettosummaa',
+  'Puhdistettua tiliotetta ja tositerivejä ei voi ladata',
+  'Saldo oli negatiivinen',
+  'Tilityksessä on tuntematon rivityyppi',
+  'Tuntematon rivityyppi',
+  // Summary (src/ui/bookkeeping/view.ts)
+  'Tiliote kattaa useamman kuukauden',
+  'summa eroaa',
+  'tarkistettava',
+  'ilman raporttia',
+  'odottaa laajempaa raporttia',
+  'Vaatii toimenpiteen',
+  'muilta kuukausilta',
+  'päällekkäistä riviä',
+  'muistuttaa MobilePay-tilitystä',
+  'saldon täydennys',
+  'Tarkista, että ne on kirjattu oikein',
+  'Selvitä ne ennen kirjaamista',
+  'ei ole vielä tilitetty',
+  'Raportin rivejä ei voitu lukea',
+  'Tiedostoa ei voitu tallentaa',
+  // Reconciliation table and cards (src/ui/bookkeeping/results.ts, cards.ts; src/domain/bookkeeping/attachment.ts)
+  'Ei raportissa',
+  'Raportti alkaa kesken',
+  'Tilittämättä',
+  'Näyttää MobilePay-tilitykseltä',
+  'katso syy yhteenvedosta',
+  'Raportit ovat eri muodossa',
+  'Liite sisältää maksajien nimiä',
+  'Liitettä ei voitu tallentaa',
+  'Kopiointi ei onnistunut',
+  // Settings (src/domain/settings.ts, src/domain/bookkeeping/settings.ts, src/ui/settings-view.ts)
+  'Anna yhdistyksen nimi',
+  'Anna tilinumero IBAN-muodossa',
+  'Tilinumero ei ole kelvollinen IBAN',
+  'BIC on 8 tai 11 merkkiä',
+  'Anna myyntipaikalle nimi',
+  'Lyhytnumerossa on 5–6 numeroa',
+  'Sama numero on jo listalla',
+  'Anna vähintään yksi maksajan nimi',
+  'Anna tiliotteen selitys',
+  'Lauseke ei ole kelvollinen',
+  'Lausekkeesta puuttuu ryhmä',
+  'Anna rivityypin nimi',
+  'Sama nimi on jo toisella rivityypillä',
+  'Anna sarakkeen nimi',
+  'Tarkista punaisella merkityt kentät',
+  'Asetuksia ei voitu tallentaa tiedostoon',
+  'Tiedosto ei ole MobilePay Helperin asetustiedosto',
+  'Asetukset tuotu – tarkista ja tallenna',
+  'Oletukset palautettu',
+  'Oletuspohja palautettu',
+  // Link Generator (src/domain/amount.ts, reference.ts, payment.ts, template.ts; src/main.ts, src/ui/summary.ts)
+  'Anna summa muodossa 15 tai 12,50',
+  'Summan pitää olla yli 0 €',
+  'Vakioviite on numero',
+  'Viitenumerossa on 4–20 numeroa',
+  'Tarkistenumero ei täsmää',
+  'MobilePay-numerossa on 5–6 numeroa',
+  'Selain esti kopioinnin',
+  'Linkkiä ei voitu avata',
+  'QR-koodia ei voitu tallentaa',
+  'QR-koodia ei voitu luoda',
+  'Tuntematon kenttä',
+  'Pohjassa ei ole maksulinkkiä',
+];
+
+/** Text outside fenced code blocks. */
+const prose = (md: string) => md.replace(/^```[\s\S]*?^```/gm, '');
+
+const headings = (md: string) => [...prose(md).matchAll(/^#{1,6}[ \t]+(.+?)[ \t]*#*$/gm)].map((m) => m[1]!);
+
+/** The text of each `##` section, keyed by its title. */
+function sections(md: string): { title: string; body: string }[] {
+  const parts = prose(md).split(/^## /m).slice(1);
+  return parts.map((p) => {
+    const nl = p.indexOf('\n');
+    return { title: p.slice(0, nl).trim(), body: p.slice(nl + 1) };
+  });
+}
+
+describe('docs/kayttoohje.md', () => {
+  it('covers every user-facing message', () => {
+    const missing = MESSAGES.filter((m) => !guide.includes(m));
+    expect(missing).toEqual([]);
+  });
+
+  it('opens with why the app exists and the use-at-your-own-judgement notice', () => {
+    const [first, second] = sections(guide);
+    expect(first?.title).toBe('Miksi tämä sovellus on olemassa?');
+    expect(second?.title).toBe('Käytä omalla harkinnalla');
+    expect(second?.body).toMatch(/^>/m);
+    expect(second?.body).toContain('https://github.com/jerealeksanteri/mobilepay-helper/issues');
+    expect(second?.body).toContain('https://github.com/jerealeksanteri/mobilepay-helper/blob/main/LICENSE');
+  });
+
+  it('has working internal links and images', () => {
+    const seen = new Map<string, number>();
+    const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
+    expect(ids).toContain('link-generator');
+    expect(ids).toContain('bookkeepers-helper');
+
+    const links = [...prose(guide).matchAll(/\]\(#([^)\s]+)\)/g)].map((m) => m[1]!);
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.filter((id) => !ids.has(id))).toEqual([]);
+
+    const srcs = [...prose(guide).matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((m) => m[1]!);
+    expect(srcs.length).toBeGreaterThan(0);
+    expect(srcs.filter((src) => !src.startsWith('../public/ohje/') || !images.has(src))).toEqual([]);
+  });
+});
+
+/**
+ * The wiki source in docs/wiki/ is published to the GitHub wiki, where a page is addressed without `.md`. Links are
+ * written so that they work in both places:
+ * - another page: `Page-Name.md` or `Page-Name.md#heading-slug` (the publish step drops `.md`);
+ * - the same page: `#heading-slug`;
+ * - an image: `images/<name>.png` in docs/wiki/images/;
+ * - source code: an absolute `https://github.com/jerealeksanteri/mobilepay-helper/blob/main/<path>` (or `/tree/main/`
+ *   for a folder), because relative paths into the repo do not work in the wiki.
+ */
+const WIKI_PAGES = [
+  'Architecture', 'Build-and-Release', 'Byte-Exact-Outputs', 'Development', 'Download-Gate', 'File-Formats', 'Glossary',
+  'Home', 'Recognition-Rules', 'Settings', 'Settlements-and-Reconciliation', 'Testing', 'When-Formats-Change', '_Sidebar',
+];
+const WIKI_WARNING =
+  'This wiki is generated from `docs/wiki/` in the repository. Edits made in the browser are overwritten on the next ' +
+  'publish. Change the files in the repository instead.';
+const REPO_URL = 'https://github.com/jerealeksanteri/mobilepay-helper/';
+
+const pageName = (key: string) => key.replace(/^.*\//, '').replace(/\.md$/, '');
+const wikiPages = new Map(Object.entries(wiki).map(([key, text]) => [pageName(key), text]));
+
+/** Same length as `md`, with fenced code blocks and inline code blanked out (newlines kept), so offsets still line up. */
+const blankCode = (md: string) =>
+  md
+    .replace(/^```[\s\S]*?^```/gm, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/`[^`\n]*`/g, (m) => ' '.repeat(m.length));
+
+interface Link { readonly text: string; readonly href: string; readonly textStart: number; readonly textEnd: number; readonly end: number; readonly index: number }
+
+function links(md: string): Link[] {
+  return [...blankCode(md).matchAll(/!?\[((?:[^[\]\n]|\[[^\]\n]*\])*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((m) => {
+    const textStart = m.index + m[0].indexOf('[') + 1;
+    return { text: m[1]!, href: m[2]!, textStart, textEnd: textStart + m[1]!.length, end: m.index + m[0].length, index: m.index };
+  });
+}
+
+const slugsOf = (md: string) => {
+  const seen = new Map<string, number>();
+  return new Set(headings(md).map((h) => headingSlug(h, seen)));
+};
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The terms whose first mention on the page is not a link to their Glossary entry. A mention is the term as a whole
+ * word (case-insensitive; a hyphen counts as part of the word, so `tosite` is not found in `Tuonti-tosite`) outside
+ * headings, code and link targets.
+ */
+function unlinkedTerms(md: string, terms: readonly string[]): string[] {
+  const pageLinks = links(md);
+  let text = blankCode(md).replace(/^#{1,6}[ \t].*$/gm, (m) => ' '.repeat(m.length));
+  for (const l of pageLinks) text = text.slice(0, l.textEnd) + ' '.repeat(l.end - l.textEnd) + text.slice(l.end);
+  return terms.filter((term) => {
+    const found = new RegExp(`(?<![\\p{L}\\p{N}-])${escapeRegExp(term)}(?![\\p{L}\\p{N}-])`, 'iu').exec(text);
+    if (!found) return false;
+    const end = found.index + term.length;
+    return !pageLinks.some((l) => l.href === `Glossary.md#${headingSlug(term)}` && l.textStart <= found.index && end <= l.textEnd);
+  });
+}
+
+describe('docs/wiki', () => {
+  it('has exactly the planned pages', () => {
+    expect([...wikiPages.keys()].sort()).toEqual([...WIKI_PAGES].sort());
+  });
+
+  it('opens Home with the overwrite warning', () => {
+    const firstLine = (wikiPages.get('Home') ?? '').trim().split('\n')[0]!;
+    expect(firstLine).toContain(WIKI_WARNING);
+  });
+
+  it('has working page links, anchors and images', () => {
+    const broken: string[] = [];
+    for (const [name, md] of wikiPages) {
+      for (const { href } of links(md)) {
+        if (/^(https?:|mailto:)/.test(href)) continue;
+        const where = `${name}: ${href}`;
+        if (href.startsWith('images/')) {
+          if (!wikiImages.has(`../docs/wiki/${href}`)) broken.push(where);
+          continue;
+        }
+        // `Page.md`, `Page.md#anchor` or `#anchor` on the same page; anything else (e.g. `../src/x.ts`) is broken.
+        const m = /^(?:([A-Za-z0-9_-]+)\.md)?(?:#(.+))?$/.exec(href);
+        const target = m?.[1] ?? (m?.[2] ? name : undefined);
+        const page = target === undefined ? undefined : wikiPages.get(target);
+        if (page === undefined || (m?.[2] !== undefined && !slugsOf(page).has(m[2]))) broken.push(where);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it('links source code by absolute GitHub URL to files that exist', () => {
+    // Vite leaves the importing file out of its own glob.
+    const files = new Set([...repoFiles, '/src/docs.test.ts']);
+    const broken: string[] = [];
+    for (const [name, md] of wikiPages) {
+      for (const { href } of links(md)) {
+        if (!href.startsWith(REPO_URL)) continue;
+        const m = /^(blob|tree)\/main\/([^#?]+)/.exec(href.slice(REPO_URL.length));
+        if (!m) continue; // wiki, issues, releases, …
+        const path = `/${m[2]!.replace(/\/$/, '')}`;
+        const exists = m[1] === 'blob' ? files.has(path) : repoFiles.some((f) => f.startsWith(`${path}/`));
+        if (!exists) broken.push(`${name}: ${href}`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it('lists every page in the sidebar', () => {
+    const targets = new Set(links(wikiPages.get('_Sidebar') ?? '').map((l) => l.href.replace(/\.md(#.*)?$/, '')));
+    expect(WIKI_PAGES.filter((p) => p !== '_Sidebar' && !targets.has(p))).toEqual([]);
+  });
+
+  it('finds unlinked Glossary terms', () => {
+    const terms = ['tiliote', 'viite', 'tosite', 'Tuonti-tosite', 'OP'];
+    expect(unlinkedTerms('A tiliote and `viite`. Tilitysviite, Tuonti-tosite.', terms)).toEqual(['tiliote', 'Tuonti-tosite']);
+    expect(unlinkedTerms('[Tiliote](Glossary.md#tiliote), then tiliote; [x](OP.md) OP:n.', terms)).toEqual(['OP']);
+    expect(unlinkedTerms('## Tiliote\n\n[OP](Glossary.md#op)\n\n```\ntosite\n```\n', terms)).toEqual([]);
+  });
+
+  it('links the first mention of every Glossary term on a page to the Glossary', () => {
+    const terms = [...prose(wikiPages.get('Glossary') ?? '').matchAll(/^###[ \t]+(.+?)[ \t]*$/gm)].map((m) => m[1]!);
+    expect(terms.length).toBeGreaterThan(10);
+    const unlinked = [...wikiPages]
+      .filter(([name]) => name !== 'Glossary' && name !== '_Sidebar')
+      .flatMap(([name, md]) => unlinkedTerms(md, terms).map((term) => `${name}: ${term}`));
+    expect(unlinked).toEqual([]);
+  });
+});
+
+/**
+ * The repo is public, so the docs may only hold invented data.
+ *
+ * - Sales point short numbers are 5–6 digits. Every run of exactly 5–6 digits that is not part of a longer number
+ *   (pattern `SALES_POINT`) must be one of the invented numbers in `ALLOWED_SALES_POINTS`. Write amounts with a
+ *   decimal comma and dates with dots so they never look like a sales point.
+ * - Every IBAN-looking string (pattern `IBAN`: country code, two check digits and groups of up to four characters)
+ *   must be the test IBAN `TEST_IBAN`, which the app also uses in its template preview.
+ */
+const SALES_POINT = /(?<![\d])\d{5,6}(?![\d])/g;
+const ALLOWED_SALES_POINTS: ReadonlySet<string> = new Set(['12345', '23456', '34567']);
+const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g;
+const TEST_IBAN = 'FI2112345600000785';
+
+describe('no real-looking data in the docs', () => {
+  const docs: Record<string, string> = { 'docs/kayttoohje.md': guide, ...wiki };
+
+  it('uses patterns that catch what they should', () => {
+    expect('myyntipaikka 54321, 1234, 1234567, 123456'.match(SALES_POINT)).toEqual(['54321', '123456']);
+    expect('FI21 1234 5600 0007 85 ja DE89370400440532013000'.match(IBAN)?.map((s) => s.replace(/ /g, ''))).toEqual([
+      TEST_IBAN,
+      'DE89370400440532013000',
+    ]);
+  });
+
+  it('contains no real-looking sales point numbers', () => {
+    for (const [file, text] of Object.entries(docs)) {
+      const found = (text.match(SALES_POINT) ?? []).filter((n) => !ALLOWED_SALES_POINTS.has(n));
+      expect(found, file).toEqual([]);
+    }
+  });
+
+  it('contains no IBAN other than the test IBAN', () => {
+    for (const [file, text] of Object.entries(docs)) {
+      const found = (text.match(IBAN) ?? []).map((s) => s.replace(/ /g, '')).filter((s) => s !== TEST_IBAN);
+      expect(found, file).toEqual([]);
+    }
+  });
+});
