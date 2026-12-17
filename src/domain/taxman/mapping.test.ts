@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { TaxEvent } from './events';
-import { completeMapping, previewColumns, suggestMapping, suggestPrices, templateFrom } from './mapping';
+import {
+  changePrice, changeRole, completeMapping, confirmPrices, previewColumns, pricesComplete, suggestMapping, suggestPrices, templateFrom,
+  type FormMapping,
+} from './mapping';
 import type { MappingTemplate } from './settings';
 import type { Sheet } from './xlsx';
 
@@ -43,6 +46,7 @@ describe('suggestMapping', () => {
     const { mapping } = suggestMapping(sheet, ev([1500, 2000]), []);
     expect(mapping.roles.Lippu).toBe('price');
     expect(mapping.prices.Lippu).toEqual({ 'Jäsen (15 €)': 1500, 'Ei-jäsen (20,00 €)': 2000 });
+    expect(mapping.suggested).toEqual({ Lippu: ['Jäsen (15 €)', 'Ei-jäsen (20,00 €)'] });
     expect(suggestPrices(['Jäsen', 'Ei-jäsen'], [1500, 2000])).toEqual({ Jäsen: null, 'Ei-jäsen': null });
     expect(suggestPrices(['15', '15,00', '15.00€', '', '16'], [1500])).toEqual({ '15': 1500, '15,00': 1500, '15.00€': 1500, '': null, '16': null });
     expect(suggestPrices(['2 henkeä (15 €)', '2 henkeä, 20 eur'], [1500, 2000])).toEqual({ '2 henkeä (15 €)': 1500, '2 henkeä, 20 eur': 2000 });
@@ -94,10 +98,11 @@ describe('suggestMapping', () => {
     expect(r.notes).toContain('Käytetään pohjaa "Iso".');
     expect(r.mapping.roles).toEqual({ Nimi: 'name1', Lippu: 'price', Muuta: 'ignore' });
     expect(r.mapping.prices.Lippu).toEqual({ '15 €': 1500 });
+    expect(r.mapping.suggested).toEqual({ Lippu: ['15 €'] });
   });
 
   it('never stores prices or ignore roles in a template', () => {
-    const t = templateFrom('X', { roles: { A: 'name1', B: 'ignore', C: 'price' }, prices: { C: { '15': 1500 } }, pricesConfirmed: true });
+    const t = templateFrom('X', { roles: { A: 'name1', B: 'ignore', C: 'price' }, prices: { C: { '15': 1500 } }, pricesConfirmed: true, suggested: {} });
     expect(t).toEqual({ name: 'X', roles: { A: 'name1', C: 'price' } });
   });
 });
@@ -106,31 +111,83 @@ describe('completeMapping', () => {
   it('keeps the stored roles and prices and suggests roles for new headers', () => {
     const sheet: Sheet = { header: ['Nimi', 'Lippu', 'Sähköposti', 'Jäsenyys'], rows: [['A', '15 €', 'a@example.com', 'Jäsen (20 €)']] };
     const stored = {
-      roles: { Nimi: 'name2' as const, Lippu: 'ignore' as const, Vanha: 'id' as const }, prices: { Vanha: { x: 100 } }, pricesConfirmed: true,
+      roles: { Nimi: 'name2' as const, Lippu: 'ignore' as const, Vanha: 'id' as const }, prices: { Vanha: { x: 100 } }, pricesConfirmed: true, suggested: {},
     };
     const suggested = {
       roles: { Nimi: 'name1' as const, Lippu: 'price' as const, Sähköposti: 'email' as const, Jäsenyys: 'price' as const },
       prices: { Lippu: { '15 €': 1500 }, Jäsenyys: { 'Jäsen (20 €)': 2000 } },
       pricesConfirmed: false,
+      suggested: { Lippu: ['15 €'], Jäsenyys: ['Jäsen (20 €)'] },
     };
     // A new price column brings suggested amounts, so the prices are no longer confirmed.
     expect(completeMapping(stored, suggested, sheet.header)).toEqual({
       roles: { Nimi: 'name2', Lippu: 'ignore', Vanha: 'id', Sähköposti: 'email', Jäsenyys: 'price' },
       prices: { Vanha: { x: 100 }, Jäsenyys: { 'Jäsen (20 €)': 2000 } },
       pricesConfirmed: false,
+      suggested: { Jäsenyys: ['Jäsen (20 €)'] },
     });
   });
 
   it('keeps the stored confirmation when no new price column is added', () => {
-    const stored = { roles: { Nimi: 'name1' as const, Lippu: 'price' as const }, prices: { Lippu: { A: 1500 } }, pricesConfirmed: true };
-    const suggested = { roles: { Nimi: 'name1' as const, Lippu: 'price' as const, Sähköposti: 'email' as const }, prices: {}, pricesConfirmed: false };
+    const stored = { roles: { Nimi: 'name1' as const, Lippu: 'price' as const }, prices: { Lippu: { A: 1500 } }, pricesConfirmed: true, suggested: {} };
+    const suggested = { roles: { Nimi: 'name1' as const, Lippu: 'price' as const, Sähköposti: 'email' as const }, prices: {}, pricesConfirmed: false, suggested: {} };
     expect(completeMapping(stored, suggested, ['Nimi', 'Lippu', 'Sähköposti']).pricesConfirmed).toBe(true);
     expect(completeMapping({ ...stored, pricesConfirmed: false }, suggested, ['Nimi', 'Lippu', 'Sähköposti']).pricesConfirmed).toBe(false);
   });
 
   it('returns the stored mapping when it covers every header', () => {
-    const stored = { roles: { Nimi: 'name1' as const }, prices: {}, pricesConfirmed: true };
-    expect(completeMapping(stored, { roles: { Nimi: 'name2' }, prices: {}, pricesConfirmed: false }, ['Nimi'])).toEqual(stored);
+    const stored = { roles: { Nimi: 'name1' as const }, prices: {}, pricesConfirmed: true, suggested: {} };
+    expect(completeMapping(stored, { roles: { Nimi: 'name2' }, prices: {}, pricesConfirmed: false, suggested: {} }, ['Nimi'])).toEqual(stored);
+  });
+});
+
+describe('editing the prices (R21: only the button confirms)', () => {
+  const sheet: Sheet = {
+    header: ['Nimi', 'Lippu', 'Jatkot'],
+    rows: [['A', 'Jäsen (15 €)', 'Kyllä'], ['B', 'Ei-jäsen (20 €)', ''], ['C', 'Vieras', 'Kyllä']],
+  };
+  const event = ev([1500, 2000]);
+  const fresh = (): FormMapping => suggestMapping(sheet, event, []).mapping;
+
+  it('a typed amount is the user\'s own but does not confirm the other suggestions', () => {
+    const m = fresh();
+    expect(m.suggested).toEqual({ Lippu: ['Jäsen (15 €)', 'Ei-jäsen (20 €)'] });
+    const typed = changePrice(m, 'Lippu', 'Ei-jäsen (20 €)', 2200);
+    expect(typed.prices.Lippu).toEqual({ 'Jäsen (15 €)': 1500, 'Ei-jäsen (20 €)': 2200, Vieras: null });
+    expect(typed.suggested).toEqual({ Lippu: ['Jäsen (15 €)'] });
+    expect(typed.pricesConfirmed).toBe(false);
+    // Typing into an option that had no suggestion leaves the suggestions as they were.
+    expect(changePrice(typed, 'Lippu', 'Vieras', 1000).suggested).toEqual({ Lippu: ['Jäsen (15 €)'] });
+  });
+
+  it('only confirmPrices confirms, and it clears every suggestion', () => {
+    const m = changePrice(fresh(), 'Lippu', 'Vieras', 1000);
+    expect(confirmPrices(m)).toEqual({ ...m, pricesConfirmed: true, suggested: {} });
+  });
+
+  it('a role change to or from price takes the confirmation away and tracks the new suggestions', () => {
+    const confirmed = confirmPrices(fresh());
+    const added = changeRole(confirmed, sheet, event, 'Jatkot', 'price');
+    expect(added.pricesConfirmed).toBe(false);
+    expect(added.prices.Jatkot).toEqual({ Kyllä: null, '': null });
+    expect(added.suggested).toEqual({});
+    const removed = changeRole(confirmed, sheet, event, 'Lippu', 'ignore');
+    expect(removed).toMatchObject({ pricesConfirmed: false, prices: {}, suggested: {} });
+    // Back to price: the amounts come back as suggestions; an amount the user kept is not a suggestion.
+    const back = changeRole(changePrice(removed, 'Lippu', 'Vieras', 1000), sheet, event, 'Lippu', 'price');
+    expect(back.prices.Lippu).toEqual({ 'Jäsen (15 €)': 1500, 'Ei-jäsen (20 €)': 2000, Vieras: 1000 });
+    expect(back.suggested).toEqual({ Lippu: ['Jäsen (15 €)', 'Ei-jäsen (20 €)'] });
+    // Between other roles the confirmation stays.
+    expect(changeRole(confirmed, sheet, event, 'Nimi', 'name2').pricesConfirmed).toBe(true);
+  });
+
+  it('pricesComplete holds when every option of every price column has an amount', () => {
+    const m = fresh();
+    expect(pricesComplete(m, sheet)).toBe(false);
+    expect(pricesComplete(changePrice(m, 'Lippu', 'Vieras', 0), sheet)).toBe(true);
+    const both = changeRole(changePrice(m, 'Lippu', 'Vieras', 0), sheet, event, 'Jatkot', 'price');
+    expect(pricesComplete(both, sheet)).toBe(false);
+    expect(pricesComplete(changePrice(changePrice(both, 'Jatkot', 'Kyllä', 500), 'Jatkot', '', 0), sheet)).toBe(true);
   });
 });
 

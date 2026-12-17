@@ -171,6 +171,8 @@ const MESSAGES: readonly string[] = [
   'Lisäksi selvitetyiksi merkittyjä maksuja',
   'Sama maksu on päätetty useammassa tapahtumassa',
   'Poista ylimääräinen päätös',
+  'Poistetaanko maksun päätös tapahtumista',
+  'ei ole valittu, joten et näe sen päätöstä nyt',
   // The Taxman: copying and decisions (src/ui/taxman/results.ts, view.ts)
   'maksamattomalla ei ole sähköpostia',
   'vajaasti maksaneella ei ole sähköpostia',

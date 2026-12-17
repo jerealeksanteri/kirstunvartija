@@ -257,8 +257,16 @@ export function renderConflict(c: DecisionConflict, events: readonly EventResult
   const extra = c.refs.filter((ref) => ref !== c.winner).flatMap((ref) =>
     (stored[ref] ?? []).filter((d) => (d.type === 'assign' || d.type === 'resolvePayment') && d.paymentId === c.paymentId).map((d) => ({ ref, d })));
   if (extra.length > 0) {
+    const losers = [...new Set(extra.map((x) => x.ref))];
+    const selected = (ref: string) => events.some((e) => e.event.reference === ref);
+    // A decision in an event that is not selected is invisible now (and would win if that event were selected).
+    const question = `Poistetaanko maksun päätös tapahtumista ${losers.map(name).join(', ')}? Maksu lasketaan sen jälkeen vain tapahtumaan ${name(c.winner)}.` +
+      losers.filter((ref) => !selected(ref)).map((ref) => ` Tapahtumaa ${ref} ei ole valittu, joten et näe sen päätöstä nyt.`).join('');
+    const who = p ? p.payerName || `${euros(p.amountCents)}, ${formatDate(p.date)}` : c.paymentId;
     body.append(el('div', { className: 'tx-confirm' }, [
-      button('Poista ylimääräinen päätös', 'secondary', () => h.undoMany(extra, c.winner), `Poista ylimääräinen päätös: ${p?.payerName ?? c.paymentId}`, 'trash'),
+      button('Poista ylimääräinen päätös', 'secondary', () => {
+        if (window.confirm(question)) h.undoMany(extra, c.winner);
+      }, `Poista ylimääräinen päätös: ${who}`, 'trash'),
     ]));
   }
   return el('div', { className: 'callout callout--warn callout--note' }, [icon('alert'), body]);

@@ -9,10 +9,15 @@ export interface FormMapping {
   /** price header → value → cents (null or missing = no amount: the expected sum stays unknown, never 0 €) */
   readonly prices: Readonly<Record<string, Readonly<Record<string, number | null>>>>;
   /**
-   * The treasurer has confirmed the price amounts ("Vahvista summat") or typed one. Suggested amounts are only
-   * suggestions: a multi-price event is not checked before this is true.
+   * The treasurer has confirmed the price amounts with "Vahvista summat" (only the button confirms). Suggested amounts
+   * are only suggestions: a multi-price event is not checked before this is true.
    */
   readonly pricesConfirmed: boolean;
+  /**
+   * price header → values whose amount is an unconfirmed suggestion. A typed amount leaves the list; confirmation
+   * empties it.
+   */
+  readonly suggested: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface ColumnPreview {
@@ -85,12 +90,21 @@ function distinct(sheet: Sheet, col: number): string[] {
   return [...new Set(sheet.rows.map((r) => r[col] ?? ''))];
 }
 
-function pricesFor(sheet: Sheet, roles: Record<string, Role>, event: TaxEvent): Record<string, Record<string, number | null>> {
+/** The values of a price column that got a suggested amount. */
+const suggestedValues = (prices: Readonly<Record<string, number | null>>): string[] =>
+  Object.entries(prices).filter(([, c]) => c !== null).map(([v]) => v);
+
+/** Suggested prices of the price columns, and which values got a suggestion. */
+function pricesFor(sheet: Sheet, roles: Record<string, Role>, event: TaxEvent): Pick<FormMapping, 'prices' | 'suggested' | 'pricesConfirmed'> {
   const prices: Record<string, Record<string, number | null>> = {};
+  const suggested: Record<string, string[]> = {};
   sheet.header.forEach((h, i) => {
-    if (roles[h] === 'price') prices[h] = suggestPrices(distinct(sheet, i), event.pricesCents);
+    if (roles[h] !== 'price') return;
+    prices[h] = suggestPrices(distinct(sheet, i), event.pricesCents);
+    const values = suggestedValues(prices[h]);
+    if (values.length > 0) suggested[h] = values;
   });
-  return prices;
+  return { prices, suggested, pricesConfirmed: false };
 }
 
 function anonymousNote(sheet: Sheet): string | null {
@@ -125,7 +139,7 @@ export function suggestMapping(
     for (const h of sheet.header) roles[h] = best.roles[h] ?? 'ignore';
     notes.push(`Käytetään pohjaa "${best.name}".`);
     if (anon) notes.push(anon);
-    return { mapping: { roles, prices: pricesFor(sheet, roles, event), pricesConfirmed: false }, templateName: best.name, notes };
+    return { mapping: { roles, ...pricesFor(sheet, roles, event) }, templateName: best.name, notes };
   }
 
   const login = loginColumns(sheet.header);
@@ -158,7 +172,7 @@ export function suggestMapping(
   }
 
   if (anon) notes.push(anon);
-  return { mapping: { roles, prices: pricesFor(sheet, roles, event), pricesConfirmed: false }, templateName: null, notes };
+  return { mapping: { roles, ...pricesFor(sheet, roles, event) }, templateName: null, notes };
 }
 
 /**
@@ -171,6 +185,7 @@ export function completeMapping(stored: FormMapping, suggested: FormMapping, hea
   if (fresh.length === 0) return stored;
   const roles: Record<string, Role> = { ...stored.roles };
   const prices: Record<string, Readonly<Record<string, number | null>>> = { ...stored.prices };
+  const marked: Record<string, readonly string[]> = { ...stored.suggested };
   let pricesConfirmed = stored.pricesConfirmed;
   for (const h of fresh) {
     roles[h] = suggested.roles[h] ?? 'ignore';
@@ -178,8 +193,54 @@ export function completeMapping(stored: FormMapping, suggested: FormMapping, hea
     pricesConfirmed = false;
     const p = suggested.prices[h];
     if (p) prices[h] = p;
+    const s = suggested.suggested[h];
+    if (s && s.length > 0) marked[h] = s;
   }
-  return { roles, prices, pricesConfirmed };
+  return { roles, prices, pricesConfirmed, suggested: marked };
+}
+
+const distinctOf = (sheet: Sheet, header: string): string[] => distinct(sheet, sheet.header.indexOf(header));
+
+/**
+ * The mapping after `header` got `role`. A column that becomes a price column gets suggested prices (kept amounts
+ * win, and only the amounts that came from the suggestion are marked as suggestions). Making a column a price column,
+ * or no longer one, takes the confirmation away.
+ */
+export function changeRole(m: FormMapping, sheet: Sheet, event: TaxEvent, header: string, role: Role): FormMapping {
+  const roles = { ...m.roles, [header]: role };
+  const prices = { ...m.prices };
+  const suggested = { ...m.suggested };
+  delete suggested[header];
+  if (role === 'price') {
+    const proposal = suggestPrices(distinctOf(sheet, header), event.pricesCents);
+    const kept = m.prices[header] ?? {};
+    prices[header] = { ...proposal, ...kept };
+    const values = suggestedValues(proposal).filter((v) => (kept[v] ?? null) === null);
+    if (values.length > 0) suggested[header] = values;
+  } else delete prices[header];
+  const touchesPrice = ((m.roles[header] ?? 'ignore') === 'price') !== (role === 'price');
+  return { roles, prices, suggested, pricesConfirmed: touchesPrice ? false : m.pricesConfirmed };
+}
+
+/** A typed amount is the treasurer's own value; it does not confirm the other suggestions (R21). */
+export function changePrice(m: FormMapping, header: string, value: string, cents: number | null): FormMapping {
+  const suggested = { ...m.suggested };
+  const left = (suggested[header] ?? []).filter((v) => v !== value);
+  if (left.length > 0) suggested[header] = left;
+  else delete suggested[header];
+  return { ...m, prices: { ...m.prices, [header]: { ...(m.prices[header] ?? {}), [value]: cents } }, suggested };
+}
+
+/** "Vahvista summat": the only way to confirm the prices. */
+export function confirmPrices(m: FormMapping): FormMapping {
+  return { ...m, pricesConfirmed: true, suggested: {} };
+}
+
+/** Every answer option of every price column has an amount. */
+export function pricesComplete(m: FormMapping, sheet: Sheet): boolean {
+  return sheet.header
+    .filter((h) => m.roles[h] === 'price')
+    .every((h) => distinctOf(sheet, h).every((v) => (m.prices[h]?.[v] ?? null) !== null));
 }
 
 /** Headers and roles only, never prices or values. */

@@ -47,16 +47,32 @@ function parseMapping(x: unknown): FormMapping | null {
   if (isObj(x.roles)) {
     for (const [h, r] of Object.entries(x.roles)) if (isStr(r) && ROLES.includes(r)) roles[h] = r as Role;
   }
+  // Stored before the confirmation existed: a blank answer's 0 € came from the old automatic default, not the user.
+  const legacy = typeof x.pricesConfirmed !== 'boolean';
   const prices: Record<string, Record<string, number>> = {};
   if (isObj(x.prices)) {
     for (const [h, vals] of Object.entries(x.prices)) {
       if (!isObj(vals)) continue;
       const out: Record<string, number> = {};
-      for (const [v, n] of Object.entries(vals)) if (typeof n === 'number' && Number.isInteger(n)) out[v] = n;
+      for (const [v, n] of Object.entries(vals)) {
+        if (typeof n !== 'number' || !Number.isInteger(n) || (legacy && n === 0 && v.trim() === '')) continue;
+        out[v] = n;
+      }
       prices[h] = out;
     }
   }
-  return { roles, prices, pricesConfirmed: x.pricesConfirmed === true };
+  // Legacy amounts are all treated as suggestions; otherwise only listed values that have an amount are.
+  const listed = (h: string): string[] => {
+    if (legacy) return Object.keys(prices[h] ?? {});
+    const raw = isObj(x.suggested) ? x.suggested[h] : undefined;
+    return Array.isArray(raw) ? raw.filter((v): v is string => isStr(v) && Object.hasOwn(prices[h] ?? {}, v)) : [];
+  };
+  const suggested: Record<string, string[]> = {};
+  for (const h of Object.keys(prices)) {
+    const values = listed(h);
+    if (values.length > 0) suggested[h] = values;
+  }
+  return { roles, prices, pricesConfirmed: x.pricesConfirmed === true, suggested };
 }
 
 export function parseState(raw: unknown): TaxmanState {
@@ -135,7 +151,12 @@ export function setMapping(s: TaxmanState, ref: string, m: FormMapping): TaxmanS
   for (const [h, values] of Object.entries(m.prices)) {
     prices[h] = Object.fromEntries(Object.entries(values).filter((e): e is [string, number] => e[1] !== null));
   }
-  return { ...s, mappings: { ...s.mappings, [ref]: { roles: m.roles, prices, pricesConfirmed: m.pricesConfirmed } } };
+  const suggested: Record<string, string[]> = {};
+  for (const [h, values] of Object.entries(m.suggested)) {
+    const kept = values.filter((v) => Object.hasOwn(prices[h] ?? {}, v));
+    if (kept.length > 0) suggested[h] = kept;
+  }
+  return { ...s, mappings: { ...s.mappings, [ref]: { roles: m.roles, prices, pricesConfirmed: m.pricesConfirmed, suggested } } };
 }
 
 export function pruneState(s: TaxmanState, knownRefs: ReadonlySet<string>): TaxmanState {

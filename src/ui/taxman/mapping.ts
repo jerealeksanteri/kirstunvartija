@@ -1,7 +1,7 @@
 /** The column → role editor and the registrant preview for one event's registration file. */
 import { parseAmount } from '../../domain/amount';
 import { formatCents } from '../../domain/bookkeeping/values';
-import { previewColumns, suggestPrices, type FormMapping } from '../../domain/taxman/mapping';
+import { changePrice, changeRole, confirmPrices, previewColumns, pricesComplete, type FormMapping } from '../../domain/taxman/mapping';
 import { buildRegistrants, previewRegistrants } from '../../domain/taxman/registrations';
 import type { Role } from '../../domain/taxman/settings';
 import type { TaxEvent } from '../../domain/taxman/events';
@@ -46,31 +46,6 @@ export function callout(tone: 'warn' | 'error' | 'neutral', title: string, lines
 
 const distinctValues = (sheet: Sheet, col: number): string[] => [...new Set(sheet.rows.map((r) => r[col] ?? ''))];
 
-/**
- * The mapping after `header` got `role`; a column that becomes a price column gets suggested prices. Making a column a
- * price column, or no longer one, takes the price confirmation away.
- */
-function withRole(a: MappingArgs, header: string, role: Role): FormMapping {
-  const roles = { ...a.mapping.roles, [header]: role };
-  const prices = { ...a.mapping.prices };
-  if (role === 'price') {
-    const col = a.sheet.header.indexOf(header);
-    const suggested = suggestPrices(distinctValues(a.sheet, col), a.event.pricesCents);
-    prices[header] = { ...suggested, ...(a.mapping.prices[header] ?? {}) };
-  } else delete prices[header];
-  const touchesPrice = ((a.mapping.roles[header] ?? 'ignore') === 'price') !== (role === 'price');
-  return { roles, prices, pricesConfirmed: touchesPrice ? false : a.mapping.pricesConfirmed };
-}
-
-/** A typed amount is the treasurer's own: it confirms the prices. */
-function withPrice(a: MappingArgs, header: string, value: string, cents: number | null): FormMapping {
-  return {
-    roles: a.mapping.roles,
-    prices: { ...a.mapping.prices, [header]: { ...(a.mapping.prices[header] ?? {}), [value]: cents } },
-    pricesConfirmed: true,
-  };
-}
-
 /** Prices matter only for an event with several prices; with one price the price step is skipped. */
 const multiPrice = (a: MappingArgs) => a.event.pricesCents.length >= 2;
 
@@ -82,7 +57,7 @@ function roleSelect(a: MappingArgs, header: string): HTMLElement {
   });
   for (const [role, label] of ROLE_LABELS) select.append(el('option', { text: label, attrs: { value: role } }));
   select.value = a.mapping.roles[header] ?? 'ignore';
-  select.addEventListener('change', () => a.onChange(withRole(a, header, select.value as Role)));
+  select.addEventListener('change', () => a.onChange(changeRole(a.mapping, a.sheet, a.event, header, select.value as Role)));
   return el('div', { className: 'select' }, [select, icon('chevron', 'icon select__chevron')]);
 }
 
@@ -112,8 +87,8 @@ function priceTable(a: MappingArgs, header: string): HTMLElement {
     const key = [a.event.reference, header, value].join(SEP);
     const cents = stored[value] ?? null;
     const bad = cents === null ? invalidPrices.get(key) : undefined;
-    // Until the prices are confirmed, every amount shown is a suggestion (from the answer text or an older mapping).
-    const suggestion = cents !== null && multiPrice(a) && !a.mapping.pricesConfirmed;
+    // An amount taken from the answer text (or an older mapping) until "Vahvista summat"; a typed amount is the user's own.
+    const suggestion = cents !== null && multiPrice(a) && !a.mapping.pricesConfirmed && (a.mapping.suggested[header] ?? []).includes(value);
     const input = el('input', {
       className: 'input input--num',
       attrs: {
@@ -129,11 +104,11 @@ function priceTable(a: MappingArgs, header: string): HTMLElement {
       const parsed = parseAmount(input.value);
       if (parsed.ok) {
         invalidPrices.delete(key);
-        a.onChange(withPrice(a, header, value, Math.round(parsed.value * 100)));
+        a.onChange(changePrice(a.mapping, header, value, Math.round(parsed.value * 100)));
       } else {
         if (input.value.trim() === '') invalidPrices.delete(key);
         else invalidPrices.set(key, { raw: input.value, error: parsed.error });
-        a.onChange(withPrice(a, header, value, null));
+        a.onChange(changePrice(a.mapping, header, value, null));
       }
     });
     const label = value === '' ? '(tyhjä)' : value;
@@ -155,17 +130,22 @@ function priceTable(a: MappingArgs, header: string): HTMLElement {
   ]);
 }
 
-/** "Vahvista summat" with the reason the payments wait, or the note that the prices are confirmed. */
+/** Where focus goes after "Vahvista summat", whose button is gone then. */
+const confirmFocus = (a: MappingArgs) => ({ ref: a.event.reference, action: 'confirm' });
+
+/**
+ * "Vahvista summat" with the reason the payments wait, or, once confirmed and every option has an amount, the note
+ * that the prices are confirmed (with an amount missing, the warnings speak instead).
+ */
 function confirmation(a: MappingArgs, reason: string | null): HTMLElement | null {
   if (!multiPrice(a) || !a.sheet.header.some((h) => a.mapping.roles[h] === 'price')) return null;
-  const focusKey = { ref: a.event.reference, action: 'confirm' };
   if (reason === null) {
-    // Takes focus after "Vahvista summat", whose button is gone then.
-    return el('p', { className: 'bk-hint', attrs: { tabindex: '-1' }, dataset: focusKey, text: 'Summat vahvistettu.' });
+    if (!pricesComplete(a.mapping, a.sheet)) return null;
+    return el('p', { className: 'bk-hint', attrs: { tabindex: '-1' }, dataset: confirmFocus(a), text: 'Summat vahvistettu.' });
   }
   const box = callout('neutral', reason);
-  const confirm = el('button', { className: 'btn btn--primary btn--sm', attrs: { type: 'button' }, dataset: focusKey, text: 'Vahvista summat' });
-  confirm.addEventListener('click', () => a.onChange({ ...a.mapping, pricesConfirmed: true }));
+  const confirm = el('button', { className: 'btn btn--primary btn--sm', attrs: { type: 'button' }, dataset: confirmFocus(a), text: 'Vahvista summat' });
+  confirm.addEventListener('click', () => a.onChange(confirmPrices(a.mapping)));
   box.querySelector('.callout__body')?.append(el('div', { className: 'tx-confirm' }, [confirm]));
   return box;
 }
@@ -177,7 +157,15 @@ function preview(a: MappingArgs): HTMLElement[] {
   const out: HTMLElement[] = [];
   const confirm = confirmation(a, checked.ready ? null : checked.reason);
   if (confirm) out.push(confirm);
-  if (built.warnings.length > 0) out.push(callout('warn', 'Huomioitavaa:', built.warnings));
+  if (built.warnings.length > 0) {
+    const warnings = callout('warn', 'Huomioitavaa:', built.warnings);
+    // Confirmed with an amount missing: no "Summat vahvistettu.", so the warnings take focus after the button.
+    if (checked.ready && !confirm && multiPrice(a)) {
+      Object.assign(warnings.dataset, confirmFocus(a));
+      warnings.setAttribute('tabindex', '-1');
+    }
+    out.push(warnings);
+  }
   const shown = built.registrants.slice(0, PREVIEW_LIMIT);
   const rows = shown.map((r) =>
     el('tr', {}, [

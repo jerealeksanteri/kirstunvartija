@@ -6,7 +6,7 @@ import {
 
 const assign = (p: string, r: string): Decision => ({ type: 'assign', paymentId: p, registrantId: r });
 const reject = (p: string, r: string): Decision => ({ type: 'reject', paymentId: p, registrantId: r });
-const MAP = { roles: { Sähköposti: 'email' as const }, prices: { Lippu: { A: 1000, B: null } }, pricesConfirmed: true };
+const MAP = { roles: { Sähköposti: 'email' as const }, prices: { Lippu: { A: 1000, B: null } }, pricesConfirmed: true, suggested: {} };
 
 describe('store', () => {
   it('add, replace and remove decisions', () => {
@@ -43,11 +43,14 @@ describe('store', () => {
       roles: { Lippu: 'price', Nimi: 'name1' },
       prices: { Lippu: { 'Jäsen (15 €)': 1500, 'Matti Meikäläinen': null, '': null }, Jatkot: { '': 0, Kyllä: 500 }, Muu: { x: null } },
       pricesConfirmed: false,
+      suggested: { Lippu: ['Jäsen (15 €)', 'Matti Meikäläinen'], Muu: ['x'] },
     });
+    // A suggestion is kept only for a value with an amount: other answers are never persisted.
     expect(s.mappings.A).toEqual({
       roles: { Lippu: 'price', Nimi: 'name1' },
       prices: { Lippu: { 'Jäsen (15 €)': 1500 }, Jatkot: { '': 0, Kyllä: 500 }, Muu: {} },
       pricesConfirmed: false,
+      suggested: { Lippu: ['Jäsen (15 €)'] },
     });
     expect(setMapping(emptyState(), 'A', { ...MAP, pricesConfirmed: true }).mappings.A!.pricesConfirmed).toBe(true);
   });
@@ -74,17 +77,26 @@ describe('store', () => {
       mappings: {
         A: { roles: { h: 'email', g: 'nope' }, prices: { h: { a: 100, b: null, c: 1.5, d: 'x', e: 0 }, i: 3 } },
         B: 7,
-        C: { roles: {}, prices: {}, pricesConfirmed: true },
+        C: { roles: {}, prices: { h: { a: 100, b: 200 } }, pricesConfirmed: false, suggested: { h: ['a', 7, 'gone'], i: 'x' } },
         D: { roles: {}, prices: {}, pricesConfirmed: 'yes' },
       },
     });
     expect(s.decisions).toEqual({ A: [assign('p', 'r')] });
-    // An answer without an amount is not stored, and a missing or invalid confirmation reads as unconfirmed.
+    // An answer without an amount is not stored, and a missing or invalid confirmation reads as unconfirmed. Mappings
+    // stored before the flag existed (A, D) have every amount as a suggestion.
     expect(s.mappings).toEqual({
-      A: { roles: { h: 'email' }, prices: { h: { a: 100, e: 0 } }, pricesConfirmed: false },
-      C: { roles: {}, prices: {}, pricesConfirmed: true },
-      D: { roles: {}, prices: {}, pricesConfirmed: false },
+      A: { roles: { h: 'email' }, prices: { h: { a: 100, e: 0 } }, pricesConfirmed: false, suggested: { h: ['a', 'e'] } },
+      C: { roles: {}, prices: { h: { a: 100, b: 200 } }, pricesConfirmed: false, suggested: { h: ['a'] } },
+      D: { roles: {}, prices: {}, pricesConfirmed: false, suggested: {} },
     });
+  });
+
+  it('parseState drops the 0 € that a blank answer got automatically before the confirmation existed', () => {
+    const legacy = parseState({ version: 1, mappings: { A: { roles: {}, prices: { J: { '': 0, ' ': 0, Kyllä: 500, Ei: 0 } } } } });
+    expect(legacy.mappings.A).toEqual({ roles: {}, prices: { J: { Kyllä: 500, Ei: 0 } }, pricesConfirmed: false, suggested: { J: ['Kyllä', 'Ei'] } });
+    // With the flag stored, a blank answer's 0 € was typed by the user and stays.
+    const typed = parseState({ version: 1, mappings: { A: { roles: {}, prices: { J: { '': 0 } }, pricesConfirmed: false, suggested: {} } } });
+    expect(typed.mappings.A!.prices).toEqual({ J: { '': 0 } });
   });
 
   it('round-trips through JSON', () => {

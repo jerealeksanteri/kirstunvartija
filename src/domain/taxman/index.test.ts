@@ -14,7 +14,7 @@ const link = (reference: string) => ({ reference }) as never;
 
 const reg = (rows: string[][], mapped = true): RegistrationInput => {
   const table = readRegistrationTable('ilmo.xlsx', formsXlsx(['Nimi'], rows));
-  return { fileName: 'ilmo.xlsx', table, mapping: { roles: mapped ? { Nimi: 'name1' } : {}, prices: {}, pricesConfirmed: false } };
+  return { fileName: 'ilmo.xlsx', table, mapping: { roles: mapped ? { Nimi: 'name1' } : {}, prices: {}, pricesConfirmed: false, suggested: {} } };
 };
 
 // One sales point: a sale with the reference of 1834, and one without a reference that suits 1847.
@@ -102,7 +102,7 @@ describe('runTaxman', () => {
   it('reports an unreadable table and an unmapped file as not ready', () => {
     const run = runTaxman(base({
       registrations: {
-        '1834': { fileName: 'a.xlsx', table: { ok: false, error: 'Rikki.' }, mapping: { roles: {}, prices: {}, pricesConfirmed: false } },
+        '1834': { fileName: 'a.xlsx', table: { ok: false, error: 'Rikki.' }, mapping: { roles: {}, prices: {}, pricesConfirmed: false, suggested: {} } },
         '1847': reg([['Liisa Virtanen']], false),
       },
     }));

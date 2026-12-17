@@ -37,7 +37,7 @@ const PLACEHOLDER = 'Tulokset näkyvät tässä, kun maksutiedostot ja ilmoittau
 const TODAY_NOTE =
   'Tämän päivän maksut voivat puuttua vielä, ja tilisiirrot näkyvät OP:lla yleensä seuraavana pankkipäivänä. ' +
   'Jos odotat vielä maksuja, aja tarkistus uudelleen myöhemmin.';
-const EMPTY_MAPPING: FormMapping = { roles: {}, prices: {}, pricesConfirmed: false };
+const EMPTY_MAPPING: FormMapping = { roles: {}, prices: {}, pricesConfirmed: false, suggested: {} };
 
 const euros = (cents: number) => `${formatCents(cents)} €`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

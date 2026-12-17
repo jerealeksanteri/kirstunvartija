@@ -12,7 +12,7 @@ const ev = (pricesCents: number[]): TaxEvent => ({
   selectable: true, blockedReason: null,
 });
 const map = (roles: FormMapping['roles'], prices: FormMapping['prices'] = {}, pricesConfirmed = true): FormMapping => ({
-  roles, prices, pricesConfirmed,
+  roles, prices, pricesConfirmed, suggested: {},
 });
 const ok = (r: ReturnType<typeof buildRegistrants>) => {
   if (!r.ready) throw new Error(r.reason);
