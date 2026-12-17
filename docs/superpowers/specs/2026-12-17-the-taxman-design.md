@@ -595,6 +595,8 @@ Toteutuksen aikana tehdyt linjaukset, jotka tarkentavat yllä olevaa (17.–18.1
 - **Ristiriitaiset päätökset (18.12.2026):** jos sama maksu on liitetty tai merkitty selvitetyksi useammassa tapahtumassa, näytetään varoitus, joka kertoo, mihin tapahtumaan maksu lasketaan ja että ylimääräinen päätös kannattaa poistaa.
 - **Oikeat tiedostot (18.12.2026):** hyväksymistestissä ja rakennetarkistuksessa ajetaan vain skriptejä, jotka tulostavat määriä ja rakenteen (sarakkeiden ja rivien määrät, roolit sarakkeen järjestysnumerolla). Tiedostojen sisältöä, myös sarakeotsikoita ja vastausvaihtoehtoja, ei avata eikä tulosteta, eikä tiedostoja kopioida repoon.
 
+- **Hyväksymistesti (18.12.2026):** rahastonhoitaja testaa The Taxmanin itse sovelluksessa 1–2 menneellä tapahtumalla ja vertaa tulosta maksukilkkeeseen. Oikeita tiedostoja tai niiden polkuja ei anneta kehitykseen. Löydetty virhe kuvataan keksityillä nimillä, ja siitä tehdään testi.
+
 ## Jatkokehitys (erillinen tehtävä, ei tässä työssä)
 
 - **Bookkeeper's Helperin viitejako käyttämään samaa viitteen poimintaa kuin The Taxman** (`findReferences`). Nyt Bookkeeper's Helper kelpuuttaa vain viestin, joka on kokonaan viite, joten "1834 Matti Meikäläinen" menee ilman viitettä -riville. Muutos muuttaa Bookkeeper's Helperin tulosteita (viitejako ja tositerivit), joten se tehdään omana työnään omalla specillään ja testeillään. Silloin ratkaistaan, mitkä viitteet ovat "tunnettuja" Bookkeeper's Helperissä (tallennettujen linkkien viitteet vai mikä tahansa tarkistenumeroltaan kelvollinen viite) ja miten maksu, jossa on kaksi viitettä, käsitellään. Kun tämä on tehty, kohdan 5 huomautus viitejaon erosta poistetaan.

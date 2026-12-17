@@ -924,3 +924,7 @@
 ### Task 18: Price safety, totals beside "Saatu" and decision conflicts (user review 18.12.2026)
 
 Brief: `.superpowers/sdd/2026-12-17-the-taxman/task-18-brief.md` (in the execution workspace). Summary: an unmapped price option (also a blank answer) never yields 0 €; suggested amounts need confirmation before a multi-price event is checked; the summary shows multi-reference and resolved payment sums beside "Saatu"; conflicting decisions in two events show a warning. Runs before Task 17.
+
+### Note (18.12.2026): real-file checks done by the treasurer
+
+The user does not hand over real files or their paths. Tasks 2b, 7 step 5 and 17 are replaced by the treasurer's own test in the app with 1–2 past events, compared with the old payment form ("maksukilke"). Any defect is reported with invented names and becomes an invented-data test. The branch is not merged before the user's feedback.
