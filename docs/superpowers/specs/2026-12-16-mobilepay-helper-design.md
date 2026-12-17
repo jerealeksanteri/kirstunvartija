@@ -213,7 +213,7 @@ Tiliotteelta ei saa poistaa yhtään MobilePay-riviä ilman vastaavaa tositerivi
 
 > Tiliotteelta poistettujen MobilePay-rivien summa = tositerivien Pankki- ja Netto (siirtosaamisia vastaan) -rivien summa kaikkien myyntipaikkojen yli (debet − kredit).
 
-- Jos ehto ei täyty, sekä puhdistetun tiliotteen lataus että tositerivit (taulukot ja kopiointipainikkeet) estetään. Täsmäytys, summat ja yhteenveto näkyvät edelleen, jotta syyn voi selvittää.
+- Jos ehto ei täyty, puhdistetun tiliotteen lataus, tositerivit (taulukot ja kopiointipainikkeet) ja tositteiden liitteet estetään. Täsmäytys, summat ja yhteenveto näkyvät edelleen, jotta syyn voi selvittää.
 - Estetyn latauksen kohdalla kerrotaan aina syy ja korjausohje samassa viestissä. Syyt tilityksen tilan mukaan:
   - **raportti alkaa kesken:** viesti Tilitysten muodostuksen kohdasta 5
   - **ei raportissa:** "Tiliotteella on myyntipaikan 12345 tilitys 30.9.2026, jota ei löydy raporteista. Lataa myyntipaikan 12345 raportti, joka kattaa tämän päivän."
@@ -221,6 +221,21 @@ Tiliotteelta ei saa poistaa yhtään MobilePay-riviä ilman vastaavaa tositerivi
 - Kaikissa viesteissä myyntipaikan numero ja tilityspäivä luetaan tiliotteen tilitysviitteestä (ryhmät `myyntipaikka` ja `paiva`). Kun myyntipaikan nimi on tiedossa (Link Generatorin myyntipaikoista tai jostain saman myyntipaikan raportista), viestissä näytetään nimi ja numero, esim. "Esimerkki – Tapahtumat (12345)"; pelkkä numero vain, kun nimeä ei ole saatavilla. Jos asetettu rakenne ei sisällä `paiva`-ryhmää, käytetään OP:n kirjauspäivää. Viestien yläpuolella lukee "Puhdistettua tiliotetta ja tositerivejä ei voi ladata:", joten syy ja esto ovat samassa viestissä.
   - muu syy (yleinen tarkistus): "Tiliotteelta poistettavien MobilePay-rivien summa (X €) ei vastaa tositerivien nettosummaa (Y €). Puhdistettua tiliotetta ja tositerivejä ei voi ladata."
 - Sääntö tarkistetaan laskennan lopussa riippumatta siitä, mistä ero johtuu. Se toimii viimeisenä varmistuksena myös virheille, joita yksittäiset tilat eivät tunnista.
+
+### Tositteen liite
+
+Jokaiselle myyntipaikalle on painike **Lataa tositteen liite**. Liite on CSV-tiedosto, joka liitetään myyntipaikan Tuonti-tositteeseen Kitsaassa alkuperäisen raportin sijaan, ja se sisältää täsmälleen tositteen taustan.
+
+- **Sisältö:** MobilePayn raportin alkuperäinen otsikkorivi ja ne alkuperäiset rivit, jotka kuuluvat myyntipaikan tällä tiliotteella oleviin tilityksiin: kaikki tilityksen rivit eli maksut, hyvitykset, palkkiot, muut erät ja Maksu suunniteltu -rivi. Tammikuussa mukana ovat myös edellisen vuoden rivit, koska ne kuuluvat samaan tilitykseen.
+- **Tavulleen muuttamaton:** jokainen rivi kopioidaan alkuperäisen tiedoston tavuista kaikkine sarakkeineen, myös nimi- ja puhelinsarakkeet. Niitä ei edelleenkään lueta laskentaan, ne vain kopioidaan. Merkistö, lainausmerkit ja rivinvaihdot säilyvät. BOM kopioidaan, jos otsikkorivin tiedostossa oli BOM. Jos rivillä ei ole rivinvaihtoa (tiedoston viimeinen rivi) ja sen perään tulee vielä rivejä, väliin lisätään saman tiedoston rivinvaihto.
+- **Järjestys:** rivit ovat raportin omassa järjestyksessä. Jos myyntipaikan rivit tulevat useammasta raportista, tiedostot ovat samassa järjestyksessä kuin tilitysten muodostuksessa, ja päällekkäisistä raporteista jokainen rivi on mukana vain kerran.
+- **Yhteinen tiedosto:** jos raportissa on useita myyntipaikkoja, liitteeseen tulevat vain tämän myyntipaikan rivit.
+- **Eri muotoiset raportit:** jos myyntipaikan rivit tulevat raporteista, joiden otsikkorivit eroavat toisistaan tavutasolla, liitettä ei voi muodostaa. Painikkeen tilalla lukee: "Raportit ovat eri muodossa. Lataa myyntipaikan raportti yhtenä tiedostona, niin liite voidaan muodostaa." *(Rakentajan päätös: harvinainen, ei arvata.)*
+- **Tiedostonimi:** `MobilePay_<myyntipaikan numero>_<tiliotteen ensimmäinen päivä>_<viimeinen päivä>.csv`, päivät muodossa `vvvv-kk-pp`, esim. `MobilePay_12345_2026-01-05_2026-01-30.csv`. *(Rakentajan päätös: alaviiva ajatusviivan sijaan, koska se toimii kaikissa käyttöjärjestelmissä.)*
+- **Täsmäys:** liitteen rivien summat täsmäävät tositeriveihin. Liitteen muiden kuin Maksu suunniteltu -rivien `Summa` yhteensä = myyntipaikan Pankki- ja Netto (siirtosaamisia vastaan) -rivien summa, ja Maksu suunniteltu -rivien summa = −(tiliotteelta poistettujen tämän myyntipaikan rivien summa). Tästä tehdään testi.
+- **Esto:** painike on pois käytöstä samoissa tilanteissa kuin puhdistetun tiliotteen lataus (ks. Latauksen ehto). Liitteiden tavuja ei muodosteta lainkaan, kun lataus on estetty.
+- **Sijainti:** painike on myyntipaikan kortissa kohdassa "Summat myyntipaikoittain". Jos myyntipaikalla on rivejä vain edellisen vuoden osiossa, painike on siinä kortissa. Desktopissa tallennus käyttää tallennusdialogia, selaimessa latausta.
+- Liite sisältää henkilötietoja (nimiä, puhelinnumeron osia), joten se tallennetaan vain käyttäjän pyynnöstä. Mitään ei tallenneta automaattisesti.
 
 ### Summat myyntipaikoittain
 
@@ -277,6 +292,7 @@ Värit ja ikonit erottavat tilat (ok / varoitus / virhe) niin, että tila näkyy
   - `settlements.ts`: myyntipaikoittain jako, saldoketju, jaksot, tilitykset ja sisäinen tarkistus
   - `reconcile.ts`: tilitysten yhdistäminen tiliotteeseen, summat, viitejako ja siirtosaamiset
   - `clean.ts`: puhdistetun tiedoston tavut
+  - `attachment.ts`: myyntipaikan tositteen liitteen tavut alkuperäisistä raporttiriveistä
   - `settings.ts`: kirjanpito-asetusten tyypit, oletukset ja validointi
 - Laskennan tulos on yksi rakenteinen olio, `BookkeepingResult`: tilitykset tiloineen, myyntipaikkojen summat, viitejaot, hyvitykset, siirtosaamiset, varoitukset ja puhdistetun tiliotteen tavut. Näkymä vain renderöi sen. Myöhempi Kitsas-vienti muuntaa saman olion tositeluonnoksiksi.
 - `src/ui/bookkeeping/`: pudotusalue ja tiedostolista, yhteenveto, myyntipaikkakortit, täsmäytystaulukko.
@@ -297,6 +313,7 @@ Värit ja ikonit erottavat tilat (ok / varoitus / virhe) niin, että tila näkyy
   - raportti alkaa kesken jakson: oma tila, ei täsmäytysvirhe, ei summiin
   - tositerivit täsmäävät aina (debet = kredit) kaikilla rivityypeillä
   - lähtevä maksu Vipps MobilePaylle ilman tilitysviitettä jää tiliotteelle
+  - tositteen liite: tavulleen alkuperäiset rivit vain tämän tiliotteen tilityksistä, yhteinen tiedosto suodatetaan myyntipaikalle, päällekkäiset rivit kerran, rivien summat täsmäävät tositeriveihin
   - latauksen ehto: poistettujen rivien summa = tositerivien netto; vajaa tilitys, puuttuva raportti, ero ja tarkistettava estävät latauksen syyn kanssa
   - tuntematon rivityyppi
   - puuttuva sarake
