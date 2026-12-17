@@ -15,6 +15,18 @@ const base = (): MpRow[] =>
   ledger('12345', [{ date: '2026-01-08', sales: [{ cents: 1700, message: 'Kahvi' }], refunds: [200] }]);
 
 describe('parseReport', () => {
+  it("records each row's source and byte range", () => {
+    const bytes = mpCsv(base(), { bom: true, quoteAll: true });
+    const r = parseReport('r.csv', readCsv(bytes), S, 3);
+    if (!r.ok) throw new Error(r.error);
+    const lines = new TextDecoder().decode(bytes).split('\n').slice(1, -1).map((l) => l + '\n');
+    expect(r.value).toHaveLength(lines.length);
+    r.value.forEach((row, i) => {
+      expect(row.source).toBe(3);
+      expect(new TextDecoder().decode(bytes.slice(row.byteStart, row.byteEnd))).toBe(lines[i]);
+    });
+  });
+
   it('requires Viesti and explains how to download it', () => {
     const r = parse(base(), { omit: ['Viesti'] });
     expect(r).toEqual({
