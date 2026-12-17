@@ -73,6 +73,9 @@ export function suggestPrices(values: readonly string[], pricesCents: readonly n
   return out;
 }
 
+/** At most this many different non-empty answers for a column to be suggested as a price column. */
+const MAX_PRICE_OPTIONS = 12;
+
 function distinct(sheet: Sheet, col: number): string[] {
   return [...new Set(sheet.rows.map((r) => r[col] ?? ''))];
 }
@@ -137,6 +140,8 @@ export function suggestMapping(
   if (event.pricesCents.length >= 2) {
     sheet.header.forEach((h, i) => {
       if (roles[h] !== 'ignore' || isTime(fold(h))) return;
+      // A price column has a few answer options; one with many different answers (names, free text) is never suggested.
+      if (distinct(sheet, i).filter((v) => v.trim() !== '').length > MAX_PRICE_OPTIONS) return;
       const hit = sheet.rows.some((r) => {
         const v = r[i] ?? '';
         if (v.trim() === '') return false;
@@ -149,6 +154,23 @@ export function suggestMapping(
 
   if (anon) notes.push(anon);
   return { mapping: { roles, prices: pricesFor(sheet, roles, event) }, templateName: null, notes };
+}
+
+/**
+ * A stored mapping completed for the current file: stored roles and prices stay, and headers the stored mapping has
+ * no role for get the suggested role (and, for a price column, the suggested prices).
+ */
+export function completeMapping(stored: FormMapping, suggested: FormMapping, header: readonly string[]): FormMapping {
+  const fresh = header.filter((h) => !Object.hasOwn(stored.roles, h));
+  if (fresh.length === 0) return stored;
+  const roles: Record<string, Role> = { ...stored.roles };
+  const prices: Record<string, Readonly<Record<string, number | null>>> = { ...stored.prices };
+  for (const h of fresh) {
+    roles[h] = suggested.roles[h] ?? 'ignore';
+    const p = suggested.prices[h];
+    if (roles[h] === 'price' && p) prices[h] = p;
+  }
+  return { roles, prices };
 }
 
 /** Headers and roles only, never prices or values. */

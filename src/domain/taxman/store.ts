@@ -126,8 +126,16 @@ export function clearDecisions(s: TaxmanState, ref: string): TaxmanState {
   return { ...s, decisions: rest };
 }
 
+/**
+ * Stores the event's mapping. Of the price values only those with an amount (and the empty value) are kept: the other
+ * values may be any answers, such as names, which are never persisted.
+ */
 export function setMapping(s: TaxmanState, ref: string, m: FormMapping): TaxmanState {
-  return { ...s, mappings: { ...s.mappings, [ref]: m } };
+  const prices: Record<string, Record<string, number | null>> = {};
+  for (const [h, values] of Object.entries(m.prices)) {
+    prices[h] = Object.fromEntries(Object.entries(values).filter(([v, cents]) => cents !== null || v === ''));
+  }
+  return { ...s, mappings: { ...s.mappings, [ref]: { roles: m.roles, prices } } };
 }
 
 export function pruneState(s: TaxmanState, knownRefs: ReadonlySet<string>): TaxmanState {

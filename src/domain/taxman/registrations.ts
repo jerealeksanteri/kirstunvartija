@@ -18,7 +18,8 @@ export function readRegistrationTable(
       const sheet = readXlsx(bytes);
       return sheet.header.every((h) => h === '') ? fail : { ok: true, sheet };
     }
-    if (/\.xlsx?$/i.test(fileName.trim())) return fail;
+    // Not a zip: only a file named .csv is read as CSV (an old .xls, a PDF or anything else is refused).
+    if (!/\.csv$/i.test(fileName.trim())) return fail;
     const table = readCsv(bytes);
     if (table.header.every((h) => h === '')) return fail;
     const seen = new Map<string, number>();
@@ -70,6 +71,9 @@ export function buildRegistrants(
   const payerCols = cols((r) => r === 'payerName');
   const joined = (r: readonly string[], idx: number[]) =>
     idx.map((i) => (r[i] ?? '').trim()).filter((v) => v !== '').join(' ');
+  // An anonymous Forms response has "anonymous" in the login name column: it is no name.
+  const named = (r: readonly string[], idx: number[]) =>
+    joined(r, idx.filter((i) => fold(r[i] ?? '') !== 'anonymous'));
 
   const rowWarnings: string[] = [];
   const priceWarnings: string[] = [];
@@ -82,7 +86,7 @@ export function buildRegistrants(
   sheet.rows.forEach((r, n) => {
     const row = n + 2;
     const sources = nameRoles
-      .map((role) => joined(r, cols((x) => x === role)))
+      .map((role) => named(r, cols((x) => x === role)))
       .filter((s) => s !== '' && nameWords(s).length > 0);
     const payer = joined(r, payerCols);
     const email =

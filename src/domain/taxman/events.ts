@@ -41,7 +41,8 @@ function earliest(values: readonly string[]): string {
   return best;
 }
 
-function compareRefs(a: string, b: string): number {
+/** Shorter reference first, then lexically, so 987 comes before 1834. */
+export function compareRefs(a: string, b: string): number {
   return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
 }
 

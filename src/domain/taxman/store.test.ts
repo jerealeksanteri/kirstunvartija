@@ -35,7 +35,15 @@ describe('store', () => {
     s = addDecision(s, 'B', assign('q', 's'));
     s = clearDecisions(s, 'A');
     expect(s.decisions).toEqual({ B: [assign('q', 's')] });
-    expect(s.mappings.A).toEqual(MAP);
+    expect(s.mappings.A).toEqual({ ...MAP, prices: { Lippu: { A: 1000 } } });
+  });
+
+  it('setMapping keeps only the price values that have an amount, and the empty value', () => {
+    const s = setMapping(emptyState(), 'A', {
+      roles: { Lippu: 'price', Nimi: 'name1' },
+      prices: { Lippu: { 'Jäsen (15 €)': 1500, 'Matti Meikäläinen': null, '': null }, Muu: { x: null } },
+    });
+    expect(s.mappings.A).toEqual({ roles: { Lippu: 'price', Nimi: 'name1' }, prices: { Lippu: { 'Jäsen (15 €)': 1500, '': null }, Muu: {} } });
   });
 
   it('pruneState drops decisions and mappings of unknown references', () => {

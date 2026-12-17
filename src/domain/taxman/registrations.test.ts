@@ -49,6 +49,17 @@ describe('buildRegistrants', () => {
     expect(r.warnings).toEqual(['Sama sähköposti on ilmoittautunut useammin kuin kerran. (matti@example.com)']);
   });
 
+  it('treats an "anonymous" name as empty', () => {
+    const s: Sheet = {
+      header: ['Sähköposti', 'Nimi', 'Oma nimi'],
+      rows: [['anonymous', ' Anonymous ', 'Matti Meikäläinen'], ['anonymous', 'anonymous', '']],
+    };
+    const r = ok(buildRegistrants(s, map({ Sähköposti: 'email', Nimi: 'name1', 'Oma nimi': 'name2' }), ev([1500])));
+    expect(r.registrants[0]).toMatchObject({ displayName: 'Matti Meikäläinen', nameSources: [['matti', 'meikalainen']], email: '' });
+    expect(r.registrants[1]!.displayName).toBe('');
+    expect(r.warnings).toEqual(['Ilmoittautuneella ei ole nimeä. (rivi 3)']);
+  });
+
   it('warns about an empty name', () => {
     const s: Sheet = { header: ['Nimi'], rows: [['A B'], ['']] };
     const r = ok(buildRegistrants(s, map({ Nimi: 'name1' }), ev([1500])));
@@ -102,5 +113,11 @@ describe('readRegistrationTable', () => {
     expect(readRegistrationTable('f.xls', new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]))).toEqual({ ok: false, error });
     expect(readRegistrationTable('f.csv', new Uint8Array())).toEqual({ ok: false, error });
     expect(readRegistrationTable('f.xlsx', new Uint8Array([1, 2, 3, 4, 5]))).toEqual({ ok: false, error });
+    expect(readRegistrationTable('ilmoittautumiset.pdf', new TextEncoder().encode('%PDF-1.4\nNimi;Summa\n'))).toEqual({ ok: false, error });
+    expect(readRegistrationTable('f.txt', formsCsv(header, rows))).toEqual({ ok: false, error });
+  });
+
+  it('reads an XLSX whatever its name', () => {
+    expect(readRegistrationTable('vastaukset', formsXlsx(header, rows))).toEqual({ ok: true, sheet: { header, rows } });
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TaxEvent } from './events';
-import { previewColumns, suggestMapping, suggestPrices, templateFrom } from './mapping';
+import { completeMapping, previewColumns, suggestMapping, suggestPrices, templateFrom } from './mapping';
 import type { MappingTemplate } from './settings';
 import type { Sheet } from './xlsx';
 
@@ -56,6 +56,16 @@ describe('suggestMapping', () => {
     expect(mapping.prices.Lippu).toEqual({ '2 henkeä (15 €)': 1500, '1 henkilö (20 €)': 2000 });
   });
 
+  it('suggests a price column only with at most 12 different answers', () => {
+    const answers = (n: number) => Array.from({ length: n }, (_, i) => ['X', i === 0 ? 'Jäsen (15 €)' : `Vastaus ${i}`]);
+    const twelve: Sheet = { header: ['Nimi', 'Lippu'], rows: [...answers(12), ['Y', ''], ['Z', 'Jäsen (15 €)']] };
+    expect(suggestMapping(twelve, ev([1500, 2000]), []).mapping.roles.Lippu).toBe('price');
+    const thirteen: Sheet = { header: ['Nimi', 'Lippu'], rows: answers(13) };
+    const r = suggestMapping(thirteen, ev([1500, 2000]), []);
+    expect(r.mapping.roles.Lippu).toBe('ignore');
+    expect(r.mapping.prices).toEqual({});
+  });
+
   it('does not suggest a price column for a single price', () => {
     const sheet: Sheet = { header: ['Nimi', 'Lippu'], rows: [['A', 'Jäsen (15 €)']] };
     expect(suggestMapping(sheet, ev([1500]), []).mapping.roles.Lippu).toBe('ignore');
@@ -78,6 +88,26 @@ describe('suggestMapping', () => {
   it('never stores prices or ignore roles in a template', () => {
     const t = templateFrom('X', { roles: { A: 'name1', B: 'ignore', C: 'price' }, prices: { C: { '15': 1500 } } });
     expect(t).toEqual({ name: 'X', roles: { A: 'name1', C: 'price' } });
+  });
+});
+
+describe('completeMapping', () => {
+  it('keeps the stored roles and prices and suggests roles for new headers', () => {
+    const sheet: Sheet = { header: ['Nimi', 'Lippu', 'Sähköposti', 'Jäsenyys'], rows: [['A', '15 €', 'a@example.com', 'Jäsen (20 €)']] };
+    const stored = { roles: { Nimi: 'name2' as const, Lippu: 'ignore' as const, Vanha: 'id' as const }, prices: { Vanha: { x: 100 } } };
+    const suggested = {
+      roles: { Nimi: 'name1' as const, Lippu: 'price' as const, Sähköposti: 'email' as const, Jäsenyys: 'price' as const },
+      prices: { Lippu: { '15 €': 1500 }, Jäsenyys: { 'Jäsen (20 €)': 2000 } },
+    };
+    expect(completeMapping(stored, suggested, sheet.header)).toEqual({
+      roles: { Nimi: 'name2', Lippu: 'ignore', Vanha: 'id', Sähköposti: 'email', Jäsenyys: 'price' },
+      prices: { Vanha: { x: 100 }, Jäsenyys: { 'Jäsen (20 €)': 2000 } },
+    });
+  });
+
+  it('returns the stored mapping when it covers every header', () => {
+    const stored = { roles: { Nimi: 'name1' as const }, prices: {} };
+    expect(completeMapping(stored, { roles: { Nimi: 'name2' }, prices: {} }, ['Nimi'])).toEqual(stored);
   });
 });
 

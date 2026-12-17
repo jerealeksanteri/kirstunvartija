@@ -39,7 +39,6 @@ export interface TaxmanRun {
   readonly files: readonly PaymentFileStatus[];
   readonly duplicates: number;
   readonly notices: readonly string[];
-  readonly registrationWarnings: Readonly<Record<string, readonly string[]>>;
   /** Null without any usable payment file or selected event. */
   readonly match: MatchResult | null;
 }
@@ -54,22 +53,17 @@ export function runTaxman(input: TaxmanInput): TaxmanRun {
   const range = downloadRange(input.selected, input.today);
   const read = readPaymentFiles(input.paymentFiles, input.bookkeeping, input.taxman, range);
   const base = { range, files: read.files, duplicates: read.duplicates };
-  const registrationWarnings: Record<string, readonly string[]> = {};
 
   if (!read.hasStatement && !read.hasReport) {
-    return { ...base, notices: [NO_FILE], registrationWarnings, match: null };
+    return { ...base, notices: [NO_FILE], match: null };
   }
 
   const events = input.selected.map((event) => {
     const reg = input.registrations[event.reference];
     if (!reg) return { event, registrants: null, notReadyReason: NO_REGISTRATIONS };
-    if (!reg.table.ok) {
-      registrationWarnings[event.reference] = [reg.table.error];
-      return { event, registrants: null, notReadyReason: reg.table.error };
-    }
+    if (!reg.table.ok) return { event, registrants: null, notReadyReason: reg.table.error };
     const built = buildRegistrants(reg.table.sheet, reg.mapping, event);
     if (!built.ready) return { event, registrants: null, notReadyReason: built.reason };
-    registrationWarnings[event.reference] = built.warnings;
     return { event, registrants: built.registrants, notReadyReason: null };
   });
 
@@ -91,5 +85,5 @@ export function runTaxman(input: TaxmanInput): TaxmanRun {
   if (read.unknownTypeRows > 0) notices.push(`Raportissa on ${read.unknownTypeRows} riviä tuntematonta tyyppiä, joita ei tarkistettu.`);
   if (match && match.otherEventPayments > 0) notices.push(`${match.otherEventPayments} maksua kuuluu tapahtumiin, joita ei valittu.`);
 
-  return { ...base, notices, registrationWarnings, match };
+  return { ...base, notices, match };
 }

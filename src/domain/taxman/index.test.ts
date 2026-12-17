@@ -60,7 +60,7 @@ describe('runTaxman', () => {
     expect(x!.totals).toMatchObject({ registrants: 3, receivedCents: 3000, paid: 2, unpaid: 1 });
     expect(y!.suggestions).toHaveLength(1);
     expect(y!.suggestions[0]!.candidates).toEqual(['nimi:liisa virtanen']);
-    expect(Object.keys(run.registrationWarnings)).toEqual(['1834', '1847']);
+    expect('registrationWarnings' in run).toBe(false);
   });
 
   it('warns that transfers were not checked without the OP statement', () => {
@@ -97,7 +97,6 @@ describe('runTaxman', () => {
     expect(x.ready).toBe(false);
     expect(x.notReadyReason).toBe('Lisää tapahtuman ilmoittautumiset.');
     expect(x.unregistered.length).toBeGreaterThan(0);
-    expect(run.registrationWarnings).toEqual({});
   });
 
   it('reports an unreadable table and an unmapped file as not ready', () => {
@@ -111,7 +110,6 @@ describe('runTaxman', () => {
     expect(x!.notReadyReason).toBe('Rikki.');
     expect(y!.ready).toBe(false);
     expect(y!.notReadyReason).toBe('Valitse sarakkeille roolit, niin maksut tarkistetaan.');
-    expect(run.registrationWarnings).toEqual({ '1834': ['Rikki.'] });
   });
 
   it('notices payments of events that were not selected', () => {

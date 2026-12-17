@@ -1,6 +1,6 @@
 /** Decides which registrant each payment belongs to, and checks the amounts. Spec §4 "Täsmäytys". */
 import { formatCents } from '../bookkeeping/values';
-import type { TaxEvent } from './events';
+import { compareRefs, type TaxEvent } from './events';
 import { bestTier, nameWords, TIER_RANK, type Tier } from './names';
 import type { TaxPayment } from './payments';
 import { findReferences } from './references';
@@ -61,7 +61,10 @@ export interface EventResult {
   /** ❓ Paid without registering. */
   readonly unregistered: readonly TaxPayment[];
   readonly resolvedPayments: readonly { readonly payment: TaxPayment; readonly note: string }[];
-  /** Payments with a reject under this event that are in none of its lists and nowhere else (so Kumoa stays reachable). */
+  /**
+   * Payments with a reject under this event that are in none of this event's lists, not taken by a decision and not in
+   * the run-level unmatched list (so Kumoa stays reachable). Another event may still list them, for example as a suggestion.
+   */
   readonly rejected: readonly TaxPayment[];
   readonly totals: EventTotals;
 }
@@ -81,7 +84,10 @@ export interface MatchInput {
 
 export interface MatchResult {
   readonly events: readonly EventResult[];
-  /** Stage 2 MobilePay payments without a suggestion. */
+  /**
+   * Stage 2 payments without a suggestion in any event: MobilePay ones inside some event's window, and OP transfers
+   * inside the window of an event whose price they are a multiple of.
+   */
   readonly unmatchedNoRef: readonly TaxPayment[];
   readonly otherEventPayments: number;
   readonly multiRef: readonly TaxPayment[];
@@ -96,9 +102,11 @@ export function amountStatus(
   payments: readonly number[],
   prices: readonly number[],
 ): { status: RegistrantStatus; message: string | null } {
+  const sum = payments.reduce((a, b) => a + b, 0);
+  // Nothing expected and nothing (net) paid: there is nothing to chase.
+  if (expected === 0 && sum === 0) return { status: 'paid', message: null };
   if (payments.length === 0) return { status: 'unpaid', message: null };
   if (expected === null) return { status: 'unchecked', message: null };
-  const sum = payments.reduce((a, b) => a + b, 0);
   if (sum === expected) return { status: 'paid', message: null };
   if (sum > 0 && sum < expected) {
     return { status: 'short', message: `Maksettu ${euros(sum)} / odotettu ${euros(expected)} – puuttuu ${euros(expected - sum)}.` };
@@ -248,11 +256,11 @@ function assign(work: EventWork, candidates: readonly Candidate[]): void {
 }
 
 /**
- * §4 "Vaihe 2" for one event: the best tier among the registrants not yet covered, at least weak.
+ * §4 "Vaihe 2" for one event: the best tier among the registrants not yet covered and not resolved, at least weak.
  * Always a suggestion. Returns whether one was made.
  */
 function suggestWithoutRef(work: EventWork, payment: TaxPayment): boolean {
-  const tiers = scoreTiers(work, payment).filter((t) => !isCovered(work, t.r));
+  const tiers = scoreTiers(work, payment).filter((t) => !isCovered(work, t.r) && !work.notes.has(t.r.id));
   const best = topTier(tiers);
   if (TIER_RANK[best] < TIER_RANK.weak) return false;
   const atBest = tiers.filter((t) => t.tier === best).map((t) => t.r);
@@ -291,7 +299,7 @@ function applyDecisions(
   const byId = new Map(payments.map((p) => [p.id, p] as const));
   const handled = new Set<string>();
   const listOf = (w: EventWork) => decisions[w.event.reference] ?? [];
-  const ordered = [...works].sort((a, b) => cmpStr(a.event.reference, b.event.reference));
+  const ordered = [...works].sort((a, b) => compareRefs(a.event.reference, b.event.reference));
   for (const w of ordered) {
     for (const d of listOf(w)) {
       if (d.type === 'reject') {
@@ -462,18 +470,20 @@ export function matchEvents(input: MatchInput): MatchResult {
     else w.unregistered.push(...list.map((c) => c.payment));
   }
 
-  // (3) Payments without a known reference: always suggestions, never automatic.
+  // (3) Payments without a known reference: always suggestions, never automatic. One that is a candidate somewhere
+  // but gets no suggestion anywhere goes to the run-level unmatched list (R18: OP transfers too).
   const unmatchedNoRef: TaxPayment[] = [];
   for (const payment of withoutRef) {
-    const windows = works.filter((w) => inWindow(w.event, payment.date, input.today));
+    let windows = works.filter((w) => inWindow(w.event, payment.date, input.today));
     if (payment.channel === 'mobilepay') {
       if (payment.salesPoint !== input.eventSalesPoint) continue;
-      let suggested = false;
-      for (const w of windows) if (w.ready && suggestWithoutRef(w, payment)) suggested = true;
-      if (!suggested && windows.length > 0) unmatchedNoRef.push(payment);
-    } else if (payment.kind === 'payment') {
-      for (const w of windows) if (w.ready && isPriceMultiple(payment.amountCents, w.event.pricesCents)) suggestWithoutRef(w, payment);
+    } else {
+      if (payment.kind !== 'payment') continue;
+      windows = windows.filter((w) => isPriceMultiple(payment.amountCents, w.event.pricesCents));
     }
+    let suggested = false;
+    for (const w of windows) if (w.ready && suggestWithoutRef(w, payment)) suggested = true;
+    if (!suggested && windows.length > 0) unmatchedNoRef.push(payment);
   }
 
   return { events: works.map((w) => assemble(w, refs, payments, handled, unmatchedNoRef)), unmatchedNoRef, otherEventPayments, multiRef };
