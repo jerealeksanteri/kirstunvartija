@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions for the main window: save dialogs, writing the chosen file, opening MobilePay links in the browser.",
+  "description": "Permissions for the main window: save dialogs, writing the chosen file, opening MobilePay links and the user guide's GitHub links (licence, Issues) in the browser.",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -10,7 +10,10 @@
     "fs:allow-write-text-file",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://mobilepay.fi/*" }]
+      "allow": [
+        { "url": "https://mobilepay.fi/*" },
+        { "url": "https://github.com/jerealeksanteri/mobilepay-helper/*" }
+      ]
     }
   ]
 }
