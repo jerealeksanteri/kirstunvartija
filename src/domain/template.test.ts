@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findTemplateIssues, renderHtml, renderPlain, type TemplateValues } from './template';
+import { findTemplateIssues, MESSAGE_KEYS, PLACEHOLDER_KEYS, renderHtml, renderPlain, renderPlainWith, type TemplateValues } from './template';
 
 const values: TemplateValues = {
   tapahtuma: 'Sitsit',
@@ -86,5 +86,25 @@ describe('findTemplateIssues', () => {
 
   it('accepts a template with a button', () => {
     expect(findTemplateIssues('{painike: Maksa}\n{summa}')).toEqual([]);
+  });
+});
+
+describe('message templates', () => {
+  const vals = (nimi: string) => ({ tapahtuma: 'X', summa: '1 €', erapaiva: '', viite: '', linkki: '', saaja: '', tilinumero: '', bic: '', nimi });
+
+  it('renderPlainWith drops lines with empty values', () => {
+    expect(renderPlainWith('Hei[ {nimi}],', vals(''), MESSAGE_KEYS)).toBe('Hei,');
+    expect(renderPlainWith('Hei[ {nimi}],', vals('Matti'), MESSAGE_KEYS)).toBe('Hei Matti,');
+  });
+
+  it('unknown keys stay literal', () => {
+    expect(renderPlainWith('{nimi} {foo}', vals('A'), PLACEHOLDER_KEYS)).toBe('{nimi} {foo}');
+    expect(renderPlainWith('{foo} {tapahtuma}', vals('A'), MESSAGE_KEYS)).toBe('{foo} X');
+  });
+
+  it('findTemplateIssues with MESSAGE_KEYS and no link requirement', () => {
+    const issues = findTemplateIssues('Hei {nimi} {foo}', MESSAGE_KEYS, false);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toContain('{foo}');
   });
 });
