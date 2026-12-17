@@ -195,8 +195,10 @@ function assign(work: EventWork, candidates: readonly Candidate[]): void {
     }
     const atBest = tiers.filter((t) => t.tier === best).map((t) => t.r);
     const open = atBest.filter((r) => !isCovered(work, r));
+    // When every best-tier registrant is covered, they all stay; a sole one can still be auto (it shows `double`).
     const pool = open.length > 0 ? open : atBest;
-    let pick: Registrant | null = pool.length === 1 ? pool[0]! : null;
+    const unique = pool.length === 1;
+    let pick: Registrant | null = unique ? pool[0]! : null;
     if (pick === null) {
       const exact = pool.filter(
         (r) => r.expectedCents !== null && r.expectedCents - lockedSum(work, r.id) === c.payment.amountCents,
@@ -207,13 +209,15 @@ function assign(work: EventWork, candidates: readonly Candidate[]): void {
       work.suggestions.push({
         payment: c.payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: TIE, crossFrom: c.crossFrom,
       });
-    } else if (best === 'certain' && c.ownRef && c.payment.kind === 'payment') {
+    } else if (best === 'certain' && unique && c.ownRef && c.payment.kind === 'payment') {
       lock(work, pick, c.payment, 'auto');
     } else {
       work.suggestions.push({ payment: c.payment, tier: best, candidates: [pick.id], reason: null, crossFrom: c.crossFrom });
     }
   }
 }
+
+const DEVIATIONS: readonly RegistrantStatus[] = ['short', 'double', 'multiple', 'over', 'unchecked'];
 
 const channel = (ps: readonly TaxPayment[]): Channel => ({
   count: ps.length,
@@ -243,7 +247,6 @@ function assemble(
   ];
   const mobilepay = received.filter((p) => p.channel === 'mobilepay');
   const count = (pred: (r: RegistrantResult) => boolean) => registrants.filter(pred).length;
-  const DEVIATIONS: readonly RegistrantStatus[] = ['short', 'double', 'multiple', 'over', 'unchecked'];
 
   const totals: EventTotals = {
     expectedCents: registrants
@@ -266,6 +269,7 @@ function assemble(
   return { event, ready, notReadyReason, registrants, suggestions, unregistered, resolvedPayments: [], totals };
 }
 
+/** Relies on unique payment ids (readPaymentFiles de-duplicates them in payments.ts). */
 export function matchEvents(input: MatchInput): MatchResult {
   const payments = [...input.payments].sort(byPaymentKey);
   const refs = new Map(payments.map((p) => [p.id, findReferences(p.texts.join(' '), input.knownRefs)] as const));

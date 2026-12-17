@@ -140,13 +140,13 @@ describe('matchEvents, stage 1', () => {
     ]);
   });
 
-  it('the amount also breaks a certain tie, and then the pick is automatic', () => {
+  it('a certain tie broken only by the amount is a suggestion, not automatic', () => {
     const a = registrant({ id: 'a', row: 2, displayName: 'Matti Meikäläinen', expectedCents: 1500 });
     const b = registrant({ id: 'b', row: 3, displayName: 'Matti Meikäläinen', expectedCents: 2000 });
     const p = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['1834'], amountCents: 2000 });
     const r = run([a, b], [p]);
-    expect(auto(r, 'b')).toEqual([['mp:sale:1', 'auto']]);
-    expect(r.suggestions).toEqual([]);
+    expect(r.registrants.flatMap((x) => x.payments)).toEqual([]);
+    expect(r.suggestions).toEqual([{ payment: p, tier: 'certain', candidates: ['b'], reason: null, crossFrom: null }]);
   });
 
   it('a covered registrant yields', () => {
@@ -172,6 +172,15 @@ describe('matchEvents, stage 1', () => {
     const r = run([matti], [p]);
     expect(auto(r, 'matti')).toEqual([]);
     expect(r.suggestions).toEqual([{ payment: p, tier: 'certain', candidates: ['matti'], reason: null, crossFrom: null }]);
+  });
+
+  it('a refund with the reference but no name match is unregistered and lowers the received sum', () => {
+    const sale = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['1834'] });
+    const refund = payment({ id: 'mp:refund:1', kind: 'refund', amountCents: -500, payerName: 'Testi Asiakas', texts: ['1834'] });
+    const r = run([matti], [sale, refund]);
+    expect(r.unregistered).toEqual([refund]);
+    expect(r.totals.receivedCents).toBe(1000);
+    expect(r.totals.mobilepayRef).toEqual({ count: 2, cents: 1000 });
   });
 
   it('a payment with the reference but no name match is unregistered', () => {
