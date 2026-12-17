@@ -399,19 +399,24 @@ Sovellus ehdottaa roolit sarakkeiden otsikoista. Hintaluokkaa se ehdottaa vain s
 
 ![Ilmoittautumisten mäppäys: sarakkeet, roolit, hinnat ja esikatselu](../public/ohje/taxman-mappays.png)
 
-**Hintaluokka:** jos tapahtumalla on useampi hinta, anna rooli Hintaluokka sarakkeelle, jonka vastaus ratkaisee hinnan. Sen alle tulee jokaisesta vastauksesta rivi, johon kirjoitat summan. Jos vastauksessa on tapahtuman hinta (esimerkiksi ”Jäsen (15 €)”), summa on valmiiksi täytetty. Jos hintaluokkasarakkeita on useita, niiden summat lasketaan yhteen, esimerkiksi perushinta ja lisävalinta. Tyhjä vastaus on 0 €. Jos tapahtumalla on vain yksi hinta, hintaluokkaa ei tarvita, ja jokaiselta odotetaan sitä hintaa.
+**Hintaluokka:** jos tapahtumalla on useampi hinta, anna rooli Hintaluokka sarakkeelle, jonka vastaus ratkaisee hinnan. Sen alle tulee jokaisesta vastauksesta rivi, johon kirjoitat summan. Jos hintaluokkasarakkeita on useita, niiden summat lasketaan yhteen, esimerkiksi perushinta ja lisävalinta. Jos tapahtumalla on vain yksi hinta, hintaluokkaa ei tarvita, ja jokaiselta odotetaan sitä hintaa.
+
+- **Ehdotetut summat:** jos vastauksessa on tapahtuman hinta (esimerkiksi ”Jäsen (15 €)”), sovellus täyttää sen summaksi, ja summan vieressä lukee **ehdotus**. Ehdotus on vain arvaus vastauksen tekstistä.
+- **Vahvista summat:** tarkista summat ja valitse **Vahvista summat**. Ennen sitä tapahtuman maksuja ei tarkisteta, ja tapahtuman kortissa lukee ”Tarkista hintaluokkien summat ja vahvista ne, niin maksut tarkistetaan.” Myös summan kirjoittaminen tai muuttaminen vahvistaa summat. Vahvistuksen jälkeen ehdotus-merkinnät häviävät, ja hintojen alla lukee ”Summat vahvistettu.” Jos annat jollekin sarakkeelle roolin Hintaluokka tai poistat sen, summat pitää vahvistaa uudelleen.
+- **Tyhjä vastaus:** tyhjällä vastauksella (rivi ”(tyhjä)”) ei ole oletussummaa. Jos esimerkiksi lisävalinnan jättäminen tyhjäksi tarkoittaa, ettei siitä makseta, kirjoita tyhjän vastauksen summaksi 0.
+- **Summa puuttuu:** jos vastaukselle ei ole summaa, näiden ilmoittautuneiden summaa ei tarkisteta (Summa tarkistamatta), ja esikatselun yläpuolella on huomautus ”Hintaluokalle "`<arvo>`" ei ole annettu summaa.” Sovellus ei koskaan oleta puuttuvaa summaa nollaksi.
 
 **Esikatselu** näyttää ilmoittautuneet nimineen, sähköposteineen ja odotettuine summineen (50 ensimmäistä). Sen yläpuolella ovat mahdolliset huomautukset, esimerkiksi ilmoittautunut ilman nimeä. Ne on selitetty kohdassa [Ilmoittautumiset ja mäppäys](#ilmoittautumiset-ja-mäppäys).
 
-Maksut tarkistetaan, kun vähintään yhdellä sarakkeella on nimirooli ja, jos tapahtumalla on useampi hinta, yhdellä sarakkeella rooli Hintaluokka.
+Maksut tarkistetaan, kun vähintään yhdellä sarakkeella on nimirooli ja, jos tapahtumalla on useampi hinta, yhdellä sarakkeella on rooli Hintaluokka ja hintaluokkien summat on vahvistettu.
 
-**Mäppäys tallentuu tapahtumalle,** kun muutat sitä. Kun pudotat saman tapahtuman tiedoston myöhemmin uudelleen, roolit ja summat ovat valmiina. Jos tiedostossa on uusia sarakkeita, sovellus ehdottaa niille roolit. Hintaluokan vastauksista tallentuvat vain ne, joille on annettu summa, joten muut vastaukset (esimerkiksi nimet väärin valitussa sarakkeessa) eivät jää talteen.
+**Mäppäys tallentuu tapahtumalle,** kun muutat sitä. Kun pudotat saman tapahtuman tiedoston myöhemmin uudelleen, roolit, summat ja vahvistus ovat valmiina. Jos tiedostossa on uusia sarakkeita, sovellus ehdottaa niille roolit. Hintaluokan vastauksista tallentuvat vain ne, joille on annettu summa, joten muut vastaukset (esimerkiksi nimet väärin valitussa sarakkeessa) eivät jää talteen.
 
 **Tallenna pohjaksi:** jos käytät samaa lomaketta muissakin tapahtumissa, kirjoita kohtaan **Pohjan nimi** nimi ja valitse **Tallenna**. Pohjaan tallentuvat vain sarakkeiden otsikot ja roolit, ei summia eikä vastauksia, koska hinnat vaihtelevat tapahtumittain. Kun pudotat uuden tapahtuman lomakkeen, jossa ovat kaikki pohjan sarakkeet, sovellus käyttää pohjaa ja kertoo siitä. Pohjat ovat asetuksissa ja siirtyvät asetustiedoston mukana.
 
 ### 5. Lue tulokset
 
-Kun maksutiedosto ja tapahtuman ilmoittautumiset on lisätty ja roolit valittu, jokainen valittu tapahtuma saa oman korttinsa. Korttien yläpuolella ovat koko ajon huomautukset, esimerkiksi jos OP:n tiliote puuttuu.
+Kun maksutiedosto ja tapahtuman ilmoittautumiset on lisätty ja roolit valittu, jokainen valittu tapahtuma saa oman korttinsa. Korttien yläpuolella ovat koko ajon huomautukset, esimerkiksi jos OP:n tiliote puuttuu, sekä varoitus, jos sama maksu on päätetty useammassa tapahtumassa (katso [vaihe 6](#6-tee-päätökset)).
 
 ![Tapahtuman kortti: yhteenveto, ehdotukset ja maksamattomat](../public/ohje/taxman-tulokset.png)
 
@@ -420,9 +425,10 @@ Kun maksutiedosto ja tapahtuman ilmoittautumiset on lisätty ja roolit valittu, 
 - **Odotettu:** ilmoittautuneiden odotettujen summien summa ja ilmoittautuneiden määrä. Selvitetyiksi merkityt ilmoittautuneet eivät ole mukana summassa.
 - **Saatu:** ilmoittautuneille kohdistettujen maksujen summa sekä Maksaneet ilman ilmoittautumista -listan maksujen summa, kun maksussa on tämän tapahtuman viite.
   Saatu on eritelty riveille **MobilePay viitteellä**, **MobilePay ilman viitettä** ja **Tilisiirto** kappalemäärineen. MobilePay ilman viitettä tarkoittaa maksuja, joissa ei ole tämän tapahtuman viitettä.
+  Niiden alla näkyvät tarvittaessa maksut, jotka eivät ole mukana saadussa summassa: ”Lisäksi usean tapahtuman viitteellä: `<määrä>` kpl, `<summa>` €” ja ”Lisäksi selvitetyiksi merkittyjä maksuja: `<määrä>` kpl, `<summa>` €”.
 - Kappalemäärät: maksettu, kuitattavaa, maksamatta, ilman ilmoittautumista ja summapoikkeamaa.
 
-**Saatu ei sisällä** näitä:
+**Saatu ei sisällä** näitä (kahden jälkimmäisen määrä ja summa näkyvät Lisäksi-riveillä):
 
 - **ehdotuksia, joita et ole vielä hyväksynyt**
 - **maksuja, joissa on useamman tapahtuman viite.** Ne näkyvät jokaisen mainitun tapahtuman Maksaneet ilman ilmoittautumista -listassa, mutta niitä ei lasketa minkään tapahtuman saatuun summaan, jotta sama raha ei näy kahdesti
@@ -507,6 +513,11 @@ Jokainen päätös tallentuu heti, ja tulokset lasketaan uudelleen. Voit siis ke
 **Ryhmämaksu:** jos yksi on maksanut usean lipun, kohdista maksu hänelle ja merkitse muut selvitetyiksi huomautuksella. Maksajan kohdalla lukee silloin ”Useampi lippu?”, mikä on oikein.
 
 Kortin yläreunan **Poista tallennetut päätökset** poistaa tapahtuman kaikki päätökset vahvistuksen jälkeen. **Tyhjennä** ei poista päätöksiä.
+
+**Sama maksu kahdessa tapahtumassa:** maksu voi kuulua vain yhteen tapahtumaan. Kun liität maksun tai merkitset sen selvitetyksi, sovellus poistaa saman maksun aiemman liitoksen tai selvityksen muista tapahtumista. Jos tallennetuissa päätöksissä on silti sama maksu useammassa tapahtumassa, korttien yläpuolella on varoitus ”Sama maksu on päätetty useammassa tapahtumassa (`<tapahtumat>`). Se lasketaan tapahtumaan `<tapahtuma>`. Poista ylimääräinen päätös.” Varoituksessa näkyvät myös maksaja, summa, päivä ja kanava.
+
+- Jos maksu kuuluu tapahtumaan, johon se lasketaan, valitse varoituksen painike **Poista ylimääräinen päätös**. Se poistaa saman maksun päätökset muista tapahtumista, myös valitsematta jääneistä.
+- Jos maksu kuuluu toiseen tapahtumaan, valitse **Kumoa** maksun kohdalla siinä tapahtumassa, johon se nyt lasketaan. Silloin toisen tapahtuman päätös tulee voimaan.
 
 ### 7. Kopioi sähköpostit ja viestit
 
@@ -896,7 +907,10 @@ The Taxman ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, jotk
 | ”Käytetään pohjaa "`<nimi>`".” | Sovellus täytti roolit tallennetusta mäppäyspohjasta, koska tiedostossa ovat kaikki pohjan sarakkeet. | Tarkista roolit ja anna hintaluokille summat. |
 | ”Ilmoittautuneella ei ole nimeä. (rivi `<rivi>`)” | Rivin nimisarakkeet ovat tyhjät. Ilmoittautunut on mukana, mutta hänen maksuaan ei voi tunnistaa nimestä. | Tarkista rivi Formsissa. Jos nimi on toisessa sarakkeessa, anna sillekin nimirooli. |
 | ”Sama sähköposti on ilmoittautunut useammin kuin kerran. (`<sähköposti>`)” | Samalla sähköpostilla on useampi ilmoittautuminen. Kaikki ovat mukana, ja jokaiselta odotetaan maksua. | Jos ilmoittautuminen on vahingossa tehty kahdesti, merkitse ylimääräinen selvitetyksi tuloksissa (**Merkitse selvitetyksi…**). |
-| ”Hintaluokalle "`<arvo>`" ei ole annettu summaa.” | Hintaluokan vastaukselle ei ole summaa, joten näiden ilmoittautuneiden summaa ei tarkisteta (Summa tarkistamatta). | Kirjoita summa vastauksen kohdalle. |
+| ”Hintaluokalle "`<arvo>`" ei ole annettu summaa.” | Hintaluokan vastaukselle ei ole summaa, joten näiden ilmoittautuneiden summaa ei tarkisteta (Summa tarkistamatta). Tyhjästä vastauksesta viesti on ”Hintaluokalle "(tyhjä)" ei ole annettu summaa.”, koska tyhjällä vastauksella ei ole oletussummaa. | Kirjoita summa vastauksen kohdalle. Jos tyhjästä vastauksesta ei makseta mitään, kirjoita 0. |
+| ”Tarkista hintaluokkien summat ja vahvista ne, niin maksut tarkistetaan.” | Tapahtumalla on useampi hinta, eikä hintaluokkien summia ole vielä vahvistettu. Ehdotetut summat ovat vain arvauksia vastausten tekstistä. Viesti näkyy mäppäyksessä ja tapahtuman kortissa. | Tarkista summat ja valitse **Vahvista summat**, tai korjaa summa, joka on väärin. |
+| ”ehdotus” (merkintä summan vieressä) | Sovellus täytti summan vastauksen tekstistä, eikä summia ole vielä vahvistettu. | Tarkista summa ja valitse **Vahvista summat**. |
+| ”Summat vahvistettu.” | Hintaluokkien summat on vahvistettu, joten maksut tarkistetaan. | Ei mitään. Jos muutat Hintaluokka-rooleja, vahvista summat uudelleen. |
 | ”Odotettu summa `<summa>` € ei ole yksikään tapahtuman linkkien hinnoista.” | Hintaluokista laskettu summa ei ole minkään tallennetun linkin hinta. Se voi olla oikein, kun summat lasketaan yhteen useasta sarakkeesta. | Tarkista hintaluokkien summat. Jos summa on oikein, ei tarvitse tehdä mitään. |
 | ”Anna pohjalle nimi.” | Mäppäyspohjaa ei voi tallentaa ilman nimeä. | Kirjoita nimi kohtaan **Pohjan nimi** ja tallenna. |
 | ”Pohja tallennettu.” | Mäppäyspohja tallentui asetuksiin. Samanniminen vanha pohja korvautui. | Ei mitään. |
@@ -914,6 +928,9 @@ The Taxman ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, jotk
 | Summa tarkistamatta | Ilmoittautuneen odotettua summaa ei ole, koska hänen hintaluokalleen ei ole annettu summaa. | Anna summa mäppäyksessä. |
 | ”`<määrä>` ilmoittautuneen summa jäi mäppäämättä, joten sitä ei tarkistettu.” | Joidenkin ilmoittautuneiden hintaluokalle ei ole summaa. He eivät ole mukana odotetussa summassa. | Anna summat mäppäyksessä. |
 | ”Selvitetyksi merkittyjä ilmoittautuneita `<määrä>` (ei mukana odotetussa summassa).” | Tieto yhteenvedossa. | Ei mitään. |
+| ”Lisäksi usean tapahtuman viitteellä: `<määrä>` kpl, `<summa>` €” | Tapahtuman listassa Maksaneet ilman ilmoittautumista on maksuja, joissa on usean tapahtuman viite. Niitä ei lasketa saatuun summaan. | Selvitä, mitä maksu koskee, ja liitä se oikeaan ilmoittautuneeseen tai merkitse selvitetyksi. |
+| ”Lisäksi selvitetyiksi merkittyjä maksuja: `<määrä>` kpl, `<summa>` €” | Tapahtumassa on selvitetyiksi merkittyjä maksuja. Niitä ei lasketa saatuun summaan. | Ota ne huomioon, kun vertaat saatua summaa kirjanpitoon. |
+| ”Sama maksu on päätetty useammassa tapahtumassa (`<tapahtumat>`). Se lasketaan tapahtumaan `<tapahtuma>`. Poista ylimääräinen päätös.” | Samalla maksulla on liitos tai selvitys useammassa tapahtumassa. Maksu lasketaan vain yhteen tapahtumaan. Valitsematta jääneestä tapahtumasta näkyy nimen sijaan ”viite `<viite>`”. | Valitse **Poista ylimääräinen päätös**, jos maksu kuuluu tapahtumaan, johon se lasketaan. Muuten valitse siinä tapahtumassa maksun kohdalla **Kumoa**. Katso [vaihe 6](#6-tee-päätökset). |
 | ”Kaksi yhtä hyvää vaihtoehtoa.” | Maksu sopii yhtä hyvin useammalle ilmoittautuneelle, esimerkiksi sisaruksille. | Valitse oikea painikkeesta **Hyväksy: `<nimi>`** tai hylkää ehdotus. |
 | ”Maksussa on tapahtuman `<tapahtuma>` viite.” | Maksussa on toisen valitun tapahtuman viite, mutta maksaja osuu tämän tapahtuman ilmoittautuneeseen. Katso [Väärä viite](#miten-the-taxman-päättelee-kuka-maksoi). | Hyväksy, jos maksu kuuluu tähän tapahtumaan. Jos hylkäät, maksu palaa toisen tapahtuman listaan Maksaneet ilman ilmoittautumista. |
 | ”Maksussa on useamman tapahtuman viite.” | Maksussa on usean tapahtuman viite. Se näkyy jokaisen mainitun tapahtuman listassa Maksaneet ilman ilmoittautumista, mutta sitä ei lasketa minkään tapahtuman saatuun summaan. | Selvitä maksajalta, mitä maksu koskee. Liitä se oikeaan ilmoittautuneeseen tai merkitse selvitetyksi. |
@@ -1069,7 +1086,7 @@ Jos sarakkeita on poistunut tai muoto on muuttunut muuten, älä yritä korjata 
 
 The Taxmanin Saatu-summa ei ole sama luku kuin kirjanpidon tapahtumaprojektin myynti. Erotus syntyy yleensä näistä:
 
-- Saatu ei sisällä ehdotuksia, joita et ole hyväksynyt, maksuja, joissa on useamman tapahtuman viite, eikä selvitetyiksi merkittyjä maksuja. Katso [vaihe 5](#5-lue-tulokset).
+- Saatu ei sisällä ehdotuksia, joita et ole hyväksynyt, maksuja, joissa on useamman tapahtuman viite, eikä selvitetyiksi merkittyjä maksuja. Kahden jälkimmäisen määrät ja summat näkyvät yhteenvedon Lisäksi-riveillä. Katso [vaihe 5](#5-lue-tulokset).
 - Bookkeeper's Helper jakaa myynnin viitteelle vain, kun koko viesti on viite. Maksu, jonka viesti on esimerkiksi ”1834 Matti Meikäläinen”, on The Taxmanissa tapahtuman maksu mutta kirjanpidossa rivillä Myynti ilman viitettä.
 - Aikaväli: The Taxman katsoo maksuja aloituspäivästä tähän päivään, kirjanpito kuukausittain.
 

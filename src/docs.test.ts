@@ -145,6 +145,11 @@ const MESSAGES: readonly string[] = [
   'Pohja tallennettu',
   'Pohjaa ei voitu tallentaa',
   'Mäppäystä ei voitu tallentaa',
+  'Hintaluokalle "(tyhjä)"',
+  'Tarkista hintaluokkien summat ja vahvista ne',
+  '”ehdotus”',
+  'Vahvista summat',
+  'Summat vahvistettu',
   // The Taxman: results (src/domain/taxman/match.ts; src/ui/taxman/results.ts)
   'Kaksi yhtä hyvää vaihtoehtoa',
   'Maksussa on tapahtuman',
@@ -162,6 +167,10 @@ const MESSAGES: readonly string[] = [
   'Hylätty ehdotus',
   'Ei kuulu tälle',
   'päällekkäistä riviä ohitettu',
+  'Lisäksi usean tapahtuman viitteellä',
+  'Lisäksi selvitetyiksi merkittyjä maksuja',
+  'Sama maksu on päätetty useammassa tapahtumassa',
+  'Poista ylimääräinen päätös',
   // The Taxman: copying and decisions (src/ui/taxman/results.ts, view.ts)
   'maksamattomalla ei ole sähköpostia',
   'vajaasti maksaneella ei ole sähköpostia',
