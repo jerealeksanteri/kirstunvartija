@@ -23,6 +23,7 @@ import { byId } from './ui/dom';
 import { createInstructions } from './ui/instructions';
 import { createPaymentForm } from './ui/payment-form';
 import { createBookkeepingView } from './ui/bookkeeping/view';
+import { createTaxmanView } from './ui/taxman/view';
 import { createHelpView } from './ui/help/view';
 import { createSavedList } from './ui/saved-list';
 import { createSettingsView } from './ui/settings-view';
@@ -38,9 +39,10 @@ let saved: SavedLink[] = loadSavedLinks();
 const menuMain = byId('menu-view');
 const appMain = byId('main');
 const bookkeepingMain = byId('bookkeeping-view');
+const taxmanMain = byId('taxman-view');
 const settingsMain = byId('settings-view');
 const helpMain = byId('help-view');
-const views = [menuMain, appMain, bookkeepingMain, settingsMain, helpMain];
+const views = [menuMain, appMain, bookkeepingMain, taxmanMain, settingsMain, helpMain];
 let visibleView: HTMLElement = menuMain;
 const settingsLink = byId('settings-link');
 const helpLink = byId('help-link');
@@ -59,6 +61,14 @@ const savedList = createSavedList({
   onDelete: deleteSaved,
 });
 const bookkeepingView = createBookkeepingView({ getSettings: () => settings! });
+const taxmanView = createTaxmanView({
+  getSettings: () => settings!,
+  getLinks: () => saved,
+  setLinks: (next) => {
+    saved = next;
+    persist();
+  },
+});
 const helpView = createHelpView();
 const settingsView = createSettingsView({ onSave: saveSettings, onAccentPreview: applyAccent });
 
@@ -87,7 +97,7 @@ function applySettings(s: Settings): void {
 }
 
 /* ---------- Routing: see routing.ts for the hash → view map ---------- */
-type ViewId = 'menu-view' | 'main' | 'bookkeeping-view' | 'settings-view' | 'help-view';
+type ViewId = 'menu-view' | 'main' | 'bookkeeping-view' | 'taxman-view' | 'settings-view' | 'help-view';
 
 /** Unhides exactly one <main>. */
 function showView(id: ViewId): HTMLElement {
@@ -100,14 +110,15 @@ function showView(id: ViewId): HTMLElement {
   return visibleView;
 }
 
-const TOOL_NAMES = { links: 'Link Generator', bookkeeping: "Bookkeeper's Helper" } as const;
+const TOOL_NAMES = { links: 'Link Generator', bookkeeping: "Bookkeeper's Helper", taxman: 'The Taxman' } as const;
 
 function route(): void {
   const r = parseRoute(location.hash);
-  // The guide keeps Bookkeeper's Helper's files and results, so you can read it mid-task and come back.
+  // The guide keeps Bookkeeper's Helper's and The Taxman's files and results, so you can read it mid-task and come back.
   if ((r.view !== 'bookkeeping' && r.view !== 'help') || !settings) bookkeepingView.close();
+  if ((r.view !== 'taxman' && r.view !== 'help') || !settings) taxmanView.close();
   const setup = !settings;
-  const tool = r.view === 'links' || r.view === 'bookkeeping' ? TOOL_NAMES[r.view] : null;
+  const tool = r.view === 'links' || r.view === 'bookkeeping' || r.view === 'taxman' ? TOOL_NAMES[r.view] : null;
 
   if (setup || r.view === 'settings') {
     showView('settings-view');
@@ -119,6 +130,9 @@ function route(): void {
   } else if (r.view === 'bookkeeping') {
     showView('bookkeeping-view');
     bookkeepingView.open();
+  } else if (r.view === 'taxman') {
+    showView('taxman-view');
+    taxmanView.open();
   } else {
     showView('menu-view');
   }

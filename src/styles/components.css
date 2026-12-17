@@ -615,3 +615,17 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .help__content :is(th, td) { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
 .help__content .callout p { margin: 0; }
 .help__content .callout p + p { margin-top: 8px; }
+
+/* The Taxman */
+.tx-group { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.tx-event { padding: 6px 0; }
+.tx-event.is-blocked { color: var(--ink-subtle); }
+.tx-event.is-blocked .check__desc { color: var(--ink-subtle); }
+.tx-event--done { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tx-checked { margin-top: 12px; }
+.tx-checked > summary { cursor: pointer; font-weight: 500; }
+.tx-steps { margin: 6px 0 10px; padding-left: 20px; display: grid; gap: 4px; }
+.tx-range__title { font-weight: 600; }
+.tx-registrations { display: grid; gap: 12px; }
+.tx-registrations:empty { display: none; }
+.tx-registration { display: grid; gap: 8px; }

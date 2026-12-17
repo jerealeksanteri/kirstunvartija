@@ -84,7 +84,7 @@
   <main id="menu-view" class="container page" tabindex="-1" aria-labelledby="menu-title">
     <div class="page-head">
       <h1 id="menu-title">Mitä haluat tehdä?</h1>
-      <p>Valitse työkalu. Asetukset ovat yhteiset molemmille.</p>
+      <p>Valitse työkalu. Asetukset ovat yhteiset kaikille työkaluille.</p>
     </div>
     <div class="menu">
       <a class="menu-card" href="#/linkit">
@@ -100,6 +100,14 @@
         <span class="menu-card__text">
           <span class="menu-card__title">Bookkeeper's Helper</span>
           <span class="menu-card__desc">Muuta MobilePay-raportit kirjanpitoon tuotavaksi aineistoksi.</span>
+        </span>
+        <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+      </a>
+      <a class="menu-card" href="#/perinta">
+        <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+        <span class="menu-card__text">
+          <span class="menu-card__title">The Taxman</span>
+          <span class="menu-card__desc">Tarkista, ketkä ilmoittautuneista ovat maksaneet, ja kopioi muistutukset.</span>
         </span>
         <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
       </a>
@@ -321,6 +329,54 @@
     </section>
 
     <div id="bk-results"></div>
+  </main>
+
+  <!-- The Taxman; filled in by its own view module -->
+  <main id="taxman-view" class="container page" tabindex="-1" hidden aria-labelledby="taxman-title">
+    <div class="page-head">
+      <h1 id="taxman-title">The Taxman</h1>
+      <p>Valitse tapahtumat, joiden eräpäivä on mennyt, ja pudota maksut ja ilmoittautumiset. Sovellus kertoo, ketkä ovat maksaneet ja keneltä maksu pitää periä.</p>
+      <p class="page-head__privacy">Tiedostoja ei tallenneta. Ne unohdetaan, kun poistut tältä sivulta. Vain käsin tekemäsi päätökset muistetaan, kunnes merkitset tapahtuman tarkistetuksi.</p>
+      <a class="page-head__help" href="#/ohje/the-taxman"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+    </div>
+
+    <section class="panel" aria-labelledby="tx-events-title">
+      <div class="panel__head">
+        <h2 id="tx-events-title">1. Valitse tapahtumat</h2>
+      </div>
+      <div class="panel__body" id="tx-events"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="tx-range-title">
+      <div class="panel__head">
+        <h2 id="tx-range-title">2. Lataa tiedostot</h2>
+      </div>
+      <div class="panel__body" id="tx-range"></div>
+    </section>
+
+    <section class="panel bk-noprint" aria-labelledby="tx-intake-title">
+      <div class="panel__head">
+        <h2 id="tx-intake-title">3. Pudota tiedostot</h2>
+        <button class="btn btn--ghost btn--sm" type="button" id="tx-clear" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Tyhjennä
+        </button>
+      </div>
+      <div class="panel__body bk-intake">
+        <div class="dropzone" id="tx-drop">
+          <svg class="icon dropzone__icon" aria-hidden="true"><use href="#i-upload"/></svg>
+          <p class="dropzone__title">Pudota OP:n ja MobilePayn CSV-tiedostot tähän</p>
+          <p class="dropzone__text">tai valitse ne koneelta</p>
+          <button class="btn btn--secondary" type="button" id="tx-pick">Valitse tiedostot</button>
+          <input type="file" id="tx-input" multiple accept=".csv,text/csv" hidden aria-label="Valitse CSV-tiedostot">
+        </div>
+        <ul class="file-list" id="tx-files" aria-label="Lisätyt tiedostot"></ul>
+        <div class="tx-registrations" id="tx-registrations"></div>
+      </div>
+    </section>
+
+    <div id="tx-notices" aria-live="polite"></div>
+    <div id="tx-results"></div>
+    <div id="tx-unmatched"></div>
   </main>
 
   <!-- Settings; also the first-launch setup -->
