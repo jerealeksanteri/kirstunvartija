@@ -37,7 +37,17 @@ function headerBytes(s: ReportSource): Uint8Array {
 
 const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
 
-/** periods: the sales point's settlements on this statement; from/to: the statement's ISO booking-date range. */
+/** The line terminator of the file: that of its header record. */
+function lineEnding(s: ReportSource): Uint8Array {
+  const { byteStart, byteEnd } = s.table.headerRecord;
+  return byteEnd - byteStart >= 2 && s.bytes[byteEnd - 2] === CR && s.bytes[byteEnd - 1] === LF ? Uint8Array.of(CR, LF) : Uint8Array.of(LF);
+}
+
+/**
+ * periods: the sales point's settlements on this statement; from/to: the statement's ISO booking-date range.
+ * Precondition: `periods` has rows and every row's `source` indexes `sources`; otherwise this throws (caller error).
+ * A row that lacks a line terminator is followed by the line ending of its own file.
+ */
 export function buildAttachment(
   salesPoint: string,
   periods: readonly Period[],
@@ -56,31 +66,34 @@ export function buildAttachment(
     rows.set(row.byteStart, row);
   }
 
-  const used = [...bySource.keys()].map((i) => sources[i]);
-  const first = used[0];
-  if (!first || used.some((s) => s === undefined)) {
-    return { ok: false, salesPoint, error: ATTACHMENT_FORMAT_ERROR };
-  }
+  if (bySource.size === 0) throw new Error('buildAttachment: no rows in periods');
+  const used = [...bySource.keys()].map((i) => {
+    const s = sources[i];
+    if (!s) throw new Error(`buildAttachment: no report source for index ${i}`);
+    return s;
+  });
+  const first = used[0]!;
   const head = headerBytes(first);
-  if (used.some((s) => !same(headerBytes(s!), head))) {
+  if (used.some((s) => !same(headerBytes(s), head))) {
     return { ok: false, salesPoint, error: ATTACHMENT_FORMAT_ERROR };
   }
 
   const record = first.table.headerRecord;
-  const crlf = record.byteEnd - record.byteStart >= 2 && first.bytes[record.byteEnd - 2] === CR && first.bytes[record.byteEnd - 1] === LF;
-  const eol = crlf ? [CR, LF] : [LF];
 
   const parts: Uint8Array[] = [];
   if (first.table.bom) parts.push(Uint8Array.of(0xef, 0xbb, 0xbf));
   parts.push(first.bytes.subarray(record.byteStart, record.byteEnd));
   let endsWithLf = first.bytes[record.byteEnd - 1] === LF;
+  // Line ending of the file the previous chunk came from.
+  let eol = lineEnding(first);
   for (const [index, rows] of bySource) {
     const src = sources[index]!;
     for (const row of [...rows.values()].sort((a, b) => a.byteStart - b.byteStart)) {
-      if (!endsWithLf) parts.push(Uint8Array.from(eol));
+      if (!endsWithLf) parts.push(eol);
       const chunk = src.bytes.subarray(row.byteStart, row.byteEnd);
       parts.push(chunk);
       endsWithLf = chunk[chunk.length - 1] === LF;
+      eol = lineEnding(src);
     }
   }
 

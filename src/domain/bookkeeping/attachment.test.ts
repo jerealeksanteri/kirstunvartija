@@ -122,6 +122,49 @@ describe('buildAttachment', () => {
     expect(t.records[split]!.fields[5]).toBe('2026-03-04');
   });
 
+  const crlf = (b: Uint8Array) => new TextEncoder().encode(text(b).replace(/\n/g, '\r\n'));
+  const dropEol = (b: Uint8Array, n: number) => b.subarray(0, b.length - n);
+
+  it('inserts exactly one line ending at an LF seam', () => {
+    const rows = ledger('12345', days(6));
+    const split = rows.findIndex((r) => r.bookingDate === '2026-03-04');
+    const a = mpCsv(rows.slice(0, split));
+    const b = mpCsv(rows.slice(split));
+    const { sources, periodsOf } = load([dropEol(a, 1), b]);
+    const out = built(buildAttachment('12345', periodsOf('12345'), sources, '2026-03-01', '2026-03-06'));
+    const bodyB = b.subarray(sources[1]!.table.headerRecord.byteEnd);
+    expect(text(out)).toBe(text(a) + text(bodyB));
+  });
+
+  it('inserts exactly one CRLF at a CRLF seam', () => {
+    const rows = ledger('12345', days(6));
+    const split = rows.findIndex((r) => r.bookingDate === '2026-03-04');
+    const a = crlf(mpCsv(rows.slice(0, split)));
+    const b = crlf(mpCsv(rows.slice(split)));
+    const { sources, periodsOf } = load([dropEol(a, 2), b]);
+    const out = built(buildAttachment('12345', periodsOf('12345'), sources, '2026-03-01', '2026-03-06'));
+    const bodyB = b.subarray(sources[1]!.table.headerRecord.byteEnd);
+    expect(text(out)).toBe(text(a) + text(bodyB));
+    expect(text(out).includes('\r\n\r\n')).toBe(false);
+    expect(text(out).replace(/\r\n/g, '')).not.toContain('\n');
+  });
+
+  it("uses the line ending of the file the unterminated row comes from", () => {
+    const rows = ledger('12345', days(6));
+    const split = rows.findIndex((r) => r.bookingDate === '2026-03-04');
+    const a = mpCsv(rows.slice(0, split));
+    const b = crlf(mpCsv(rows.slice(split)));
+    const { sources, periodsOf } = load([dropEol(a, 1), b]);
+    const out = built(buildAttachment('12345', periodsOf('12345'), sources, '2026-03-01', '2026-03-06'));
+    expect(text(out)).toBe(text(a) + text(b.subarray(sources[1]!.table.headerRecord.byteEnd)));
+  });
+
+  it('throws on empty periods or an unknown source', () => {
+    const { sources, periodsOf } = load([mpCsv(ledger('12345', days(1)))]);
+    expect(() => buildAttachment('12345', [], sources, 'a', 'b')).toThrow(Error);
+    expect(() => buildAttachment('12345', periodsOf('12345'), [], 'a', 'b')).toThrow(Error);
+  });
+
   it('refuses to mix reports with different headers', () => {
     const rows = ledger('12345', days(6));
     const split = rows.findIndex((r) => r.bookingDate === '2026-03-04');
