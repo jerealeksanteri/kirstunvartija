@@ -14,11 +14,14 @@ import { downloadRange, groupEvents, knownReferences, type TaxEvent } from '../.
 import { suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
 import { readRegistrationTable } from '../../domain/taxman/registrations';
 import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/settings';
-import { pruneState, setMapping, type TaxmanState } from '../../domain/taxman/store';
+import { DEFAULT_COLLECTION, DEFAULT_REMINDER } from '../../domain/taxman/settings';
+import { addDecision, clearDecisions, decisionCount, pruneState, removeDecision, setMapping, type Decision, type TaxmanState } from '../../domain/taxman/store';
+import { copyText } from '../../services/clipboard';
 import { loadTaxmanState, storeTaxmanState } from '../../services/storage';
 import { byId, el, icon, type IconName } from '../dom';
 import { toast } from '../toast';
-import { callout, renderMapping } from './mapping';
+import { callout, clearInvalidPrices, renderMapping } from './mapping';
+import { renderEventCard, renderUnmatched, type ResultHandlers } from './results';
 
 export interface TaxmanView {
   open(): void;
@@ -99,6 +102,10 @@ export function createTaxmanView(deps: {
   let checkedOpen = false;
   /** Where focus goes after the next render, when it cannot be read from the focused control. */
   let pendingFocus: { ref: string; action: string } | null = null;
+  /** Reference of the result card whose heading takes focus after the next render. */
+  let resultFocus: string | null = null;
+  /** Events whose per-row message button copies the collection text. */
+  const collectionMode = new Set<string>();
 
   const today = () => toIsoDate(new Date());
 
@@ -145,6 +152,7 @@ export function createTaxmanView(deps: {
     generation++;
     paymentFiles = [];
     registrations = {};
+    clearInvalidPrices();
     input.value = '';
     drop.classList.remove('is-over');
   }
@@ -155,6 +163,8 @@ export function createTaxmanView(deps: {
     active = false;
     checkedOpen = false;
     pendingFocus = null;
+    resultFocus = null;
+    collectionMode.clear();
     for (const box of [eventsBox, rangeBox, list, regBox, notices, results, unmatched]) box.replaceChildren();
     clear.hidden = true;
   }
@@ -165,6 +175,7 @@ export function createTaxmanView(deps: {
   function render(): void {
     if (!active) return;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const explicit = pendingFocus !== null;
     const keep = pendingFocus ?? (focused && (eventsBox.contains(focused) || regBox.contains(focused)) && focused.dataset.ref
       ? { ref: focused.dataset.ref, action: focused.dataset.action ?? '' }
       : null);
@@ -182,11 +193,26 @@ export function createTaxmanView(deps: {
     renderFiles(run);
     renderRegistrations(chosen);
     renderResults(run);
-    if (keep) restoreFocus(keep);
+    // A blur-triggered re-render lets the browser finish moving focus first, so it never pulls focus back.
+    if (keep) {
+      if (explicit) restoreFocus(keep);
+      else window.setTimeout(() => active && restoreFocus(keep), 0);
+    }
+    focusResult();
     clear.hidden = paymentFiles.length === 0 && Object.keys(registrations).length === 0;
   }
 
+  function focusResult(): void {
+    if (resultFocus === null) return;
+    const card = [...results.querySelectorAll<HTMLElement>('[data-heading]')].find((n) => n.dataset.heading === resultFocus);
+    resultFocus = null;
+    (card ?? byId('tx-events-title')).focus();
+  }
+
   function restoreFocus(target: { ref: string; action: string }): void {
+    const now = document.activeElement;
+    const inArea = now !== null && (eventsBox.contains(now) || regBox.contains(now));
+    if (now !== null && now !== document.body && !inArea) return;
     const found = [...eventsBox.querySelectorAll<HTMLElement>('[data-ref]'), ...regBox.querySelectorAll<HTMLElement>('[data-ref]')].find(
       (n) => n.dataset.ref === target.ref && n.dataset.action === target.action,
     );
@@ -385,11 +411,57 @@ export function createTaxmanView(deps: {
     }));
   }
 
-  /** Task 15 fills this with the per-event results and the unmatched payments. */
+  /* ---------------------------------------------------------- Results */
+
+  function persist(next: TaxmanState, focusRef: string | null): void {
+    state = next;
+    try {
+      storeTaxmanState(state);
+    } catch {
+      toast('Päätöstä ei voitu tallentaa selaimeen.', { tone: 'error' });
+    }
+    resultFocus = focusRef;
+    render();
+  }
+
+  const handlers: ResultHandlers = {
+    decide: (ref, d) => persist(addDecision(state, ref, d), ref),
+    decideAll: (ref, ds: readonly Decision[]) => persist(ds.reduce((s, d) => addDecision(s, ref, d), state), ref),
+    undo: (ref, d) => persist(removeDecision(state, ref, d), ref),
+    clearDecisions: (ref) => persist(clearDecisions(state, ref), ref),
+    markChecked(r) {
+      const next = clearDecisions(state, r.event.reference);
+      deps.setLinks(setStatus(deps.getLinks(), new Set(r.event.linkIds), 'checked'));
+      persist(next, '');
+    },
+    copy(text, done) {
+      if (text.trim() === '') {
+        toast('Ei kopioitavaa.', { tone: 'info' });
+        return;
+      }
+      void copyText(text).then((ok) => (ok ? toast(done) : toast('Kopiointi ei onnistunut.', { tone: 'error' })));
+    },
+  };
+
   function renderResults(run: TaxmanRun | null): void {
     notices.replaceChildren(...(run ? run.notices.map((n) => callout('warn', n)) : []));
-    unmatched.replaceChildren();
-    results.replaceChildren(run ? el('p', { className: 'panel__desc', text: PLACEHOLDER }) : '');
+    const match = run?.match ?? null;
+    if (!run || !match) {
+      unmatched.replaceChildren();
+      results.replaceChildren(run ? el('p', { className: 'panel__desc', text: PLACEHOLDER }) : '');
+      return;
+    }
+    const s = deps.getSettings();
+    const templates = {
+      reminder: s.taxman.reminderTemplate ?? DEFAULT_REMINDER,
+      collection: s.taxman.collectionTemplate ?? DEFAULT_COLLECTION,
+      org: s.organisation,
+    };
+    const multiRef = new Set(match.multiRef.map((p) => p.id));
+    const hasStatement = run.files.some((f) => f.kind === 'statement' && f.ok);
+    results.replaceChildren(...match.events.map((r) =>
+      renderEventCard(r, handlers, { hasStatement, decisions: decisionCount(state, r.event.reference), multiRef, templates, collectionMode })));
+    unmatched.replaceChildren(...(match.unmatchedNoRef.length > 0 ? [renderUnmatched(match.unmatchedNoRef, match.events, handlers)] : []));
   }
 
   /* ----------------------------------------------------------- Wiring */

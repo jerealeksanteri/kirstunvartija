@@ -33,6 +33,11 @@ const SEP = '\u0000';
 /** Price inputs the user typed that did not parse: shown again after a re-render (the stored value is null). */
 const invalidPrices = new Map<string, { raw: string; error: string }>();
 
+/** Forgets the invalid price inputs; called when the files are cleared or the page is left. */
+export function clearInvalidPrices(): void {
+  invalidPrices.clear();
+}
+
 export function callout(tone: 'warn' | 'error' | 'neutral', title: string, lines: readonly string[] = []): HTMLElement {
   const body = el('div', { className: 'callout__body' }, [el('p', { className: 'callout__title', text: title })]);
   if (lines.length > 0) body.append(el('ul', { className: 'callout__list' }, lines.map((l) => el('li', { text: l }))));

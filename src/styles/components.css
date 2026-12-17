@@ -633,3 +633,34 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .tx-prices { display: grid; gap: 6px; }
 .tx-template__row { display: flex; gap: 8px; align-items: center; }
 .tx-template__row .input { max-width: 260px; }
+
+/* The Taxman: result cards */
+.tx-card + .tx-card, #tx-results + #tx-unmatched { margin-top: 0; }
+#tx-results, #tx-unmatched { display: grid; gap: 16px; }
+#tx-results:empty, #tx-unmatched:empty { display: none; }
+.tx-card .panel__head { flex-wrap: wrap; gap: 8px; }
+.tx-card .panel__head h2:focus { outline: none; }
+.tx-card .panel__head h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tx-card__body { display: grid; gap: 20px; }
+.tx-summary { display: grid; gap: 8px; }
+.tx-summary__main { font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.tx-channels { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 14px; color: var(--ink-muted); }
+.tx-channels li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tx-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.tx-list { display: grid; gap: 10px; }
+.tx-list-title { display: flex; align-items: center; gap: 6px; margin: 0; }
+.tx-list-title .icon { width: 16px; height: 16px; }
+.tx-subgroup { font-size: 13px; font-weight: 600; color: var(--ink-muted); margin: 4px 0 0; }
+.tx-toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
+.tx-bcc { display: grid; gap: 4px; }
+.tx-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.tx-toolbar .tx-actions { justify-content: flex-start; }
+.tx-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; }
+.tx-inline .input { min-width: 200px; }
+.tx-toggle { display: inline-flex; align-items: center; gap: 4px; }
+.tx-toggle .btn[aria-pressed="true"] { background: var(--surface-sunken); color: var(--ink); border-color: var(--line-strong); }
+.tx-paid > summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.tx-paid > summary .icon { width: 16px; height: 16px; }
+.tx-paid[open] > summary { margin-bottom: 10px; }
+.tx-table .is-actions { width: auto; white-space: normal; }
+.tx-payments { list-style: none; padding-left: 0; }
