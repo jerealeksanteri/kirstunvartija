@@ -90,4 +90,54 @@ describe('readXlsx', () => {
     expect(isZip(txt)).toBe(false);
     expect(isZip(formsXlsx(HEAD, [ROW]))).toBe(true);
   });
+
+  const patchSheet = (header: string[], rowsXml: string, tweak = (x: string) => x): Uint8Array => {
+    const files = unzipSync(formsXlsx(header, []));
+    const sheet = strFromU8(files['xl/worksheets/sheet1.xml']!).replace('</sheetData>', `${rowsXml}</sheetData>`);
+    files['xl/worksheets/sheet1.xml'] = strToU8(tweak(sheet));
+    return zipSync(files);
+  };
+
+  it('accepts namespace prefixes on the scanned tags', () => {
+    const files = unzipSync(formsXlsx(['H1', 'H2'], [['a', 'b']]));
+    for (const name of ['xl/worksheets/sheet1.xml', 'xl/sharedStrings.xml', 'xl/workbook.xml']) {
+      const xml = strFromU8(files[name]!).replace(/<(\/?)(c|row|sheet|si|t|r|v|is|rPh)\b/g, '<$1x:$2');
+      files[name] = strToU8(xml);
+    }
+    const s = readXlsx(zipSync(files));
+    expect(s.header).toEqual(['H1', 'H2']);
+    expect(s.rows).toEqual([['a', 'b']]);
+  });
+
+  it('treats a self-closing <t/> as empty without swallowing later text', () => {
+    const bytes = patchSheet(
+      ['a', 'b'],
+      '<row r="2"><c r="A2" t="inlineStr"><is><t xml:space="preserve"/></is></c><c r="B2" t="inlineStr"><is><t>later</t></is></c></row>',
+    );
+    expect(readXlsx(bytes).rows).toEqual([['', 'later']]);
+  });
+
+  it('places cells without a reference sequentially', () => {
+    const bytes = patchSheet(
+      ['a', 'b', 'c'],
+      '<row><c t="inlineStr"><is><t>x</t></is></c><c t="inlineStr"><is><t>y</t></is></c><c t="inlineStr"><is><t>z</t></is></c></row>',
+    );
+    expect(readXlsx(bytes).rows).toEqual([['x', 'y', 'z']]);
+  });
+
+  it('treats a reference without column letters like a missing one', () => {
+    const bytes = patchSheet(
+      ['a', 'b'],
+      '<row><c r="1" t="inlineStr"><is><t>x</t></is></c><c r="2" t="inlineStr"><is><t>y</t></is></c></row>',
+    );
+    expect(readXlsx(bytes).rows).toEqual([['x', 'y']]);
+  });
+
+  it('decodes _xHHHH_ escapes in string text', () => {
+    const bytes = patchSheet(
+      ['a', 'b', 'c'],
+      '<row><c t="inlineStr"><is><t>l1_x000D__x000A_l2</t></is></c><c t="inlineStr"><is><t>_x005F_x000D_</t></is></c><c t="str"><v>q_x000A_r</v></c></row>',
+    );
+    expect(readXlsx(bytes).rows).toEqual([['l1\r\nl2', '_x000D_', 'q\nr']]);
+  });
 });

@@ -28,11 +28,19 @@ function decode(s: string): string {
   });
 }
 
+/** Excel escapes characters as _xHHHH_; _x005F_ is a literal underscore. */
+function unescapeX(s: string): string {
+  return s.replace(/_x([0-9a-fA-F]{4})_/g, (_m, h: string) => {
+    const code = parseInt(h, 16);
+    return code === 0x5f ? '_' : String.fromCharCode(code);
+  });
+}
+
 /** Concatenated <t> texts of a fragment, ignoring phonetic runs. */
 function textOf(xml: string): string {
-  const clean = xml.replace(/<rPh\b[^>]*?(?:\/>|>[\s\S]*?<\/rPh>)/g, '');
+  const clean = xml.replace(/<(?:\w+:)?rPh\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:\w+:)?rPh>)/g, '');
   let out = '';
-  for (const m of clean.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)) out += decode(m[1]!);
+  for (const m of clean.matchAll(/<(?:\w+:)?t\b(?:\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?t>)/g)) out += unescapeX(decode(m[1] ?? ''));
   return out;
 }
 
@@ -56,7 +64,7 @@ function part(files: Record<string, Uint8Array>, path: string): string {
 
 function sheetPathOf(files: Record<string, Uint8Array>): string {
   const wb = part(files, 'xl/workbook.xml');
-  const sheetTag = /<sheet\b[^>]*>/.exec(wb)?.[0];
+  const sheetTag = /<(?:\w+:)?sheet\b[^>]*>/.exec(wb)?.[0];
   const rid = sheetTag && /\br:id\s*=\s*"([^"]*)"/.exec(sheetTag)?.[1];
   if (!rid) throw new XlsxError('XLSX-tiedostosta ei löydy taulukkoa');
   const rels = part(files, 'xl/_rels/workbook.xml.rels');
@@ -73,7 +81,7 @@ function sheetPathOf(files: Record<string, Uint8Array>): string {
 function sharedStrings(files: Record<string, Uint8Array>): string[] {
   if (!files['xl/sharedStrings.xml']) return [];
   const xml = strFromU8(files['xl/sharedStrings.xml']);
-  return [...xml.matchAll(/<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g)].map((m) => textOf(m[1] ?? ''));
+  return [...xml.matchAll(/<(?:\w+:)?si\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?si>)/g)].map((m) => textOf(m[1] ?? ''));
 }
 
 export function readXlsx(bytes: Uint8Array): Sheet {
@@ -88,22 +96,24 @@ export function readXlsx(bytes: Uint8Array): Sheet {
   const sheetXml = part(files, sheetPathOf(files));
 
   const grid: string[][] = [];
-  for (const rm of sheetXml.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+  for (const rm of sheetXml.matchAll(/<(?:\w+:)?row\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/g)) {
     const row: string[] = [];
     let next = 0;
-    for (const cm of (rm[1] ?? '').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    for (const cm of (rm[1] ?? '').matchAll(/<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g)) {
       const attrs = cm[1]!;
       const body = cm[2] ?? '';
       const ref = attr(attrs, 'r');
-      const col = ref ? colIndex(ref) : next;
+      const refCol = ref ? colIndex(ref) : -1;
+      const col = refCol >= 0 ? refCol : next;
       next = col + 1;
       const type = attr(attrs, 't');
-      const v = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(body)?.[1];
+      const v = /<(?:\w+:)?v\b(?:\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?v>)/.exec(body)?.[1];
       let value = '';
-      if (type === 'inlineStr') value = textOf(/<is\b[^>]*>([\s\S]*?)<\/is>/.exec(body)?.[1] ?? '');
+      if (type === 'inlineStr') value = textOf(/<(?:\w+:)?is\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?is>)/.exec(body)?.[1] ?? '');
       else if (v === undefined) value = '';
       else if (type === 's') value = shared[parseInt(v, 10)] ?? '';
       else if (type === 'b') value = v.trim() === '1' ? 'TRUE' : 'FALSE';
+      else if (type === 'str') value = unescapeX(decode(v));
       else value = decode(v);
       while (row.length < col) row.push('');
       row[col] = value;
