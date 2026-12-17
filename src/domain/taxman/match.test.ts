@@ -537,6 +537,17 @@ describe('matchEvents, decisions', () => {
     expect(r.suggestions).toEqual([{ payment: p, tier: 'certain', candidates: ['b'], reason: null, crossFrom: null }]);
   });
 
+  it('rejecting an automatically assigned pair unlocks it, and removing the reject assigns it again', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['1834'] });
+    const before = withDecisions([matti], [p], []);
+    expect(auto(before, 'matti')).toEqual([['mp:sale:1', 'auto']]);
+    const after = withDecisions([matti], [p], [{ type: 'reject', paymentId: p.id, registrantId: 'matti' }]);
+    expect(auto(after, 'matti')).toEqual([]);
+    expect(after.suggestions).toEqual([]);
+    expect(after.unregistered).toEqual([p]);
+    expect(auto(withDecisions([matti], [p], []), 'matti')).toEqual([['mp:sale:1', 'auto']]);
+  });
+
   it('a rejection naming a registrant absent from this run still prevents the automatic assignment', () => {
     const p = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['1834'] });
     const r = withDecisions([matti], [p], [{ type: 'reject', paymentId: p.id, registrantId: 'nimi:poistunut' }]);

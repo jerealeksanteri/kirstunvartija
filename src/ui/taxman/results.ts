@@ -335,6 +335,10 @@ function paymentsList(r: EventResult, rr: RegistrantResult, h: ResultHandlers): 
   return el('ul', { className: 'bk-list tx-payments' }, rr.payments.map((l) => {
     const how = l.how === 'auto' ? 'automaattinen' : 'päätöksellä';
     const li = el('li', {}, [`${formatDate(l.payment.date)} · ${CHANNEL[l.payment.channel]} · ${euros(l.payment.amountCents)} · ${how}`]);
+    if (l.how === 'auto') {
+      const d: Decision = { type: 'reject', paymentId: l.payment.id, registrantId: rr.registrant.id };
+      li.append(' ', button('Ei kuulu tälle', 'ghost', () => h.decide(r.event.reference, d), `Ei kuulu tälle: ${rr.registrant.displayName}, ${euros(l.payment.amountCents)}`));
+    }
     if (l.how === 'decision') {
       const d: Decision = { type: 'assign', paymentId: l.payment.id, registrantId: rr.registrant.id };
       li.append(' ', button('Kumoa', 'ghost', () => h.undo(r.event.reference, d), `Kumoa kohdistus: ${rr.registrant.displayName}, ${euros(l.payment.amountCents)}`));

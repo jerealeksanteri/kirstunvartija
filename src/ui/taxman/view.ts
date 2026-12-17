@@ -382,6 +382,9 @@ export function createTaxmanView(deps: {
       li.append(remove);
     }
     list.replaceChildren(...rows.map((r) => r.li));
+    if (run && run.duplicates > 0) {
+      list.append(el('li', { className: 'bk-hint', text: `${plural(run.duplicates, 'päällekkäinen rivi', 'päällekkäistä riviä')} ohitettu.` }));
+    }
   }
 
   function changeMapping(event: TaxEvent, m: FormMapping): void {

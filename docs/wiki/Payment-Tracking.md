@@ -28,7 +28,7 @@ flowchart LR
 
 1. [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/taxman/view.ts) groups the saved links into events ([`events.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/events.ts)) and shows the selection and the download range.
 2. Payment files go into one shared drop zone (`.csv` only); each selected event has its own registration drop target (`.xlsx` or `.csv`), so a file never has to be guessed to an event. A registration file is read once, when it is dropped, and its mapping is taken from storage or suggested.
-3. On every change the view calls `runTaxman` in [`index.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/index.ts) with the selected events, the payment files, the registration tables and mappings, all saved links, the stored decisions, the settings and today's date. Nothing is cached between runs.
+3. On every change the view calls `runTaxman` in [`index.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/index.ts) with the selected events, the payment files, the registration tables and mappings, all saved links, the stored decisions, the settings and today's date. Nothing is cached between runs. When the payment files contained identical rows, the file list says `N päällekkäistä riviä ohitettu.` (`TaxmanRun.duplicates`).
 4. `runTaxman` reads the payment files, builds each event's registrants, calls `matchEvents` in [`match.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/match.ts) and collects the run-level notices.
 
 ```ts
@@ -303,6 +303,8 @@ Decisions are stored per event reference. `addDecision` in [`store.ts`](https://
 - `reject` removes the `assign` or `reject` of the same pair in this event;
 - `resolvePayment` removes every `assign` and `resolvePayment` of the same payment;
 - `resolveRegistrant` replaces the registrant's earlier note in this event.
+
+An automatically assigned payment can be corrected with "Ei kuulu tälle" next to it in the registrant's payments (Maksettu and Summapoikkeamat). It stores a `reject` of that pair, so by the rule above the payment is no longer automatic: it becomes a suggestion for another registrant or goes to the unregistered list or "Hylätyt ehdotukset", where "Kumoa" on "Hylätty ehdotus" brings the automatic assignment back.
 
 "Kumoa" removes one decision (`removeDecision`); on a rejected payment it removes all of its rejects in the event at once. Each decision is stored at once and the run is recalculated.
 

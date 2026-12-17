@@ -331,7 +331,7 @@ Tarvitset:
 
 **The Taxman ei arvaa.** Se kohdistaa maksun ilmoittautuneelle itse vain, kun maksussa on tapahtuman viite ja maksajan nimi vastaa yksiselitteisesti yhtä ilmoittautunutta. Kaikki muu näytetään ehdotuksena tai listana, ja sinä päätät.
 
-Tiedostoja ei tallenneta. Sovellus unohtaa ne, kun poistut The Taxmanista (ohjeessa käynti ei tyhjennä niitä). Sovellus muistaa vain käsin tekemäsi päätökset ja ilmoittautumisten mäppäyksen. Päätökset poistetaan, kun merkitset tapahtuman tarkistetuksi. Katso [Tietosuoja](#tietosuoja).
+Tiedostoja ei tallenneta. Sovellus unohtaa ne, kun poistut The Taxmanista. Käyttöohjeen avaaminen ei tyhjennä niitä. Sovellus muistaa vain käsin tekemäsi päätökset ja ilmoittautumisten mäppäyksen. Päätökset poistetaan, kun merkitset tapahtuman tarkistetuksi. Katso [Tietosuoja](#tietosuoja).
 
 Alla on työnkulku vaihe vaiheelta.
 
@@ -418,14 +418,15 @@ Kun maksutiedosto ja tapahtuman ilmoittautumiset on lisätty ja roolit valittu, 
 **Yhteenveto** on kortin ylälaidassa:
 
 - **Odotettu:** ilmoittautuneiden odotettujen summien summa ja ilmoittautuneiden määrä. Selvitetyiksi merkityt ilmoittautuneet eivät ole mukana summassa.
-- **Saatu:** ilmoittautuneille kohdistettujen maksujen summa sekä niiden Maksaneet ilman ilmoittautumista -listan maksujen summa, joissa on tämän tapahtuman viite. Saatu on eritelty riveille **MobilePay viitteellä**, **MobilePay ilman viitettä** ja **Tilisiirto** kappalemäärineen. MobilePay ilman viitettä tarkoittaa maksuja, joissa ei ole tämän tapahtuman viitettä.
+- **Saatu:** ilmoittautuneille kohdistettujen maksujen summa sekä Maksaneet ilman ilmoittautumista -listan maksujen summa, kun maksussa on tämän tapahtuman viite.
+  Saatu on eritelty riveille **MobilePay viitteellä**, **MobilePay ilman viitettä** ja **Tilisiirto** kappalemäärineen. MobilePay ilman viitettä tarkoittaa maksuja, joissa ei ole tämän tapahtuman viitettä.
 - Kappalemäärät: maksettu, kuitattavaa, maksamatta, ilman ilmoittautumista ja summapoikkeamaa.
 
 **Saatu ei sisällä** näitä:
 
 - **ehdotuksia, joita et ole vielä hyväksynyt**
 - **maksuja, joissa on useamman tapahtuman viite.** Ne näkyvät jokaisen mainitun tapahtuman Maksaneet ilman ilmoittautumista -listassa, mutta niitä ei lasketa minkään tapahtuman saatuun summaan, jotta sama raha ei näy kahdesti
-- **selvitetyiksi merkittyjä maksuja.** Ne näkyvät Selvitetyt-listassa.
+- **selvitetyiksi merkittyjä maksuja.** Ne näkyvät Selvitetyt-listassa. Jos olet merkinnyt selvitetyksi ilmoittautuneen, hänelle kohdistetut maksut sen sijaan lasketaan mukaan.
 
 Ota nämä huomioon, kun vertaat saatua summaa kirjanpidossa tapahtumaprojektin myyntiin. Kortissa lukee lisäksi: ”Kirjanpidon viitejaossa MobilePay-maksut, joiden viestissä on muutakin kuin viite, ovat ilman viitettä -rivillä.” The Taxman löytää viitteen myös viestistä, jossa on muuta tekstiä (esimerkiksi ”1834 Matti Meikäläinen”). Bookkeeper's Helper taas jakaa myynnin viitteelle vain, kun koko viesti on viite. Siksi Bookkeeper's Helperin viitejaossa saman viitteen summa voi olla pienempi, ja erotus on kirjanpidossa rivillä Myynti ilman viitettä.
 
@@ -441,7 +442,7 @@ Yhteenvedon alla ovat listat:
 | Maksaneet ilman ilmoittautumista | Maksut, joissa on tapahtuman viite, mutta maksajan nimi ei vastaa ketään ilmoittautunutta, esimerkiksi myyty lippu. |
 | Summapoikkeamat | Ilmoittautuneet, joiden maksut eivät vastaa odotettua summaa: Vajaa, Tuplamaksu, Useampi lippu?, Liian suuri tai Summa tarkistamatta. |
 | Selvitetyt | Maksut ja ilmoittautuneet, jotka olet merkinnyt selvitetyiksi, huomautuksineen. |
-| Maksettu | Ilmoittautuneet, joiden maksut vastaavat odotettua summaa. Lista on oletuksena suljettu. Jokaisen maksun kohdalla lukee, kohdistuiko se automaattisesti vai päätöksellä. |
+| Maksettu | Ilmoittautuneet, joiden maksut vastaavat odotettua summaa. Lista on oletuksena suljettu. Jokaisen maksun kohdalla lukee, kohdistuiko se automaattisesti vai päätöksellä. Automaattisen maksun vieressä on **Ei kuulu tälle**. |
 
 Korttien alla voi olla vielä lista **Viitteettömät MobilePay-maksut, joille ei löytynyt ilmoittautunutta**. Siinä ovat tapahtumamyynnin myyntipaikan maksut tapahtumien aikaväliltä, joissa ei ole minkään tallennetun linkin viitettä ja joille sovellus ei löytänyt ilmoittautunutta mistään valitusta tapahtumasta.
 
@@ -461,7 +462,7 @@ Korttien alla voi olla vielä lista **Viitteettömät MobilePay-maksut, joille e
 
 - maksussa on tämän tapahtuman viite eikä muiden tapahtumien viitteitä
 - taso on Varma
-- vain yksi ilmoittautunut on Varma-tasolla, kun ne, jotka ovat jo maksaneet koko summansa, jätetään pois
+- vain yksi ilmoittautunut on Varma-tasolla, kun ne, jotka ovat jo maksaneet koko summansa, jätetään pois. Jos kaikki parhaalla tasolla olevat ovat jo maksaneet täyden summan, yksittäinen osuma kohdistetaan silti itse, ja se näkyy Summapoikkeamissa tilassa Tuplamaksu.
 - maksu ei ole hyvitys
 - et ole hylännyt tämän maksun ehdotusta tässä tapahtumassa.
 
@@ -493,6 +494,7 @@ Käy listat läpi ylhäältä alas:
 | Liitä ilmoittautuneeseen… | Maksaneet ilman ilmoittautumista ja viitteettömien lista | Valitse ilmoittautunut ja **Liitä**. Maksu kohdistuu hänelle, esimerkiksi kun joku on maksanut toisen ilmoittautuneen lipun. |
 | Merkitse selvitetyksi… (maksu) | Maksaneet ilman ilmoittautumista ja viitteettömien lista | Kirjoita huomautus ja **Tallenna** (tai Enter). Maksu siirtyy Selvitetyt-listaan. |
 | Merkitse selvitetyksi… (ilmoittautunut) | Maksamatta ja Summapoikkeamat | Kirjoita huomautus, esimerkiksi ”maksoi Matin kanssa”. Ilmoittautunut poistuu maksamattomista ja sähköpostilistalta, eikä häneltä odotettua summaa lasketa mukaan. |
+| Ei kuulu tälle | Maksettu ja Summapoikkeamat (automaattisesti kohdistettu maksu) | Sovellus ei enää kohdista maksua itse tässä tapahtumassa. Maksu muuttuu ehdotukseksi toiselle ilmoittautuneelle tai, jos muita ei ole, siirtyy listalle Maksaneet ilman ilmoittautumista tai Hylätyt ehdotukset. Maksu poistuu ilmoittautuneen maksuista. Voit perua painikkeella **Kumoa** kohdassa ”Hylätty ehdotus”. |
 | Kumoa | Maksettu ja Summapoikkeamat (päätöksellä kohdistettu maksu), Selvitetyt, hylätyn ehdotuksen merkintä ”Hylätty ehdotus” | Peruu päätöksen. |
 
 Jokainen päätös tallentuu heti, ja tulokset lasketaan uudelleen. Voit siis keskeyttää tarkistuksen ja jatkaa myöhemmin: pudota tiedostot uudelleen, niin päätökset ovat voimassa. Päätös koskee tiettyä maksua ja ilmoittautunutta, joten se pysyy voimassa, vaikka lataisit tiedostot eri aikaväliltä.
@@ -874,6 +876,7 @@ The Taxman ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, jotk
 | ”Tilisiirtoja ei tarkistettu, koska OP:n tiliotetta ei ole lisätty. Tilisiirrolla maksaneet näkyvät maksamattomina.” | Tarkistus tehtiin pelkillä MobilePay-maksuilla. | Lisää tiliote, jos joku on voinut maksaa tilisiirrolla. Älä lähetä muistutuksia ennen sitä. |
 | ”MobilePay-maksuja ei tarkistettu, koska MobilePayn raporttia ei ole lisätty.” | Tarkistus tehtiin pelkillä tilisiirroilla. MobilePaylla maksaneet näkyvät maksamattomina. | Lisää MobilePayn raportti. |
 | ”Raportissa on `<määrä>` riviä tuntematonta tyyppiä, joita ei tarkistettu.” | Raportissa on rivityyppi, jota sovellus ei tunne. Niitä ei käsitellä maksuina. | Katso [Tuntematon rivityyppi](#tuntematon-rivityyppi). Jos MobilePay on nimennyt maksun tai hyvityksen rivityypin uudelleen, korjaa nimi kohdassa Asetukset → Kirjanpito → Rivityypit. |
+| ”`<määrä>` päällekkäistä riviä ohitettu.” | Samat rivit ovat useammassa maksutiedostossa, koska aikavälit menevät päällekkäin. Teksti näkyy tiedostolistan alla, ja sovellus laskee jokaisen rivin vain kerran. | Ei mitään. |
 | ”`<määrä>` maksua kuuluu tapahtumiin, joita ei valittu.” | Raportissa on MobilePay-maksuja, joissa on sellaisen tapahtuman viite, jota et valinnut. Ne ohitetaan. | Ei mitään. Jos haluat tarkistaa nekin, valitse niiden tapahtumat. |
 | ”Tulokset näkyvät tässä, kun maksutiedostot ja ilmoittautumiset on lisätty.” | Tuloksia ei vielä ole. | Pudota maksutiedostot ja tapahtuman ilmoittautumiset. |
 
@@ -919,6 +922,7 @@ The Taxman ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, jotk
 |---|---|---|
 | ”`<määrä>` maksamattomalla ei ole sähköpostia: `<nimet>`” tai ”`<määrä>` vajaasti maksaneella ei ole sähköpostia: `<nimet>`” | Näiden ilmoittautuneiden sähköposti puuttuu, joten he eivät ole kopioitavassa listassa. Nimet eivät näy tulosteessa. | Ota heihin yhteyttä muuta kautta. |
 | ”OP:n tiliotetta ei ole lisätty, joten tilisiirrolla maksaneet ovat listalla. Kopioidaanko silti?” | Ilman tiliotetta tilisiirrolla maksaneet näkyvät maksamattomina. | Valitse Peruuta ja lisää tiliote. Jatka vain, jos kukaan ei ole voinut maksaa tilisiirrolla. |
+| ”Sähköpostit kopioitu”, ”Lista kopioitu”, ”Viesti kopioitu” tai ”Kopioitu” | Kopiointi onnistui: sähköpostit, Maksaneet ilman ilmoittautumista -lista, muistutus- tai perintäviesti tai summa on nyt leikepöydällä. | Liitä teksti haluamaasi paikkaan. |
 | ”Ei kopioitavaa.” | Listalla ei ole yhtään sähköpostia tai rivejä. | Ei mitään. |
 | ”Kopiointi ei onnistunut.” | Kopiointi leikepöydälle ei onnistunut. | Yritä uudelleen. |
 | ”Merkitäänkö `<tapahtuma>` tarkistetuksi? Tapahtuman tallennetut päätökset (`<määrä>` kpl) poistetaan.” | Vahvistus ennen kuin tapahtuma merkitään tarkistetuksi ja sen päätökset poistetaan. | Vahvista vain, jos tarkistus on valmis. Katso [vaihe 8](#8-merkitse-tapahtuma-tarkistetuksi). |
@@ -988,7 +992,7 @@ Bookkeeper's Helper käyttää raportista vain summia, päivämääriä, rivityy
 
 **Mitä sovellus ei tallenna:**
 
-- Pudottamiasi tiedostoja, ilmoittautuneiden listoja eikä tuloksia. Ne ovat vain muistissa ja unohtuvat, kun poistut Bookkeeper's Helperistä tai The Taxmanista tai valitset Tyhjennä (ohjeessa käynti ei tyhjennä niitä).
+- Pudottamiasi tiedostoja, ilmoittautuneiden listoja eikä tuloksia. Ne ovat vain muistissa ja unohtuvat, kun poistut Bookkeeper's Helperistä tai The Taxmanista tai valitset Tyhjennä. Käyttöohjeen avaaminen ei tyhjennä niitä.
 - Muita henkilötietoja kuin The Taxmanin päätökset.
 - Sovellus ei lähetä mitään verkkoon. Linkit avautuvat selaimessa vain, kun itse valitset ne. Sovellus ei myöskään lähetä sähköpostia: kopioit osoitteet ja viestit itse.
 

@@ -160,6 +160,8 @@ const MESSAGES: readonly string[] = [
   'Viitteettömät MobilePay-maksut, joille ei löytynyt ilmoittautunutta',
   'Hylätyt ehdotukset',
   'Hylätty ehdotus',
+  'Ei kuulu tälle',
+  'päällekkäistä riviä ohitettu',
   // The Taxman: copying and decisions (src/ui/taxman/results.ts, view.ts)
   'maksamattomalla ei ole sähköpostia',
   'vajaasti maksaneella ei ole sähköpostia',
@@ -168,6 +170,9 @@ const MESSAGES: readonly string[] = [
   'Tapahtuman tallennetut päätökset',
   'Poistetaanko tapahtuman',
   'Päätöstä ei voitu tallentaa',
+  'Sähköpostit kopioitu',
+  'Lista kopioitu',
+  'Viesti kopioitu',
   // The Taxman: settings (src/domain/taxman/settings.ts, src/ui/settings-view.ts)
   'Tapahtumamyynnin myyntipaikkaa ei enää löydy',
   'niin The Taxman tietää, mistä tapahtumamaksut tulevat',
@@ -231,7 +236,7 @@ describe('docs/kayttoohje.md', () => {
  */
 const WIKI_PAGES = [
   'Architecture', 'Build-and-Release', 'Byte-Exact-Outputs', 'Development', 'Download-Gate', 'File-Formats', 'Glossary',
-  'Home', 'Payment-Tracking', 'Recognition-Rules','Settings', 'Settlements-and-Reconciliation', 'Testing', 'When-Formats-Change', '_Sidebar',
+  'Home', 'Payment-Tracking', 'Recognition-Rules', 'Settings', 'Settlements-and-Reconciliation', 'Testing', 'When-Formats-Change', '_Sidebar',
 ];
 const WIKI_WARNING =
   'This wiki is generated from `docs/wiki/` in the repository. Edits made in the browser are overwritten on the next ' +
