@@ -1,5 +1,9 @@
-/** Test fixtures for The Taxman: build MS Forms style XLSX files as bytes. Fake data only. */
+/** Test fixtures for The Taxman: Forms exports, OP statements and domain objects. Fake data only. */
 import { strToU8, zipSync } from 'fflate';
+import type { TaxEvent } from './events';
+import { nameWords } from './names';
+import type { TaxPayment } from './payments';
+import type { Registrant } from './registrations';
 
 export interface FormsXlsxOptions {
   inlineStrings?: boolean;
@@ -128,4 +132,51 @@ export function formsCsv(header: string[], rows: string[][], opts: FormsCsvOptio
   const text = [header, ...rows].map((r) => r.map(q).join(delimiter)).join('\n') + '\n';
   if ((opts.encoding ?? 'utf-8') === 'utf-8') return new TextEncoder().encode(text);
   return Uint8Array.from(text, (ch) => (ch === '€' ? 0x80 : ch.charCodeAt(0) & 0xff));
+}
+
+/** A registrant; name sources default to the display name and the id to its `nimi:` form. */
+export function registrant(partial: Partial<Registrant> & { readonly displayName: string }): Registrant {
+  const words = nameWords(partial.displayName);
+  return {
+    id: `nimi:${words.join(' ')}`,
+    row: 2,
+    email: '',
+    nameSources: [words],
+    payerSources: [],
+    expectedCents: 1500,
+    ...partial,
+  };
+}
+
+/** A MobilePay sale by default. */
+export function payment(partial: Partial<TaxPayment> & { readonly id: string }): TaxPayment {
+  return {
+    channel: 'mobilepay',
+    kind: 'payment',
+    date: '2026-11-20',
+    amountCents: 1500,
+    payerName: '',
+    texts: [''],
+    salesPoint: '12345',
+    ...partial,
+  };
+}
+
+/** A selectable event with reference 1834 and price 15,00 € by default. */
+export function taxEvent(partial: Partial<TaxEvent> = {}): TaxEvent {
+  return {
+    reference: '1834',
+    name: 'Pikkujoulut',
+    pricesCents: [1500],
+    start: '2026-11-01',
+    due: '2026-12-01',
+    salesPoints: ['12345'],
+    linkIds: ['link-1'],
+    linkUrl: null,
+    status: 'unchecked',
+    warnings: [],
+    selectable: true,
+    blockedReason: null,
+    ...partial,
+  };
 }
