@@ -121,12 +121,15 @@ const byPaymentKey = (a: TaxPayment, b: TaxPayment) =>
 
 const byRow = (a: Registrant, b: Registrant) => a.row - b.row || cmpStr(a.id, b.id);
 
-/** A payment considered for one event. Task 10 adds stage 2 and cross-assigned candidates. */
+/** A payment considered for one event in the assignment loop (stage 1 and cross-assigned). */
 interface Candidate {
   readonly payment: TaxPayment;
   /** The payment carries this event's own reference. */
   readonly ownRef: boolean;
+  /** Reference of the event whose reference a cross-assigned payment carries. */
   readonly crossFrom: string | null;
+  /** 'Maksussa on tapahtuman <nimi> viite.' for a cross-assigned payment. */
+  readonly crossReason: string | null;
 }
 
 interface Locked {
@@ -136,11 +139,27 @@ interface Locked {
 
 /** Mutable working state of one event while payments are assigned. */
 interface EventWork {
+  readonly event: TaxEvent;
+  readonly ready: boolean;
+  readonly notReadyReason: string | null;
   readonly registrants: readonly Registrant[];
+  readonly byId: ReadonlyMap<string, Registrant>;
   readonly locked: Map<string, Locked[]>;
   readonly suggestions: Suggestion[];
   readonly unregistered: TaxPayment[];
+  readonly resolvedPayments: { readonly payment: TaxPayment; readonly note: string }[];
+  /** Rejected (payment, registrant) pairs, see `pairKey`. */
+  readonly rejected: Set<string>;
+  /** resolveRegistrant notes by registrant id. */
+  readonly notes: Map<string, string>;
 }
+
+interface Scored {
+  readonly r: Registrant;
+  readonly tier: Tier;
+}
+
+const pairKey = (paymentId: string, registrantId: string) => `${paymentId}\n${registrantId}`;
 
 /** Best tier of a registrant against a payment's name sources (§4 "Varmuustasot"). */
 function pairTier(r: Registrant, payerWords: readonly string[], messageWords: readonly string[]): Tier {
@@ -148,6 +167,19 @@ function pairTier(r: Registrant, payerWords: readonly string[], messageWords: re
   const byPayer = bestTier(r.payerSources, [payerWords]);
   return TIER_RANK[byPayer] > TIER_RANK[byName] ? byPayer : byName;
 }
+
+/** Every registrant's tier for the payment; a rejected pair scores `none` (§4 step 5). */
+function scoreTiers(work: EventWork, payment: TaxPayment): Scored[] {
+  const payerWords = nameWords(payment.payerName);
+  const messageWords = nameWords(payment.texts.join(' '));
+  return work.registrants.map((r) => ({
+    r,
+    tier: work.rejected.has(pairKey(payment.id, r.id)) ? 'none' : pairTier(r, payerWords, messageWords),
+  }));
+}
+
+const topTier = (tiers: readonly Scored[]): Tier =>
+  tiers.reduce<Tier>((b, t) => (TIER_RANK[t.tier] > TIER_RANK[b] ? t.tier : b), 'none');
 
 const lockedSum = (work: EventWork, id: string) =>
   (work.locked.get(id) ?? []).reduce((s, l) => s + l.payment.amountCents, 0);
@@ -164,24 +196,28 @@ function lock(work: EventWork, r: Registrant, payment: TaxPayment, how: Locked['
   else work.locked.set(r.id, [{ payment, how }]);
 }
 
-/** Stage 1: payments whose only known reference is this event's. */
-function stageOneCandidates(event: TaxEvent, refs: ReadonlyMap<string, readonly string[]>, payments: readonly TaxPayment[]): Candidate[] {
-  return payments
-    .filter((p) => {
-      const found = refs.get(p.id) ?? [];
-      return found.length === 1 && found[0] === event.reference;
-    })
-    .map((payment) => ({ payment, ownRef: true, crossFrom: null }));
+/**
+ * §4 step 3 over the registrants at the payment's best tier. `unique` holds when one registrant
+ * remained before the amount rule (R8: only then can the pick be automatic).
+ */
+function choose(work: EventWork, atBest: readonly Registrant[], amountCents: number) {
+  const open = atBest.filter((r) => !isCovered(work, r));
+  // When every best-tier registrant is covered, they all stay; a sole one can still be auto (it shows `double`).
+  const pool = open.length > 0 ? open : atBest;
+  const unique = pool.length === 1;
+  let pick: Registrant | null = unique ? pool[0]! : null;
+  if (pick === null) {
+    const exact = pool.filter((r) => r.expectedCents !== null && r.expectedCents - lockedSum(work, r.id) === amountCents);
+    if (exact.length === 1) pick = exact[0]!;
+  }
+  return { pool, unique, pick };
 }
 
 /** §4 "Kohdistus tapahtuman sisällä", steps 2–4. Refunds are never automatic (Ratkaistut kysymykset 2). */
 function assign(work: EventWork, candidates: readonly Candidate[]): void {
   const scored = candidates.map((c) => {
-    const payerWords = nameWords(c.payment.payerName);
-    const messageWords = nameWords(c.payment.texts.join(' '));
-    const tiers = work.registrants.map((r) => ({ r, tier: pairTier(r, payerWords, messageWords) }));
-    const best = tiers.reduce<Tier>((b, t) => (TIER_RANK[t.tier] > TIER_RANK[b] ? t.tier : b), 'none');
-    return { c, tiers, best };
+    const tiers = scoreTiers(work, c.payment);
+    return { c, tiers, best: topTier(tiers) };
   });
   scored.sort(
     (a, b) =>
@@ -194,27 +230,89 @@ function assign(work: EventWork, candidates: readonly Candidate[]): void {
       continue;
     }
     const atBest = tiers.filter((t) => t.tier === best).map((t) => t.r);
-    const open = atBest.filter((r) => !isCovered(work, r));
-    // When every best-tier registrant is covered, they all stay; a sole one can still be auto (it shows `double`).
-    const pool = open.length > 0 ? open : atBest;
-    const unique = pool.length === 1;
-    let pick: Registrant | null = unique ? pool[0]! : null;
-    if (pick === null) {
-      const exact = pool.filter(
-        (r) => r.expectedCents !== null && r.expectedCents - lockedSum(work, r.id) === c.payment.amountCents,
-      );
-      if (exact.length === 1) pick = exact[0]!;
-    }
+    const { pool, unique, pick } = choose(work, atBest, c.payment.amountCents);
     if (pick === null) {
       work.suggestions.push({
-        payment: c.payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: TIE, crossFrom: c.crossFrom,
+        payment: c.payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: c.crossReason ?? TIE, crossFrom: c.crossFrom,
       });
     } else if (best === 'certain' && unique && c.ownRef && c.payment.kind === 'payment') {
       lock(work, pick, c.payment, 'auto');
     } else {
-      work.suggestions.push({ payment: c.payment, tier: best, candidates: [pick.id], reason: null, crossFrom: c.crossFrom });
+      work.suggestions.push({ payment: c.payment, tier: best, candidates: [pick.id], reason: c.crossReason, crossFrom: c.crossFrom });
     }
   }
+}
+
+/**
+ * §4 "Vaihe 2" for one event: the best tier among the registrants not yet covered, at least weak.
+ * Always a suggestion. Returns whether one was made.
+ */
+function suggestWithoutRef(work: EventWork, payment: TaxPayment): boolean {
+  const tiers = scoreTiers(work, payment).filter((t) => !isCovered(work, t.r));
+  const best = topTier(tiers);
+  if (TIER_RANK[best] < TIER_RANK.weak) return false;
+  const atBest = tiers.filter((t) => t.tier === best).map((t) => t.r);
+  const { pool, pick } = choose(work, atBest, payment.amountCents);
+  work.suggestions.push(
+    pick === null
+      ? { payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: TIE, crossFrom: null }
+      : { payment, tier: best, candidates: [pick.id], reason: null, crossFrom: null },
+  );
+  return true;
+}
+
+/** §4 "Väärä viite": the selected ready events other than `own` where the payer matches at least likely. */
+function crossTargets(own: EventWork, works: readonly EventWork[], payment: TaxPayment): EventWork[] {
+  if (!own.ready || TIER_RANK[topTier(scoreTiers(own, payment))] >= TIER_RANK.likely) return [];
+  return works.filter((y) => y !== own && y.ready && TIER_RANK[topTier(scoreTiers(y, payment))] >= TIER_RANK.likely);
+}
+
+/** A payment without a reference is a candidate only from the event's start to today. */
+const inWindow = (event: TaxEvent, date: string, today: string) => (event.start === '' || event.start <= date) && date <= today;
+
+const isPriceMultiple = (cents: number, prices: readonly number[]) =>
+  cents > 0 && prices.some((p) => p > 0 && cents % p === 0);
+
+/**
+ * §4 step 5 and §5 "Käsin tehtävät päätökset". Assignments lock first (the first one wins if a payment
+ * is assigned twice), then resolved payments leave processing. Decisions naming a payment or registrant
+ * absent from this run are ignored. Returns the ids of the payments taken out of matching.
+ */
+function applyDecisions(
+  works: readonly EventWork[],
+  payments: readonly TaxPayment[],
+  decisions: MatchInput['decisions'],
+): Set<string> {
+  const byId = new Map(payments.map((p) => [p.id, p] as const));
+  const handled = new Set<string>();
+  const listOf = (w: EventWork) => decisions[w.event.reference] ?? [];
+  for (const w of works) {
+    for (const d of listOf(w)) {
+      if (d.type === 'reject') {
+        w.rejected.add(pairKey(d.paymentId, d.registrantId));
+      } else if (d.type === 'resolveRegistrant') {
+        if (w.byId.has(d.registrantId)) w.notes.set(d.registrantId, d.note);
+      } else if (d.type === 'assign') {
+        const p = byId.get(d.paymentId);
+        const r = w.byId.get(d.registrantId);
+        if (p && r && !handled.has(p.id)) {
+          lock(w, r, p, 'decision');
+          handled.add(p.id);
+        }
+      }
+    }
+  }
+  for (const w of works) {
+    for (const d of listOf(w)) {
+      if (d.type !== 'resolvePayment') continue;
+      const p = byId.get(d.paymentId);
+      if (p && !handled.has(p.id)) {
+        w.resolvedPayments.push({ payment: p, note: d.note });
+        handled.add(p.id);
+      }
+    }
+  }
+  return handled;
 }
 
 const DEVIATIONS: readonly RegistrantStatus[] = ['short', 'double', 'multiple', 'over', 'unchecked'];
@@ -224,21 +322,20 @@ const channel = (ps: readonly TaxPayment[]): Channel => ({
   cents: ps.reduce((s, p) => s + p.amountCents, 0),
 });
 
-function assemble(
-  event: TaxEvent,
-  ready: boolean,
-  notReadyReason: string | null,
-  work: EventWork,
-  refs: ReadonlyMap<string, readonly string[]>,
-): EventResult {
+function assemble(work: EventWork, refs: ReadonlyMap<string, readonly string[]>): EventResult {
+  const { event } = work;
   const registrants: RegistrantResult[] = work.registrants.map((registrant) => {
     const payments = [...(work.locked.get(registrant.id) ?? [])].sort((a, b) => byPaymentKey(a.payment, b.payment));
     const amounts = payments.map((l) => l.payment.amountCents);
+    const paidCents = amounts.reduce((s, a) => s + a, 0);
+    const note = work.notes.get(registrant.id) ?? null;
+    if (note !== null) return { registrant, payments, paidCents, status: 'resolved', message: null, note };
     const { status, message } = amountStatus(registrant.expectedCents, amounts, event.pricesCents);
-    return { registrant, payments, paidCents: amounts.reduce((s, a) => s + a, 0), status, message, note: null };
+    return { registrant, payments, paidCents, status, message, note };
   });
   const suggestions = [...work.suggestions].sort((a, b) => byPaymentKey(a.payment, b.payment));
   const unregistered = [...work.unregistered].sort(byPaymentKey);
+  const resolvedPayments = [...work.resolvedPayments].sort((a, b) => byPaymentKey(a.payment, b.payment));
 
   const carriesRef = (p: TaxPayment) => (refs.get(p.id) ?? []).includes(event.reference);
   const received = [
@@ -266,30 +363,92 @@ function assemble(
     deviations: count((r) => DEVIATIONS.includes(r.status)),
   };
 
-  return { event, ready, notReadyReason, registrants, suggestions, unregistered, resolvedPayments: [], totals };
+  return {
+    event, ready: work.ready, notReadyReason: work.notReadyReason, registrants, suggestions, unregistered, resolvedPayments, totals,
+  };
 }
 
-/** Relies on unique payment ids (readPaymentFiles de-duplicates them in payments.ts). */
+/**
+ * Runs in three steps: (1) manual decisions, (2) payments with exactly one selected reference
+ * (stage 1, with cross-assignment), (3) payments without a known reference (stage 2) against the
+ * registrants still not covered. Relies on unique payment ids (readPaymentFiles de-duplicates them in payments.ts).
+ */
 export function matchEvents(input: MatchInput): MatchResult {
   const payments = [...input.payments].sort(byPaymentKey);
   const refs = new Map(payments.map((p) => [p.id, findReferences(p.texts.join(' '), input.knownRefs)] as const));
 
-  const events = input.events.map(({ event, registrants, notReadyReason }) => {
-    const candidates = stageOneCandidates(event, refs, payments);
-    const work: EventWork = {
-      registrants: registrants ? [...registrants].sort(byRow) : [],
+  const works: EventWork[] = input.events.map(({ event, registrants, notReadyReason }) => {
+    const sorted = registrants ? [...registrants].sort(byRow) : [];
+    return {
+      event,
+      ready: registrants !== null,
+      notReadyReason: registrants === null ? notReadyReason : null,
+      registrants: sorted,
+      byId: new Map(sorted.map((r) => [r.id, r] as const)),
       locked: new Map(),
       suggestions: [],
       unregistered: [],
+      resolvedPayments: [],
+      rejected: new Set(),
+      notes: new Map(),
     };
-    if (registrants === null) {
-      work.unregistered.push(...candidates.map((c) => c.payment));
-      return assemble(event, false, notReadyReason, work, refs);
-    }
-    // Task 10: lock assign decisions and drop rejected pairs here, before the assignment loop.
-    assign(work, candidates);
-    return assemble(event, true, null, work, refs);
   });
+  const byRef = new Map(works.map((w) => [w.event.reference, w] as const));
 
-  return { events, unmatchedNoRef: [], otherEventPayments: 0, multiRef: [] };
+  // (1) Decisions override the calculation, across sales points, windows and references.
+  const handled = applyDecisions(works, payments, input.decisions);
+
+  // MobilePay counts only from the event sales point and the selected events' link sales points (§4 "Mitkä rivit ovat maksuja").
+  const salesPoints = new Set([input.eventSalesPoint, ...input.events.flatMap((e) => e.event.salesPoints)]);
+  const open = payments.filter(
+    (p) => !handled.has(p.id) && (p.channel !== 'mobilepay' || (p.salesPoint !== null && salesPoints.has(p.salesPoint))),
+  );
+
+  // (2) Payments with a known reference.
+  const candidates = new Map<EventWork, Candidate[]>(works.map((w) => [w, []]));
+  const withoutRef: TaxPayment[] = [];
+  const multiRef: TaxPayment[] = [];
+  let otherEventPayments = 0;
+  for (const payment of open) {
+    const found = refs.get(payment.id) ?? [];
+    const selected = found.filter((ref) => byRef.has(ref));
+    if (found.length === 0) {
+      withoutRef.push(payment);
+    } else if (selected.length === 0) {
+      if (payment.channel === 'mobilepay') otherEventPayments++;
+    } else if (found.length >= 2) {
+      multiRef.push(payment);
+      for (const ref of selected) byRef.get(ref)!.unregistered.push(payment);
+    } else {
+      const own = byRef.get(found[0]!)!;
+      const targets = crossTargets(own, works, payment);
+      if (targets.length === 0) {
+        candidates.get(own)!.push({ payment, ownRef: true, crossFrom: null, crossReason: null });
+      } else {
+        const crossReason = `Maksussa on tapahtuman ${own.event.name} viite.`;
+        for (const y of targets) candidates.get(y)!.push({ payment, ownRef: false, crossFrom: own.event.reference, crossReason });
+      }
+    }
+  }
+  for (const w of works) {
+    const list = candidates.get(w)!;
+    if (w.ready) assign(w, list);
+    else w.unregistered.push(...list.map((c) => c.payment));
+  }
+
+  // (3) Payments without a known reference: always suggestions, never automatic.
+  const unmatchedNoRef: TaxPayment[] = [];
+  for (const payment of withoutRef) {
+    const windows = works.filter((w) => inWindow(w.event, payment.date, input.today));
+    if (payment.channel === 'mobilepay') {
+      if (payment.salesPoint !== input.eventSalesPoint) continue;
+      let suggested = false;
+      for (const w of windows) if (w.ready && suggestWithoutRef(w, payment)) suggested = true;
+      if (!suggested && windows.length > 0) unmatchedNoRef.push(payment);
+    } else if (payment.kind === 'payment') {
+      for (const w of windows) if (w.ready && isPriceMultiple(payment.amountCents, w.event.pricesCents)) suggestWithoutRef(w, payment);
+    }
+  }
+
+  return { events: works.map((w) => assemble(w, refs)), unmatchedNoRef, otherEventPayments, multiRef };
 }

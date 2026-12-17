@@ -4,6 +4,7 @@ import { payment, registrant, taxEvent } from './fixtures';
 import { amountStatus, matchEvents, type EventResult, type MatchInput } from './match';
 import type { TaxPayment } from './payments';
 import type { Registrant } from './registrations';
+import type { Decision } from './store';
 
 const EVENT = taxEvent();
 
@@ -193,8 +194,9 @@ describe('matchEvents, stage 1', () => {
 
   it('only payments carrying exactly this reference are candidates', () => {
     const other = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['2045'] });
-    const none = payment({ id: 'mp:sale:2', payerName: 'Matti Meikäläinen', texts: ['kiitos'] });
-    const near = payment({ id: 'mp:sale:3', payerName: 'Matti Meikäläinen', texts: ['118340'] });
+    // Dated before the event starts, so stage 2 does not suggest the payments without a reference either.
+    const none = payment({ id: 'mp:sale:2', date: '2026-10-15', payerName: 'Matti Meikäläinen', texts: ['kiitos'] });
+    const near = payment({ id: 'mp:sale:3', date: '2026-10-15', payerName: 'Matti Meikäläinen', texts: ['118340'] });
     const r = run([matti], [other, none, near]);
     expect(r.registrants[0]!.payments).toEqual([]);
     expect(r.suggestions).toEqual([]);
@@ -277,5 +279,346 @@ describe('matchEvents, stage 1', () => {
       paidCents: 1200,
       message: 'Maksettu 12,00 € / odotettu 20,00 € – puuttuu 8,00 €.',
     });
+  });
+});
+
+// Two selected events. The event sales (stage 2) come from 34567; X's links sell at 12345 and Y's at 23456.
+const X = taxEvent();
+const Y = taxEvent({ reference: '1847', name: 'Kevätretki', pricesCents: [2000], start: '2026-11-10', salesPoints: ['23456'], linkIds: ['link-2'] });
+
+function two(
+  xRegs: readonly Registrant[] | null,
+  yRegs: readonly Registrant[] | null,
+  payments: readonly TaxPayment[],
+  decisions: Readonly<Record<string, readonly Decision[]>> = {},
+): MatchInput {
+  return {
+    events: [
+      { event: X, registrants: xRegs, notReadyReason: xRegs ? null : 'Ei valmis.' },
+      { event: Y, registrants: yRegs, notReadyReason: yRegs ? null : 'Ei valmis.' },
+    ],
+    payments,
+    knownRefs: new Set(['1834', '1847', '2045', '2046']),
+    eventSalesPoint: '34567',
+    today: '2026-12-17',
+    decisions,
+  };
+}
+
+const withDecisions = (registrants: readonly Registrant[], payments: readonly TaxPayment[], decisions: readonly Decision[]) =>
+  matchEvents({ ...input(registrants, payments), decisions: { '1834': decisions } }).events[0]!;
+
+const liisa = registrant({ id: 'liisa', row: 2, displayName: 'Liisa Virtanen' });
+const mattiY = registrant({ id: 'matti-y', row: 3, displayName: 'Matti Meikäläinen', expectedCents: 2000 });
+const op = (partial: Partial<TaxPayment> & { readonly id: string }) =>
+  payment({ channel: 'transfer', salesPoint: null, texts: ['', ''], ...partial });
+
+describe('matchEvents, stage 2', () => {
+  it('an MP payment without a reference is suggested to the right event', () => {
+    const toY = payment({ id: 'mp:sale:1', salesPoint: '34567', payerName: 'Liisa Virtanen', texts: ['kiitos'] });
+    const both = payment({ id: 'mp:sale:2', salesPoint: '34567', payerName: 'Matti Meikäläinen', texts: [''], amountCents: 2000 });
+    const linkSale = payment({ id: 'mp:sale:3', salesPoint: '12345', payerName: 'Matti Meikäläinen', texts: ['kiitos'] });
+    const res = matchEvents(two([matti], [liisa, mattiY], [toY, both, linkSale]));
+    const [x, y] = res.events;
+    expect(x!.suggestions).toEqual([{ payment: both, tier: 'certain', candidates: ['matti'], reason: null, crossFrom: null }]);
+    expect(y!.suggestions).toEqual([
+      { payment: toY, tier: 'certain', candidates: ['liisa'], reason: null, crossFrom: null },
+      { payment: both, tier: 'certain', candidates: ['matti-y'], reason: null, crossFrom: null },
+    ]);
+    expect([...x!.registrants, ...y!.registrants].flatMap((r) => r.payments)).toEqual([]);
+    expect(x!.unregistered).toEqual([]);
+    expect(y!.unregistered).toEqual([]);
+    expect(res.unmatchedNoRef).toEqual([]);
+  });
+
+  it('a stage 2 suggestion skips covered registrants and uses the amount to break a tie', () => {
+    const liisaM = registrant({ id: 'liisaM', row: 3, displayName: 'Liisa Meikäläinen', expectedCents: 1500 });
+    const outiM = registrant({ id: 'outiM', row: 4, displayName: 'Outi Meikäläinen', expectedCents: 2000 });
+    const paid = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['1834'] });
+    const noRef = payment({ id: 'mp:sale:2', salesPoint: '34567', payerName: 'Pekka Meikäläinen', texts: [''], amountCents: 2000 });
+    const tie = payment({ id: 'mp:sale:3', salesPoint: '34567', payerName: 'Pekka Meikäläinen', texts: [''], amountCents: 900 });
+    const x = matchEvents(two([matti, liisaM, outiM], [], [paid, noRef, tie])).events[0]!;
+    expect(auto(x, 'matti')).toEqual([['mp:sale:1', 'auto']]);
+    expect(x.suggestions).toEqual([
+      { payment: tie, tier: 'weak', candidates: ['liisaM', 'outiM'], reason: 'Kaksi yhtä hyvää vaihtoehtoa.', crossFrom: null },
+      { payment: noRef, tier: 'weak', candidates: ['outiM'], reason: null, crossFrom: null },
+    ]);
+  });
+
+  it('a candidate outside the event window is ignored', () => {
+    const early = payment({ id: 'mp:sale:1', date: '2026-10-20', salesPoint: '34567', payerName: 'Matti Meikäläinen' });
+    const future = payment({ id: 'mp:sale:2', date: '2026-12-18', salesPoint: '34567', payerName: 'Matti Meikäläinen' });
+    const inY = payment({ id: 'mp:sale:3', date: '2026-11-05', salesPoint: '34567', payerName: 'Matti Meikäläinen', amountCents: 2000 });
+    const referenced = payment({ id: 'mp:sale:4', date: '2026-10-20', payerName: 'Matti Meikäläinen', texts: ['1834'] });
+    const res = matchEvents(two([matti], [mattiY], [early, future, inY, referenced]));
+    const [x, y] = res.events;
+    expect(auto(x!, 'matti')).toEqual([['mp:sale:4', 'auto']]);
+    // 2026-11-05 is before Y starts (2026-11-10). It is inside X's window, but matti is already covered there.
+    expect(x!.suggestions).toEqual([]);
+    expect(y!.suggestions).toEqual([]);
+    expect(res.unmatchedNoRef).toEqual([inY]);
+  });
+
+  it('an event without a start date has an open window', () => {
+    const p = payment({ id: 'mp:sale:1', date: '2025-01-01', salesPoint: '12345', payerName: 'Matti Meikäläinen' });
+    const r = matchEvents(input([matti], [p], { event: taxEvent({ start: '' }) })).events[0]!;
+    expect(r.suggestions.map((s) => s.payment.id)).toEqual(['mp:sale:1']);
+  });
+
+  it('an OP payment without a reference is a candidate only at a price multiple', () => {
+    const p1500 = op({ id: 'op:1', amountCents: 1500, payerName: 'Matti Meikäläinen', texts: ['', 'kiitos'] });
+    const p3000 = op({ id: 'op:2', amountCents: 3000, payerName: 'Matti Meikäläinen', texts: ['', 'kiitos'] });
+    const p1700 = op({ id: 'op:3', amountCents: 1700, payerName: 'Matti Meikäläinen', texts: ['', 'kiitos'] });
+    const nameless = op({ id: 'op:4', amountCents: 1500, payerName: 'Testi Asiakas', texts: ['', 'kiitos'] });
+    const res = matchEvents(input([matti], [p1500, p3000, p1700, nameless]));
+    const r = res.events[0]!;
+    expect(r.suggestions).toEqual([
+      { payment: p1500, tier: 'certain', candidates: ['matti'], reason: null, crossFrom: null },
+      { payment: p3000, tier: 'certain', candidates: ['matti'], reason: null, crossFrom: null },
+    ]);
+    expect(r.registrants[0]!.payments).toEqual([]);
+    expect(r.unregistered).toEqual([]);
+    expect(res.unmatchedNoRef).toEqual([]);
+  });
+
+  it('an OP payment uses the price of the event it is suggested to', () => {
+    const p = op({ id: 'op:1', amountCents: 2000, payerName: 'Matti Meikäläinen' });
+    const [x, y] = matchEvents(two([matti], [mattiY], [p])).events;
+    expect(x!.suggestions).toEqual([]);
+    expect(y!.suggestions.map((s) => s.candidates)).toEqual([['matti-y']]);
+  });
+
+  it('an OP payment with another saved link\'s reference is not a candidate', () => {
+    const p = op({ id: 'op:1', payerName: 'Matti Meikäläinen', texts: ['00002045', ''] });
+    const res = matchEvents(input([matti], [p]));
+    expect(res.events[0]!.suggestions).toEqual([]);
+    expect(res.events[0]!.unregistered).toEqual([]);
+    expect(res.unmatchedNoRef).toEqual([]);
+    expect(res.otherEventPayments).toBe(0);
+  });
+
+  it('MP payments with only other events\' references are counted', () => {
+    const one = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['2045'] });
+    const two_ = payment({ id: 'mp:sale:2', payerName: 'Matti Meikäläinen', texts: ['2045 ja 2046'] });
+    const res = matchEvents(input([matti], [one, two_]));
+    expect(res.otherEventPayments).toBe(2);
+    expect(res.multiRef).toEqual([]);
+    expect(res.events[0]!.suggestions).toEqual([]);
+  });
+
+  it('unmatched MP payments without a reference are listed once', () => {
+    const p = payment({ id: 'mp:sale:1', date: '2026-11-15', salesPoint: '34567', payerName: 'Testi Asiakas', texts: ['kiitos'] });
+    const outside = payment({ id: 'mp:sale:2', date: '2026-10-15', salesPoint: '34567', payerName: 'Testi Asiakas' });
+    const opNone = op({ id: 'op:1', payerName: 'Testi Asiakas' });
+    const res = matchEvents(two([matti], [liisa], [p, outside, opNone]));
+    expect(res.unmatchedNoRef).toEqual([p]);
+    expect(res.events.flatMap((e) => [...e.suggestions, ...e.unregistered])).toEqual([]);
+  });
+
+  it('a payment from another sales point is ignored', () => {
+    const ref = payment({ id: 'mp:sale:1', salesPoint: '23456', payerName: 'Matti Meikäläinen', texts: ['1834'] });
+    const noRef = payment({ id: 'mp:sale:2', salesPoint: '23456', payerName: 'Testi Asiakas', texts: ['kiitos'] });
+    const other = payment({ id: 'mp:sale:3', salesPoint: '23456', payerName: 'Testi Asiakas', texts: ['2045'] });
+    const res = matchEvents(input([matti], [ref, noRef, other]));
+    const r = res.events[0]!;
+    expect(r.registrants[0]!.payments).toEqual([]);
+    expect(r.suggestions).toEqual([]);
+    expect(r.unregistered).toEqual([]);
+    expect(r.totals.receivedCents).toBe(0);
+    expect(res.unmatchedNoRef).toEqual([]);
+    expect(res.otherEventPayments).toBe(0);
+  });
+
+  it('a payment from a link sales point without a reference is not a stage 2 candidate', () => {
+    const p = payment({ id: 'mp:sale:1', salesPoint: '23456', payerName: 'Testi Asiakas', texts: ['kiitos'] });
+    const res = matchEvents(two([matti], [liisa], [p]));
+    expect(res.unmatchedNoRef).toEqual([]);
+  });
+});
+
+describe('matchEvents, cross-assignment', () => {
+  const p = payment({ id: 'mp:sale:1', payerName: 'Liisa Virtanen', texts: ['1834'] });
+
+  it('cross-assignment', () => {
+    const [x, y] = matchEvents(two([matti], [liisa], [p])).events;
+    expect(y!.suggestions).toEqual([
+      { payment: p, tier: 'certain', candidates: ['liisa'], reason: 'Maksussa on tapahtuman Pikkujoulut viite.', crossFrom: '1834' },
+    ]);
+    expect(y!.registrants[0]!.payments).toEqual([]);
+    expect(x!.unregistered).toEqual([]);
+    expect(x!.suggestions).toEqual([]);
+    expect(x!.totals.receivedCents).toBe(0);
+
+    const rejected = matchEvents(two([matti], [liisa], [p], { '1847': [{ type: 'reject', paymentId: p.id, registrantId: 'liisa' }] }));
+    expect(rejected.events[0]!.unregistered).toEqual([p]);
+    expect(rejected.events[0]!.totals.receivedCents).toBe(1500);
+    expect(rejected.events[1]!.suggestions).toEqual([]);
+  });
+
+  it('an accepted cross-assignment counts as MobilePay without a reference', () => {
+    const y = matchEvents(two([matti], [liisa], [p], { '1847': [{ type: 'assign', paymentId: p.id, registrantId: 'liisa' }] })).events[1]!;
+    expect(auto(y, 'liisa')).toEqual([['mp:sale:1', 'decision']]);
+    expect(y.totals.mobilepayNoRef).toEqual({ count: 1, cents: 1500 });
+    expect(y.totals.mobilepayRef).toEqual({ count: 0, cents: 0 });
+  });
+
+  it('no cross-assignment when the payer matches in the own event at least likely', () => {
+    const liisaX = registrant({ id: 'liisa-x', displayName: 'Liisa Virtane' });
+    const [x, y] = matchEvents(two([liisaX], [liisa], [p])).events;
+    expect(x!.suggestions.map((s) => [s.tier, s.crossFrom])).toEqual([['likely', null]]);
+    expect(y!.suggestions).toEqual([]);
+  });
+
+  it('a weak match in the other event is not enough', () => {
+    const virtanen = registrant({ id: 'outi', displayName: 'Outi Virtanen' });
+    const [x, y] = matchEvents(two([matti], [virtanen], [p])).events;
+    expect(x!.unregistered).toEqual([p]);
+    expect(y!.suggestions).toEqual([]);
+  });
+});
+
+describe('matchEvents, decisions', () => {
+  const jere = registrant({ id: 'jere', displayName: 'Jere Testinen' });
+
+  it('an accepted suggestion becomes a decision', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Jeremias Testinen', texts: ['1834'] });
+    const r = withDecisions([jere], [p], [{ type: 'assign', paymentId: p.id, registrantId: 'jere' }]);
+    expect(auto(r, 'jere')).toEqual([['mp:sale:1', 'decision']]);
+    expect(r.registrants[0]!.status).toBe('paid');
+    expect(r.suggestions).toEqual([]);
+  });
+
+  it('a linked unregistered payment pays its registrant, who leaves unpaid', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Testi Asiakas', texts: ['1834'] });
+    const r = withDecisions([matti], [p], [{ type: 'assign', paymentId: p.id, registrantId: 'matti' }]);
+    expect(auto(r, 'matti')).toEqual([['mp:sale:1', 'decision']]);
+    expect(r.unregistered).toEqual([]);
+    expect(r.totals).toMatchObject({ paid: 1, unpaid: 0, unregistered: 0, receivedCents: 1500 });
+  });
+
+  it('a link holds across sales points and windows', () => {
+    const p = payment({ id: 'mp:sale:1', date: '2026-10-01', salesPoint: '23456', payerName: 'Testi Asiakas' });
+    const r = withDecisions([matti], [p], [{ type: 'assign', paymentId: p.id, registrantId: 'matti' }]);
+    expect(auto(r, 'matti')).toEqual([['mp:sale:1', 'decision']]);
+  });
+
+  it('a decision lock comes before the automatic assignment', () => {
+    const decided = payment({ id: 'mp:sale:1', payerName: 'Testi Asiakas', texts: ['1834'] });
+    const certain = payment({ id: 'mp:sale:2', payerName: 'Matti Meikäläinen', texts: ['1834'] });
+    const liisaM = registrant({ id: 'liisaM', row: 3, displayName: 'Liisa Meikäläinen' });
+    const r = withDecisions([matti, liisaM], [decided, certain], [{ type: 'assign', paymentId: decided.id, registrantId: 'matti' }]);
+    expect(auto(r, 'matti')).toEqual([['mp:sale:1', 'decision'], ['mp:sale:2', 'auto']]);
+    expect(r.registrants[0]!.status).toBe('double');
+  });
+
+  it('a rejected pair is not a candidate', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Jeremias Testinen', texts: ['1834'] });
+    const r = withDecisions([jere], [p], [{ type: 'reject', paymentId: p.id, registrantId: 'jere' }]);
+    expect(r.suggestions).toEqual([]);
+    expect(r.unregistered).toEqual([p]);
+  });
+
+  it('a rejected payment without a reference goes to the unmatched list, or vanishes from OP', () => {
+    const mp = payment({ id: 'mp:sale:1', salesPoint: '34567', payerName: 'Liisa Virtanen' });
+    const o = op({ id: 'op:1', amountCents: 2000, payerName: 'Liisa Virtanen' });
+    const reject = (id: string): Decision => ({ type: 'reject', paymentId: id, registrantId: 'liisa' });
+    const res = matchEvents(two([], [liisa], [mp, o], { '1847': [reject(mp.id), reject(o.id)] }));
+    expect(res.events[1]!.suggestions).toEqual([]);
+    expect(res.unmatchedNoRef).toEqual([mp]);
+  });
+
+  it('a resolved registrant is not unpaid', () => {
+    const liisaM = registrant({ id: 'liisaM', row: 3, displayName: 'Liisa Meikäläinen' });
+    const p = payment({ id: 'mp:sale:1', payerName: 'Liisa Meikäläinen', texts: ['1834'] });
+    const r = withDecisions([matti, liisaM], [p], [
+      { type: 'resolveRegistrant', registrantId: 'matti', note: 'Maksoi käteisellä.' },
+      { type: 'resolveRegistrant', registrantId: 'liisaM', note: 'Maksoi Matin kanssa.' },
+    ]);
+    expect(r.registrants[0]).toMatchObject({ status: 'resolved', note: 'Maksoi käteisellä.', payments: [] });
+    expect(r.registrants[1]).toMatchObject({ status: 'resolved', note: 'Maksoi Matin kanssa.', paidCents: 1500 });
+    expect(auto(r, 'liisaM')).toEqual([['mp:sale:1', 'auto']]);
+    expect(r.totals).toMatchObject({ unpaid: 0, paid: 0, resolved: 2, expectedCents: 0, receivedCents: 1500 });
+  });
+
+  it('a resolved payment leaves ❓', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Testi Asiakas', texts: ['1834'] });
+    const r = withDecisions([matti], [p], [{ type: 'resolvePayment', paymentId: p.id, note: 'Palautettu.' }]);
+    expect(r.unregistered).toEqual([]);
+    expect(r.resolvedPayments).toEqual([{ payment: p, note: 'Palautettu.' }]);
+    expect(r.totals.unregistered).toBe(0);
+  });
+
+  it('a resolved unmatched payment leaves the unmatched list', () => {
+    const p = payment({ id: 'mp:sale:1', salesPoint: '34567', payerName: 'Testi Asiakas' });
+    const res = matchEvents(two([matti], [liisa], [p], { '1847': [{ type: 'resolvePayment', paymentId: p.id, note: 'Lahjoitus.' }] }));
+    expect(res.unmatchedNoRef).toEqual([]);
+    expect(res.events[1]!.resolvedPayments).toEqual([{ payment: p, note: 'Lahjoitus.' }]);
+    expect(res.events[0]!.resolvedPayments).toEqual([]);
+  });
+
+  it('a stale decision is ignored', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Jeremias Testinen', texts: ['1834'] });
+    const plain = withDecisions([jere], [p], []);
+    const stale = withDecisions([jere], [p], [
+      { type: 'assign', paymentId: 'mp:sale:404', registrantId: 'jere' },
+      { type: 'assign', paymentId: p.id, registrantId: 'nimi:poistunut' },
+      { type: 'reject', paymentId: 'mp:sale:404', registrantId: 'jere' },
+      { type: 'resolvePayment', paymentId: 'mp:sale:404', note: 'x' },
+      { type: 'resolveRegistrant', registrantId: 'nimi:poistunut', note: 'x' },
+    ]);
+    expect(stale).toEqual(plain);
+    expect(stale.suggestions).toHaveLength(1);
+  });
+
+  it('an assignment to event B removes the payment from event A\'s suggestions', () => {
+    const p = payment({ id: 'mp:sale:1', salesPoint: '34567', payerName: 'Matti Meikäläinen', amountCents: 2000 });
+    const res = matchEvents(two([matti], [mattiY], [p], { '1847': [{ type: 'assign', paymentId: p.id, registrantId: 'matti-y' }] }));
+    const [x, y] = res.events;
+    expect(x!.suggestions).toEqual([]);
+    expect(auto(y!, 'matti-y')).toEqual([['mp:sale:1', 'decision']]);
+    expect(y!.totals.mobilepayNoRef).toEqual({ count: 1, cents: 2000 });
+    expect(res.unmatchedNoRef).toEqual([]);
+  });
+});
+
+describe('matchEvents, several references', () => {
+  it('two references in one payment', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['1834 ja 1847'] });
+    const res = matchEvents(two([matti], [mattiY], [p]));
+    const [x, y] = res.events;
+    expect(res.multiRef).toEqual([p]);
+    expect(x!.unregistered).toEqual([p]);
+    expect(y!.unregistered).toEqual([p]);
+    expect([...x!.suggestions, ...y!.suggestions]).toEqual([]);
+    expect([...x!.registrants, ...y!.registrants].flatMap((r) => r.payments)).toEqual([]);
+    expect(res.otherEventPayments).toBe(0);
+  });
+
+  it('a selected and a non-selected reference', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['1834 2045'] });
+    const res = matchEvents(input([matti], [p]));
+    expect(res.multiRef).toEqual([p]);
+    expect(res.events[0]!.unregistered).toEqual([p]);
+    expect(res.otherEventPayments).toBe(0);
+  });
+});
+
+describe('matchEvents, stage 2 determinism', () => {
+  it('the same result in any payment order', () => {
+    const pays = [
+      payment({ id: 'mp:sale:1', salesPoint: '34567', payerName: 'Matti Meikäläinen', amountCents: 2000 }),
+      payment({ id: 'mp:sale:2', payerName: 'Liisa Virtanen', texts: ['1834'] }),
+      payment({ id: 'mp:sale:3', salesPoint: '34567', payerName: 'Testi Asiakas', date: '2026-11-15' }),
+      op({ id: 'op:1', amountCents: 3000, payerName: 'Matti Meikäläinen' }),
+      payment({ id: 'mp:sale:4', payerName: 'Matti Meikäläinen', texts: ['1834 ja 1847'] }),
+      payment({ id: 'mp:sale:5', salesPoint: '23456', payerName: 'Testi Asiakas', texts: ['2045'] }),
+    ];
+    const decisions = { '1847': [{ type: 'reject', paymentId: 'mp:sale:1', registrantId: 'matti-y' }] as const };
+    const a = matchEvents(two([matti], [liisa, mattiY], pays, decisions));
+    const b = matchEvents(two([matti], [mattiY, liisa], [...pays].reverse(), decisions));
+    expect(b).toEqual(a);
+    expect(a.unmatchedNoRef.map((p) => p.id)).toEqual(['mp:sale:3']);
+    expect(a.multiRef.map((p) => p.id)).toEqual(['mp:sale:4']);
+    expect(a.otherEventPayments).toBe(1);
   });
 });
