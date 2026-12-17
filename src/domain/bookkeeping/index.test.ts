@@ -3,6 +3,9 @@ import type { SalesPoint } from '../settings';
 import { readCsv } from './csv';
 import { ledger, mobilePayRef, mpCsv, opCsv, type LedgerDay, type MpRow, type OpRow } from './fixtures';
 import { detectKind, runBookkeeping, type BookkeepingResult, type BookkeepingRun, type InputFile } from './index';
+import { parseReport } from './report';
+import { buildLedgers } from './settlements';
+import { ATTACHMENT_FORMAT_ERROR } from './attachment';
 import { DEFAULT_BOOKKEEPING, type BookkeepingSettings } from './settings';
 import { parseCents } from './values';
 
@@ -408,5 +411,98 @@ describe('runBookkeeping', () => {
     const rows = [{ date: '28.11.2026', amount: '+5,00', payer: 'Testi' }, ...OTHER_ROWS];
     const r = resultOf(runBookkeeping([file('tiliote.csv', opCsv(rows)), file('raportti.csv', MONTH.separate)], S, []));
     expect(r.statement).toMatchObject({ from: '2026-11-28', to: '2026-12-20', multiMonth: true });
+  });
+});
+
+describe('attachments', () => {
+  const attachmentRows = (bytes: Uint8Array) => {
+    const parsed = parseReport('liite.csv', readCsv(bytes), S);
+    if (!parsed.ok) throw new Error(parsed.error);
+    return parsed.value;
+  };
+  const okAttachment = (r: BookkeepingResult, sp: string) => {
+    const a = r.attachments!.find((x) => x.salesPoint === sp)!;
+    if (!a.ok) throw new Error(a.error);
+    return a;
+  };
+  const amountOf = (rows: ReturnType<typeof attachmentRows>, ...types: string[]) =>
+    sum(rows.filter((x) => types.includes(x.type)).map((x) => x.amountCents));
+
+  it('builds one attachment per sales point whose sums match the voucher', () => {
+    const r = resultOf(runBookkeeping(monthFiles(), S, SALES_POINTS));
+    expect(r.gate).toEqual({ open: true });
+    expect(r.attachments!.map((a) => a.salesPoint)).toEqual(['34567', '23456', '12345']);
+    for (const t of [...r.current, ...r.previousYear]) {
+      const a = okAttachment(r, t.salesPoint);
+      expect(a.fileName).toBe(`MobilePay_${t.salesPoint}_2026-12-01_2026-12-31.csv`);
+      const rows = attachmentRows(a.bytes);
+      expect(buildLedgers([rows]).ledgers.every((l) => l.ok)).toBe(true);
+      const voucher = sum(
+        [...r.current, ...r.previousYear]
+          .filter((x) => x.salesPoint === t.salesPoint)
+          .flatMap((x) => x.voucher)
+          .filter((l) => l.label === 'Pankki' || l.label === 'Netto (siirtosaamisia vastaan)')
+          .map((l) => l.debit - l.credit),
+      );
+      const nonPayout = rows.filter((x) => x.type !== 'payout');
+      expect(sum(nonPayout.map((x) => x.amountCents))).toBe(voucher);
+      const removed = sum(
+        r.matches.filter((m) => m.row.kind === 'mobilepay' && m.period?.salesPoint === t.salesPoint).map((m) => m.row.amountCents),
+      );
+      expect(amountOf(rows, 'payout')).toBe(-removed);
+      expect(amountOf(rows, 'sale')).toBe(t.totals.sale);
+      expect(amountOf(rows, 'refund')).toBe(t.totals.refund);
+      expect(amountOf(rows, 'fees')).toBe(t.totals.fees);
+      expect(sum(nonPayout.map((x) => x.amountCents)) - t.totals.sale - t.totals.refund - t.totals.fees).toBe(
+        sum(t.totals.other.map((o) => o.cents)),
+      );
+    }
+  });
+
+  it('includes the previous-year rows of a cross-year settlement', () => {
+    const a = ledger('12345', days(35, '2026-12-22'), { payoutEvery: 7 });
+    const rows = payoutsIn('2027-01', a);
+    const r = resultOf(
+      runBookkeeping([file('tiliote-2027-01.csv', opCsv(rows)), file('raportti.csv', mpCsv(a))], S, SALES_POINTS),
+    );
+    expect(r.previousYear.map((t) => t.salesPoint)).toEqual(['12345']);
+    expect(r.attachments).toHaveLength(1);
+    const parsed = attachmentRows(okAttachment(r, '12345').bytes);
+    expect(sum(parsed.filter((x) => x.type !== 'payout').map((x) => x.amountCents))).toBe(
+      r.current[0]!.totals.net + r.previousYear[0]!.totals.net,
+    );
+  });
+
+  it('has no attachments while the gate is closed', () => {
+    const a = ledger('12345', days(21, '2026-12-01'), { payoutEvery: 7 });
+    const r = resultOf(
+      runBookkeeping([file('tiliote.csv', opCsv(payoutsIn('2026-12', a))), file('raportti.csv', mpCsv(a.slice(2)))], S, SALES_POINTS),
+    );
+    expect(r.gate.open).toBe(false);
+    expect(r.attachments).toBeNull();
+  });
+
+  it('reports the format error per sales point', () => {
+    const a = ledger('12345', days(21, '2026-11-24'), { payoutEvery: 7 });
+    const b = ledger('23456', days(21, '2026-11-24'), { name: 'Kioski', payoutEvery: 7 });
+    // Split 12345 at a payout boundary: its settlements draw rows from both files, whose headers differ by quoting.
+    const cut = a.findIndex((x) => x.type === 'Maksu suunniteltu' && x.bookingDate === '2026-12-07') + 1;
+    const rows = byDate([...payoutsIn('2026-12', a, b)]);
+    const r = resultOf(
+      runBookkeeping(
+        [
+          file('tiliote.csv', opCsv(rows)),
+          file('a1.csv', mpCsv(a.slice(0, cut))),
+          file('a2.csv', mpCsv(a.slice(cut), { quoteAll: true })),
+          file('b.csv', mpCsv(b)),
+        ],
+        S,
+        SALES_POINTS,
+      ),
+    );
+    expect(r.gate).toEqual({ open: true });
+    const byPoint = new Map(r.attachments!.map((x) => [x.salesPoint, x]));
+    expect(byPoint.get('12345')).toEqual({ ok: false, salesPoint: '12345', error: ATTACHMENT_FORMAT_ERROR });
+    expect(byPoint.get('23456')!.ok).toBe(true);
   });
 });

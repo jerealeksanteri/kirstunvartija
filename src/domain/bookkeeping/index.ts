@@ -3,9 +3,11 @@
  * cleaned statement and the voucher lines may be downloaded. File contents stay in memory.
  */
 import type { SalesPoint } from '../settings';
+import { buildAttachment, type Attachment, type ReportSource } from './attachment';
 import { cleanedFileName, cleanStatement } from './clean';
 import { matchColumns, readCsv, type CsvTable } from './csv';
 import { reconcile, type Reconciliation } from './reconcile';
+import type { Period } from './settlements';
 import { parseReport, type ReportRow } from './report';
 import type { BookkeepingSettings } from './settings';
 import { buildLedgers } from './settlements';
@@ -47,6 +49,8 @@ export interface BookkeepingResult extends Reconciliation {
   /** Null when the gate is closed. */
   readonly cleaned: Uint8Array | null;
   readonly cleanedFileName: string;
+  /** Null when the gate is closed; one per sales point with a counted settlement, sorted like `current`. */
+  readonly attachments: readonly Attachment[] | null;
   readonly gate: { readonly open: true } | { readonly open: false; readonly reasons: readonly string[] };
   /** Sum of the removed statement rows. */
   readonly removedCents: number;
@@ -114,6 +118,7 @@ export function runBookkeeping(
   let statement: { file: InputFile; value: Statement } | null = null;
   let sawStatement = false;
   const reports: (readonly ReportRow[])[] = [];
+  const sources: ReportSource[] = [];
 
   for (const f of files) {
     try {
@@ -137,12 +142,13 @@ export function runBookkeeping(
         const { from, to } = parsed.value;
         statuses.push(status(f.name, kind, { ok: true, rows, from: from || null, to: to || null }));
       } else {
-        const parsed = parseReport(f.name, table, settings);
+        const parsed = parseReport(f.name, table, settings, sources.length);
         if (!parsed.ok) {
           statuses.push(status(f.name, kind, { rows, error: parsed.error }));
           continue;
         }
         reports.push(parsed.value);
+        sources.push({ name: f.name, bytes: f.bytes, table });
         statuses.push(
           status(f.name, kind, {
             ok: true,
@@ -160,15 +166,34 @@ export function runBookkeeping(
   if (!statement) return { files: statuses, result: null, notice: 'Lisää OP:n tiliote.' };
   return {
     files: statuses,
-    result: bookkeep(statement.file, statement.value, reports, settings, salesPoints),
+    result: bookkeep(statement.file, statement.value, reports, sources, settings, salesPoints),
     notice: reports.length === 0 ? 'Lisää MobilePayn raportit.' : null,
   };
+}
+
+/** One attachment per sales point with a counted settlement: those of `current` first, then previous-year-only ones. */
+function attachmentsFor(r: Reconciliation, sources: readonly ReportSource[], statement: Statement): Attachment[] {
+  const bySalesPoint = new Map<string, Set<Period>>();
+  for (const m of r.matches) {
+    if (!m.period || m.status === 'missing' || m.status === 'incomplete') continue;
+    const set = bySalesPoint.get(m.period.salesPoint) ?? new Set<Period>();
+    set.add(m.period);
+    bySalesPoint.set(m.period.salesPoint, set);
+  }
+  const order = [...new Set([...r.current, ...r.previousYear].map((t) => t.salesPoint))];
+  return order.flatMap((sp) => {
+    const periods = bySalesPoint.get(sp);
+    return periods && periods.size > 0
+      ? [buildAttachment(sp, [...periods], sources, statement.from, statement.to)]
+      : [];
+  });
 }
 
 function bookkeep(
   file: InputFile,
   statement: Statement,
   reports: readonly (readonly ReportRow[])[],
+  sources: readonly ReportSource[],
   settings: BookkeepingSettings,
   salesPoints: readonly SalesPoint[],
 ): BookkeepingResult {
@@ -191,6 +216,8 @@ function bookkeep(
   }
   const gate: BookkeepingResult['gate'] = reasons.length === 0 ? { open: true } : { open: false, reasons };
 
+  const attachments = gate.open ? attachmentsFor(reconciliation, sources, statement) : null;
+
   const totalRows = statement.rows.length;
   return {
     ...reconciliation,
@@ -206,6 +233,7 @@ function bookkeep(
     duplicates,
     cleaned: gate.open ? cleanStatement(file.bytes, statement.table, removed.map((r) => r.record)) : null,
     cleanedFileName: cleanedFileName(statement.fileName),
+    attachments,
     gate,
     removedCents,
     voucherNetCents,
