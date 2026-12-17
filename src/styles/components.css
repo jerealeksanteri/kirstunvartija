@@ -577,3 +577,5 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .bk-reconline { font-size: 14px; color: var(--ink-muted); }
 .bk-print { justify-self: start; }
 #bk-results { display: grid; gap: 16px; }
+.bk-attachment { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bk-attachment p { margin: 0; }

@@ -21,7 +21,8 @@ A second tool for the treasurer or bookkeeper. Drop in the month's OP bank state
 - the bank statement with the MobilePay settlement rows removed, ready to import into Kitsas;
 - per-sales-point totals, split by vakioviite (standard reference), with balanced voucher lines;
 - a reconciliation of every settlement against the statement;
-- in January, the previous-year portion of the settlements.
+- in January, the previous-year portion of the settlements;
+- a per-sales-point attachment (CSV) with the original report rows of this statement's settlements, to be attached to the voucher in Kitsas.
 
 Downloads stay blocked until every removed statement row has a matching voucher line, so nothing slips through unbooked.
 

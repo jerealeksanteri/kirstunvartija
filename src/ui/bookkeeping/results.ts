@@ -4,7 +4,7 @@ import type { Match, MatchStatus } from '../../domain/bookkeeping/reconcile';
 import type { Period } from '../../domain/bookkeeping/settlements';
 import { formatDate } from '../../domain/format';
 import { el, icon, type IconName } from '../dom';
-import { amount, euros, salesPointCard, td } from './cards';
+import { amount, euros, salesPointCard, td, type AttachmentSlot } from './cards';
 
 const STATUS: Record<MatchStatus, { cls: string; icon: IconName; text: string }> = {
   ok: { cls: ' status--ok', icon: 'check', text: 'Täsmää' },
@@ -100,15 +100,23 @@ export function renderResults(container: HTMLElement, res: BookkeepingResult): v
   const more = extras(res);
   if (more.length > 0) recon.append(el('div', { className: 'panel__body bk-card' }, more));
 
+  // One button per sales point: on its current card, or on the previous-year card when it only has rows there.
+  const currentPoints = new Set(res.current.map((t) => t.salesPoint));
+  const slotOf = (salesPoint: string, isCurrent: boolean): AttachmentSlot => {
+    if (!isCurrent && currentPoints.has(salesPoint)) return undefined;
+    if (!res.attachments) return null;
+    return res.attachments.find((a) => a.salesPoint === salesPoint);
+  };
+
   const nodes: HTMLElement[] = [recon];
   if (res.current.length > 0) {
-    nodes.push(el('h2', { className: 'bk-heading', text: 'Summat myyntipaikoittain' }), ...res.current.map((t) => salesPointCard(t, open)));
+    nodes.push(el('h2', { className: 'bk-heading', text: 'Summat myyntipaikoittain' }), ...res.current.map((t) => salesPointCard(t, open, slotOf(t.salesPoint, true))));
   }
   if (res.previousYear.length > 0) {
     nodes.push(
       el('h2', { className: 'bk-heading', text: 'Edellisen vuoden myynnit (siirtosaamiset)' }),
       el('p', { className: 'bk-hint', text: 'Nämä rivit kuuluvat edelliselle vuodelle, joten ne eivät ole mukana kuukauden summissa.' }),
-      ...res.previousYear.map((t) => salesPointCard(t, open)),
+      ...res.previousYear.map((t) => salesPointCard(t, open, slotOf(t.salesPoint, false))),
     );
   }
   const cur = netOf(res.current);
