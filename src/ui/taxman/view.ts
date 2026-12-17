@@ -100,6 +100,9 @@ export function createTaxmanView(deps: {
   /** Bumped by every reset so a file read that finishes after leaving the page is ignored. */
   let generation = 0;
   let active = false;
+  let checkedOpen = false;
+  /** Where focus goes after the next render, when it cannot be read from the focused control. */
+  let pendingFocus: { ref: string; action: string } | null = null;
 
   const today = () => toIsoDate(new Date());
 
@@ -115,7 +118,7 @@ export function createTaxmanView(deps: {
   async function addPaymentFiles(files: readonly File[]): Promise<void> {
     const gen = generation;
     const incoming: InputFile[] = [];
-    for (const f of files) {
+    for (const f of files.filter((x) => /\.csv$/i.test(x.name))) {
       const bytes = await readBytes(f);
       if (bytes) incoming.push({ name: f.name, bytes });
     }
@@ -125,7 +128,7 @@ export function createTaxmanView(deps: {
   }
 
   async function addRegistration(event: TaxEvent, files: readonly File[]): Promise<void> {
-    const file = files[0];
+    const file = files.find((x) => /\.(xlsx|csv)$/i.test(x.name));
     if (!file) return;
     const gen = generation;
     const bytes = await readBytes(file);
@@ -154,6 +157,8 @@ export function createTaxmanView(deps: {
     clearFiles();
     selected.clear();
     active = false;
+    checkedOpen = false;
+    pendingFocus = null;
     for (const box of [eventsBox, rangeBox, list, regBox, notices, results, unmatched]) box.replaceChildren();
     clear.hidden = true;
   }
@@ -163,6 +168,11 @@ export function createTaxmanView(deps: {
   /** Re-renders everything; recalculates whenever at least one event is selected. */
   function render(): void {
     if (!active) return;
+    const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const keep = pendingFocus ?? (focused && eventsBox.contains(focused) && focused.dataset.ref
+      ? { ref: focused.dataset.ref, action: focused.dataset.action ?? '' }
+      : null);
+    pendingFocus = null;
     const links = deps.getLinks();
     const { events, ungrouped } = groupEvents(links, today());
     for (const ref of [...selected]) {
@@ -176,7 +186,16 @@ export function createTaxmanView(deps: {
     renderFiles(run);
     renderRegistrations(chosen, run);
     renderResults(run);
+    if (keep) restoreFocus(keep);
     clear.hidden = paymentFiles.length === 0 && Object.keys(registrations).length === 0;
+  }
+
+  function restoreFocus(target: { ref: string; action: string }): void {
+    const found = Array.from(eventsBox.querySelectorAll<HTMLElement>('[data-ref]')).find(
+      (n) => n.dataset.ref === target.ref && n.dataset.action === target.action,
+    );
+    if (found && !(found instanceof HTMLInputElement && found.disabled)) found.focus();
+    else byId('tx-events-title').focus();
   }
 
   function inputFor(chosen: readonly TaxEvent[], links: readonly SavedLink[]) {
@@ -209,7 +228,7 @@ export function createTaxmanView(deps: {
   function eventRow(e: TaxEvent): HTMLElement {
     const title = `${e.name} (viite ${e.reference})`;
     const desc = el('span', { className: 'check__desc', text: eventDetails(e) });
-    const box = el('input', { attrs: { type: 'checkbox' } });
+    const box = el('input', { attrs: { type: 'checkbox' }, dataset: { ref: e.reference, action: 'select' } });
     box.checked = selected.has(e.reference);
     box.disabled = !e.selectable;
     box.addEventListener('change', () => {
@@ -238,18 +257,24 @@ export function createTaxmanView(deps: {
     }
     if (done.length > 0) {
       const rows = done.map((e) => {
-        const reopen = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button' } }, [icon('rotate'), 'Avaa uudelleen']);
+        const reopen = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button' }, dataset: { ref: e.reference, action: 'reopen' } }, [icon('rotate'), 'Avaa uudelleen']);
         reopen.addEventListener('click', () => {
+          pendingFocus = { ref: e.reference, action: 'select' };
           deps.setLinks(setStatus(deps.getLinks(), new Set(e.linkIds), 'unchecked'));
           render();
         });
         const info = el('span', { className: 'check__title', text: `${e.name} (viite ${e.reference})` });
         return el('div', { className: 'tx-event tx-event--done' }, [info, reopen]);
       });
-      out.push(el('details', { className: 'tx-checked' }, [
+      const details = el('details', { className: 'tx-checked' }, [
         el('summary', { text: `Tarkistetut (${done.length})` }),
         ...rows,
-      ]));
+      ]);
+      details.open = checkedOpen;
+      details.addEventListener('toggle', () => {
+        checkedOpen = details.open;
+      });
+      out.push(details);
     }
     eventsBox.replaceChildren(...out);
   }
