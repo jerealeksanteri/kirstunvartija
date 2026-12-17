@@ -87,3 +87,31 @@ export function formsXlsx(header: string[], rows: string[][], opts: FormsXlsxOpt
     [sheetPath]: strToU8(sheet),
   });
 }
+
+export interface TaxOpRow {
+  date: string;
+  amount: string;
+  payer?: string;
+  ref?: string;
+  message?: string;
+  archive: string;
+  explanation?: string;
+}
+
+const TAX_OP_HEADER = [
+  'Kirjauspäivä', 'Arvopäivä', 'Määrä EUROA', 'Laji', 'Selitys', 'Saaja/Maksaja',
+  'Saajan tilinumero ja pankin BIC', 'Viite', 'Viesti', 'Arkistointitunnus',
+];
+
+const quoteCell = (v: string) => (/[";\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/** An OP statement like Bookkeeper's Helper's `opCsv`, but the caller sets the archive id. */
+export function taxOpCsv(rows: TaxOpRow[]): Uint8Array {
+  const lines = rows.map((r) =>
+    [
+      r.date, r.date, r.amount, 'Tilisiirto', r.explanation ?? 'TILISIIRTO', r.payer ?? '', '',
+      r.ref ?? '', r.message ?? '', r.archive,
+    ].map(quoteCell).join(';'),
+  );
+  return new TextEncoder().encode([TAX_OP_HEADER.join(';'), ...lines].join('\n') + '\n');
+}
