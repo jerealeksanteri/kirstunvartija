@@ -4,7 +4,7 @@ import { formatCents } from '../bookkeeping/values';
 import type { TaxEvent } from './events';
 import { fold, type FormMapping } from './mapping';
 import { nameWords } from './names';
-import { isZip, readXlsx, XlsxError, type Sheet } from './xlsx';
+import { isZip, readXlsx, type Sheet } from './xlsx';
 
 const UNREADABLE = 'Ilmoittautumistiedostoa ei voitu lukea. Tallenna se Excel-muodossa (.xlsx) tai CSV:nä.';
 
@@ -31,8 +31,7 @@ export function readRegistrationTable(
       .map((r) => header.map((_, i) => r.fields[i] ?? ''))
       .filter((r) => r.some((c) => c.trim() !== ''));
     return { ok: true, sheet: { header, rows } };
-  } catch (e) {
-    if (e instanceof XlsxError) return fail;
+  } catch {
     return fail;
   }
 }

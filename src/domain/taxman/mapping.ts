@@ -49,12 +49,14 @@ export function previewColumns(sheet: Sheet): ColumnPreview[] {
   }));
 }
 
-/** The first number in the value, as cents; accepted with €/e/eur after it or when it is the whole value. */
+/** Cents of the first number followed by €/e/eur, else of a value that is only a number. */
 function parseEuros(value: string): number | null {
-  const m = /(\d+)(?:[.,](\d{1,2}))?\s*(€|e\b|eur\b)?/i.exec(value);
-  if (!m) return null;
-  if (!m[3] && value.trim() !== m[0].trim()) return null;
-  return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || '0');
+  const toCents = (m: RegExpMatchArray) => Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || '0');
+  const matches = [...value.matchAll(/(\d+)(?:[.,](\d{1,2}))?\s*(€|e\b|eur\b)?/gi)];
+  const withUnit = matches.find((m) => m[3]);
+  if (withUnit) return toCents(withUnit);
+  const only = matches[0];
+  return only && value.trim() === only[0].trim() ? toCents(only) : null;
 }
 
 export function suggestPrices(values: readonly string[], pricesCents: readonly number[]): Record<string, number | null> {

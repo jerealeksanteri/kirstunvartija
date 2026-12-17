@@ -45,7 +45,15 @@ describe('suggestMapping', () => {
     expect(mapping.prices.Lippu).toEqual({ 'Jäsen (15 €)': 1500, 'Ei-jäsen (20,00 €)': 2000 });
     expect(suggestPrices(['Jäsen', 'Ei-jäsen'], [1500, 2000])).toEqual({ Jäsen: null, 'Ei-jäsen': null });
     expect(suggestPrices(['15', '15,00', '15.00€', '', '16'], [1500])).toEqual({ '15': 1500, '15,00': 1500, '15.00€': 1500, '': 0, '16': null });
+    expect(suggestPrices(['2 henkeä (15 €)', '2 henkeä, 20 eur'], [1500, 2000])).toEqual({ '2 henkeä (15 €)': 1500, '2 henkeä, 20 eur': 2000 });
     expect(suggestPrices(['2 henkeä'], [200])).toEqual({ '2 henkeä': null });
+  });
+
+  it('suggests a price column whose options start with a count', () => {
+    const sheet: Sheet = { header: ['Nimi', 'Lippu'], rows: [['A', '2 henkeä (15 €)'], ['B', '1 henkilö (20 €)']] };
+    const { mapping } = suggestMapping(sheet, ev([1500, 2000]), []);
+    expect(mapping.roles.Lippu).toBe('price');
+    expect(mapping.prices.Lippu).toEqual({ '2 henkeä (15 €)': 1500, '1 henkilö (20 €)': 2000 });
   });
 
   it('does not suggest a price column for a single price', () => {
