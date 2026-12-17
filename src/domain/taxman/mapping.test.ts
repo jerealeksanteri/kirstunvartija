@@ -44,9 +44,20 @@ describe('suggestMapping', () => {
     expect(mapping.roles.Lippu).toBe('price');
     expect(mapping.prices.Lippu).toEqual({ 'Jäsen (15 €)': 1500, 'Ei-jäsen (20,00 €)': 2000 });
     expect(suggestPrices(['Jäsen', 'Ei-jäsen'], [1500, 2000])).toEqual({ Jäsen: null, 'Ei-jäsen': null });
-    expect(suggestPrices(['15', '15,00', '15.00€', '', '16'], [1500])).toEqual({ '15': 1500, '15,00': 1500, '15.00€': 1500, '': 0, '16': null });
+    expect(suggestPrices(['15', '15,00', '15.00€', '', '16'], [1500])).toEqual({ '15': 1500, '15,00': 1500, '15.00€': 1500, '': null, '16': null });
     expect(suggestPrices(['2 henkeä (15 €)', '2 henkeä, 20 eur'], [1500, 2000])).toEqual({ '2 henkeä (15 €)': 1500, '2 henkeä, 20 eur': 2000 });
     expect(suggestPrices(['2 henkeä'], [200])).toEqual({ '2 henkeä': null });
+  });
+
+  it('never suggests an amount for a blank answer or 0 €', () => {
+    expect(suggestPrices(['', '  ', '0 €', '0', 'Ei (0 €)'], [1500, 2000])).toEqual({ '': null, '  ': null, '0 €': null, '0': null, 'Ei (0 €)': null });
+  });
+
+  it('a fresh suggestion has unconfirmed prices', () => {
+    const sheet: Sheet = { header: ['Nimi', 'Lippu'], rows: [['A', 'Jäsen (15 €)'], ['B', 'Ei-jäsen (20 €)']] };
+    expect(suggestMapping(sheet, ev([1500, 2000]), []).mapping.pricesConfirmed).toBe(false);
+    const templates: MappingTemplate[] = [{ name: 'Pohja', roles: { Nimi: 'name1', Lippu: 'price' } }];
+    expect(suggestMapping(sheet, ev([1500, 2000]), templates).mapping.pricesConfirmed).toBe(false);
   });
 
   it('suggests a price column whose options start with a count', () => {
@@ -86,7 +97,7 @@ describe('suggestMapping', () => {
   });
 
   it('never stores prices or ignore roles in a template', () => {
-    const t = templateFrom('X', { roles: { A: 'name1', B: 'ignore', C: 'price' }, prices: { C: { '15': 1500 } } });
+    const t = templateFrom('X', { roles: { A: 'name1', B: 'ignore', C: 'price' }, prices: { C: { '15': 1500 } }, pricesConfirmed: true });
     expect(t).toEqual({ name: 'X', roles: { A: 'name1', C: 'price' } });
   });
 });
@@ -94,20 +105,32 @@ describe('suggestMapping', () => {
 describe('completeMapping', () => {
   it('keeps the stored roles and prices and suggests roles for new headers', () => {
     const sheet: Sheet = { header: ['Nimi', 'Lippu', 'Sähköposti', 'Jäsenyys'], rows: [['A', '15 €', 'a@example.com', 'Jäsen (20 €)']] };
-    const stored = { roles: { Nimi: 'name2' as const, Lippu: 'ignore' as const, Vanha: 'id' as const }, prices: { Vanha: { x: 100 } } };
+    const stored = {
+      roles: { Nimi: 'name2' as const, Lippu: 'ignore' as const, Vanha: 'id' as const }, prices: { Vanha: { x: 100 } }, pricesConfirmed: true,
+    };
     const suggested = {
       roles: { Nimi: 'name1' as const, Lippu: 'price' as const, Sähköposti: 'email' as const, Jäsenyys: 'price' as const },
       prices: { Lippu: { '15 €': 1500 }, Jäsenyys: { 'Jäsen (20 €)': 2000 } },
+      pricesConfirmed: false,
     };
+    // A new price column brings suggested amounts, so the prices are no longer confirmed.
     expect(completeMapping(stored, suggested, sheet.header)).toEqual({
       roles: { Nimi: 'name2', Lippu: 'ignore', Vanha: 'id', Sähköposti: 'email', Jäsenyys: 'price' },
       prices: { Vanha: { x: 100 }, Jäsenyys: { 'Jäsen (20 €)': 2000 } },
+      pricesConfirmed: false,
     });
   });
 
+  it('keeps the stored confirmation when no new price column is added', () => {
+    const stored = { roles: { Nimi: 'name1' as const, Lippu: 'price' as const }, prices: { Lippu: { A: 1500 } }, pricesConfirmed: true };
+    const suggested = { roles: { Nimi: 'name1' as const, Lippu: 'price' as const, Sähköposti: 'email' as const }, prices: {}, pricesConfirmed: false };
+    expect(completeMapping(stored, suggested, ['Nimi', 'Lippu', 'Sähköposti']).pricesConfirmed).toBe(true);
+    expect(completeMapping({ ...stored, pricesConfirmed: false }, suggested, ['Nimi', 'Lippu', 'Sähköposti']).pricesConfirmed).toBe(false);
+  });
+
   it('returns the stored mapping when it covers every header', () => {
-    const stored = { roles: { Nimi: 'name1' as const }, prices: {} };
-    expect(completeMapping(stored, { roles: { Nimi: 'name2' }, prices: {} }, ['Nimi'])).toEqual(stored);
+    const stored = { roles: { Nimi: 'name1' as const }, prices: {}, pricesConfirmed: true };
+    expect(completeMapping(stored, { roles: { Nimi: 'name2' }, prices: {}, pricesConfirmed: false }, ['Nimi'])).toEqual(stored);
   });
 });
 

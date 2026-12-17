@@ -40,11 +40,16 @@ export interface EventTotals {
   readonly expectedCents: number;
   readonly registrants: number;
   readonly unmapped: number;
-  readonly resolved: number;
+  /** Registrants marked resolved (not in the expected amount). */
+  readonly resolvedRegistrants: number;
   readonly receivedCents: number;
   readonly mobilepayRef: Channel;
   readonly mobilepayNoRef: Channel;
   readonly transfer: Channel;
+  /** Payments listed in this event that carry several known references: R11 keeps them out of the received amount. */
+  readonly multiRef: Channel;
+  /** Payments marked resolved in this event: they are not in the received amount either. */
+  readonly resolved: Channel;
   readonly paid: number;
   readonly suggestions: number;
   readonly unpaid: number;
@@ -91,6 +96,18 @@ export interface MatchResult {
   readonly unmatchedNoRef: readonly TaxPayment[];
   readonly otherEventPayments: number;
   readonly multiRef: readonly TaxPayment[];
+  /**
+   * R12: payments of this run that are assigned or resolved under two or more event references. `winner` is the
+   * reference whose decision is applied. Sorted by payment id.
+   */
+  readonly conflicts: readonly DecisionConflict[];
+}
+
+export interface DecisionConflict {
+  readonly paymentId: string;
+  /** Sorted by compareRefs; may include events that are not selected. */
+  readonly refs: readonly string[];
+  readonly winner: string;
 }
 
 const TIE = 'Kaksi yhtä hyvää vaihtoehtoa.';
@@ -289,15 +306,16 @@ const isPriceMultiple = (cents: number, prices: readonly number[]) =>
  * §4 step 5 and §5 "Käsin tehtävät päätökset". Assignments lock first, then resolved payments leave
  * processing. Events are visited in reference order, so when a payment is assigned (or resolved) in two
  * events, the event with the smaller reference wins whatever the input order. Decisions naming a payment
- * or registrant absent from this run are ignored. Returns the ids of the payments taken out of matching.
+ * or registrant absent from this run are ignored. Returns the payments taken out of matching, each with the
+ * reference of the event whose decision took it.
  */
 function applyDecisions(
   works: readonly EventWork[],
   payments: readonly TaxPayment[],
   decisions: MatchInput['decisions'],
-): Set<string> {
+): Map<string, string> {
   const byId = new Map(payments.map((p) => [p.id, p] as const));
-  const handled = new Set<string>();
+  const handled = new Map<string, string>();
   const listOf = (w: EventWork) => decisions[w.event.reference] ?? [];
   const ordered = [...works].sort((a, b) => compareRefs(a.event.reference, b.event.reference));
   for (const w of ordered) {
@@ -312,7 +330,7 @@ function applyDecisions(
         const r = w.byId.get(d.registrantId);
         if (p && r && !handled.has(p.id)) {
           lock(w, r, p, 'decision');
-          handled.add(p.id);
+          handled.set(p.id, w.event.reference);
         }
       }
     }
@@ -323,11 +341,31 @@ function applyDecisions(
       const p = byId.get(d.paymentId);
       if (p && !handled.has(p.id)) {
         w.resolvedPayments.push({ payment: p, note: d.note });
-        handled.add(p.id);
+        handled.set(p.id, w.event.reference);
       }
     }
   }
   return handled;
+}
+
+/** R12: payments assigned or resolved in two or more events, with the event whose decision was applied. */
+function decisionConflicts(decisions: MatchInput['decisions'], handled: ReadonlyMap<string, string>): DecisionConflict[] {
+  const refsOf = new Map<string, Set<string>>();
+  for (const [ref, list] of Object.entries(decisions)) {
+    for (const d of list) {
+      if (d.type !== 'assign' && d.type !== 'resolvePayment') continue;
+      const set = refsOf.get(d.paymentId) ?? new Set<string>();
+      set.add(ref);
+      refsOf.set(d.paymentId, set);
+    }
+  }
+  const out: DecisionConflict[] = [];
+  for (const [paymentId, refs] of refsOf) {
+    const winner = handled.get(paymentId);
+    if (refs.size < 2 || winner === undefined) continue;
+    out.push({ paymentId, refs: [...refs].sort(compareRefs), winner });
+  }
+  return out.sort((a, b) => cmpStr(a.paymentId, b.paymentId));
 }
 
 const DEVIATIONS: readonly RegistrantStatus[] = ['short', 'double', 'multiple', 'over', 'unchecked'];
@@ -341,7 +379,7 @@ function assemble(
   work: EventWork,
   refs: ReadonlyMap<string, readonly string[]>,
   rejectedCandidates: readonly TaxPayment[],
-  handled: ReadonlySet<string>,
+  handled: ReadonlyMap<string, string>,
   unmatchedNoRef: readonly TaxPayment[],
 ): EventResult {
   const { event } = work;
@@ -363,7 +401,7 @@ function assemble(
     ...suggestions.map((x) => x.payment.id),
     ...unregistered.map((p) => p.id),
     ...resolvedPayments.map((x) => x.payment.id),
-    ...handled,
+    ...handled.keys(),
     ...unmatchedNoRef.map((p) => p.id),
   ]);
   const rejected = rejectedCandidates.filter((p) => work.rejectedPayments.has(p.id) && !shown.has(p.id)).sort(byPaymentKey);
@@ -384,11 +422,13 @@ function assemble(
       .reduce((s, r) => s + (r.registrant.expectedCents ?? 0), 0),
     registrants: registrants.length,
     unmapped: count((r) => r.registrant.expectedCents === null),
-    resolved: count((r) => r.status === 'resolved'),
+    resolvedRegistrants: count((r) => r.status === 'resolved'),
     receivedCents: channel(received).cents,
     mobilepayRef: channel(mobilepay.filter(carriesRef)),
     mobilepayNoRef: channel(mobilepay.filter((p) => !carriesRef(p))),
     transfer: channel(received.filter((p) => p.channel === 'transfer')),
+    multiRef: channel(unregistered.filter((p) => (refs.get(p.id) ?? []).length >= 2)),
+    resolved: channel(resolvedPayments.map((x) => x.payment)),
     paid: count((r) => r.status === 'paid'),
     suggestions: suggestions.length,
     unpaid: count((r) => r.status === 'unpaid'),
@@ -486,5 +526,11 @@ export function matchEvents(input: MatchInput): MatchResult {
     if (!suggested && windows.length > 0) unmatchedNoRef.push(payment);
   }
 
-  return { events: works.map((w) => assemble(w, refs, payments, handled, unmatchedNoRef)), unmatchedNoRef, otherEventPayments, multiRef };
+  return {
+    events: works.map((w) => assemble(w, refs, payments, handled, unmatchedNoRef)),
+    unmatchedNoRef,
+    otherEventPayments,
+    multiRef,
+    conflicts: decisionConflicts(input.decisions, handled),
+  };
 }

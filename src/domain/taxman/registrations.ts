@@ -50,14 +50,26 @@ export interface Registrant {
 }
 
 const NOT_READY = 'Valitse sarakkeille roolit, niin maksut tarkistetaan.';
+const NOT_CONFIRMED = 'Tarkista hintaluokkien summat ja vahvista ne, niin maksut tarkistetaan.';
 
-export function buildRegistrants(
+type Built = { ready: true; registrants: Registrant[]; warnings: string[] } | { ready: false; reason: string };
+
+/**
+ * The registrants used for matching. A multi-price event is checked only after the treasurer has confirmed the price
+ * amounts, because suggested amounts are only suggestions.
+ */
+export function buildRegistrants(sheet: Sheet, mapping: FormMapping, event: TaxEvent): Built {
+  const built = previewRegistrants(sheet, mapping, event);
+  if (built.ready && event.pricesCents.length >= 2 && !mapping.pricesConfirmed) return { ready: false, reason: NOT_CONFIRMED };
+  return built;
+}
+
+/** The registrants as the mapping gives them, confirmed or not: the mapping preview shows them before confirmation. */
+export function previewRegistrants(
   sheet: Sheet,
   mapping: FormMapping,
   event: TaxEvent,
-):
-  | { ready: true; registrants: Registrant[]; warnings: string[] }
-  | { ready: false; reason: string } {
+): Built {
   const cols = (pred: (r: string) => boolean): number[] =>
     sheet.header.flatMap((h, i) => (pred(mapping.roles[h] ?? 'ignore') ? [i] : []));
   const nameRoles = ['name1', 'name2', 'name3'] as const;
@@ -110,10 +122,11 @@ export function buildRegistrants(
       let unknown = false;
       for (const i of priceCols) {
         const value = r[i] ?? '';
-        const cents = mapping.prices[sheet.header[i]!]?.[value] ?? (value.trim() === '' ? 0 : null);
+        // No default amount, not even for a blank answer: 0 € only when it was entered.
+        const cents = mapping.prices[sheet.header[i]!]?.[value] ?? null;
         if (cents === null) {
           unknown = true;
-          addUnique(priceWarnings, `Hintaluokalle "${value}" ei ole annettu summaa.`);
+          addUnique(priceWarnings, `Hintaluokalle "${value.trim() === '' ? '(tyhjä)' : value}" ei ole annettu summaa.`);
         } else sum += cents;
       }
       expected = unknown ? null : sum;

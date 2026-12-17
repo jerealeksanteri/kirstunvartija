@@ -1,7 +1,7 @@
 /** The Taxman's result cards (one per event) and the run-level list of payments without a reference. */
 import { centsForClipboard, formatCents } from '../../domain/bookkeeping/values';
 import { formatDate } from '../../domain/format';
-import type { EventResult, RegistrantResult, RegistrantStatus, Suggestion } from '../../domain/taxman/match';
+import type { DecisionConflict, EventResult, RegistrantResult, RegistrantStatus, Suggestion } from '../../domain/taxman/match';
 import type { TaxPayment } from '../../domain/taxman/payments';
 import type { Decision } from '../../domain/taxman/store';
 import { el, icon, type IconName } from '../dom';
@@ -14,8 +14,8 @@ export interface ResultHandlers {
   decide(ref: string, d: Decision): void;
   decideAll(ref: string, ds: readonly Decision[]): void;
   undo(ref: string, d: Decision): void;
-  /** Removes several decisions with one write and one render. */
-  undoMany(items: readonly { ref: string; d: Decision }[]): void;
+  /** Removes several decisions with one write and one render; focus goes to `focusRef`'s card, else the first item's. */
+  undoMany(items: readonly { ref: string; d: Decision }[], focusRef?: string): void;
   markChecked(r: EventResult): void;
   clearDecisions(ref: string): void;
   copy(text: string, toastText: string): void;
@@ -229,6 +229,39 @@ export function renderUnmatched(
       table('Viitteettömät maksut', PAYMENT_HEAD, list.map((p) => paymentRow(p, groups, resolveRef, h, false, rejectsOf(stored, refs, p.id)))),
     ]),
   ]);
+}
+
+/* ------------------------------------------------- Decision conflicts */
+
+/** The payment of a conflict, from the event whose decision took it. */
+function conflictPayment(c: DecisionConflict, events: readonly EventResult[]): TaxPayment | null {
+  const e = events.find((x) => x.event.reference === c.winner);
+  if (!e) return null;
+  const assigned = e.registrants.flatMap((r) => r.payments.map((l) => l.payment));
+  return [...assigned, ...e.resolvedPayments.map((x) => x.payment)].find((p) => p.id === c.paymentId) ?? null;
+}
+
+/**
+ * R12: a payment decided in several events. Says where it counts; the button removes the other events' decisions
+ * (Kumoa in the event it counts in moves it to the other event instead).
+ */
+export function renderConflict(c: DecisionConflict, events: readonly EventResult[], h: ResultHandlers, stored: CardContext['stored']): HTMLElement {
+  const name = (ref: string) => events.find((e) => e.event.reference === ref)?.event.name ?? `viite ${ref}`;
+  const title = `Sama maksu on päätetty useammassa tapahtumassa (${c.refs.map(name).join(', ')}). ` +
+    `Se lasketaan tapahtumaan ${name(c.winner)}. Poista ylimääräinen päätös.`;
+  const body = el('div', { className: 'callout__body' }, [el('p', { className: 'callout__title', text: title })]);
+  const p = conflictPayment(c, events);
+  if (p) {
+    body.append(el('p', { className: 'callout__text' }, [priv(p.payerName || '—'), ` · ${euros(p.amountCents)} · ${formatDate(p.date)} · ${CHANNEL[p.channel]}`]));
+  }
+  const extra = c.refs.filter((ref) => ref !== c.winner).flatMap((ref) =>
+    (stored[ref] ?? []).filter((d) => (d.type === 'assign' || d.type === 'resolvePayment') && d.paymentId === c.paymentId).map((d) => ({ ref, d })));
+  if (extra.length > 0) {
+    body.append(el('div', { className: 'tx-confirm' }, [
+      button('Poista ylimääräinen päätös', 'secondary', () => h.undoMany(extra, c.winner), `Poista ylimääräinen päätös: ${p?.payerName ?? c.paymentId}`, 'trash'),
+    ]));
+  }
+  return el('div', { className: 'callout callout--warn callout--note' }, [icon('alert'), body]);
 }
 
 /* ------------------------------------------------------ Event card */
@@ -486,8 +519,17 @@ function summary(r: EventResult, h: ResultHandlers): HTMLElement {
       line('Tilisiirto', t.transfer.cents, t.transfer.count),
     ]),
   ]);
+  // Payments that are not in "Saatu": several events' references (R11) and payments marked resolved.
+  const besides = [
+    { label: 'Lisäksi usean tapahtuman viitteellä', what: 'usean tapahtuman viitteellä', c: t.multiRef },
+    { label: 'Lisäksi selvitetyiksi merkittyjä maksuja', what: 'selvitetyiksi merkityt maksut', c: t.resolved },
+  ].filter((b) => b.c.count > 0);
+  if (besides.length > 0) {
+    out.append(el('ul', { className: 'tx-channels' }, besides.map((b) =>
+      el('li', {}, [`${b.label}: ${b.c.count} kpl, `, amount(b.c.cents, b.what, h)]))));
+  }
   const notes: string[] = [];
-  if (t.resolved > 0) notes.push(`Selvitetyksi merkittyjä ilmoittautuneita ${t.resolved} (ei mukana odotetussa summassa).`);
+  if (t.resolvedRegistrants > 0) notes.push(`Selvitetyksi merkittyjä ilmoittautuneita ${t.resolvedRegistrants} (ei mukana odotetussa summassa).`);
   if (t.unmapped > 0) notes.push(`${t.unmapped} ilmoittautuneen summa jäi mäppäämättä, joten sitä ei tarkistettu.`);
   for (const n of notes) out.append(el('p', { className: 'bk-hint', text: n }));
   out.append(

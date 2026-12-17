@@ -47,16 +47,16 @@ function parseMapping(x: unknown): FormMapping | null {
   if (isObj(x.roles)) {
     for (const [h, r] of Object.entries(x.roles)) if (isStr(r) && ROLES.includes(r)) roles[h] = r as Role;
   }
-  const prices: Record<string, Record<string, number | null>> = {};
+  const prices: Record<string, Record<string, number>> = {};
   if (isObj(x.prices)) {
     for (const [h, vals] of Object.entries(x.prices)) {
       if (!isObj(vals)) continue;
-      const out: Record<string, number | null> = {};
-      for (const [v, n] of Object.entries(vals)) if (n === null || (typeof n === 'number' && Number.isInteger(n))) out[v] = n;
+      const out: Record<string, number> = {};
+      for (const [v, n] of Object.entries(vals)) if (typeof n === 'number' && Number.isInteger(n)) out[v] = n;
       prices[h] = out;
     }
   }
-  return { roles, prices };
+  return { roles, prices, pricesConfirmed: x.pricesConfirmed === true };
 }
 
 export function parseState(raw: unknown): TaxmanState {
@@ -127,15 +127,15 @@ export function clearDecisions(s: TaxmanState, ref: string): TaxmanState {
 }
 
 /**
- * Stores the event's mapping. Of the price values only those with an amount (and the empty value) are kept: the other
- * values may be any answers, such as names, which are never persisted.
+ * Stores the event's mapping. Of the price values only those with an amount (a manual 0 € included) are kept: the
+ * other values may be any answers, such as names, which are never persisted.
  */
 export function setMapping(s: TaxmanState, ref: string, m: FormMapping): TaxmanState {
-  const prices: Record<string, Record<string, number | null>> = {};
+  const prices: Record<string, Record<string, number>> = {};
   for (const [h, values] of Object.entries(m.prices)) {
-    prices[h] = Object.fromEntries(Object.entries(values).filter(([v, cents]) => cents !== null || v === ''));
+    prices[h] = Object.fromEntries(Object.entries(values).filter((e): e is [string, number] => e[1] !== null));
   }
-  return { ...s, mappings: { ...s.mappings, [ref]: { roles: m.roles, prices } } };
+  return { ...s, mappings: { ...s.mappings, [ref]: { roles: m.roles, prices, pricesConfirmed: m.pricesConfirmed } } };
 }
 
 export function pruneState(s: TaxmanState, knownRefs: ReadonlySet<string>): TaxmanState {

@@ -6,8 +6,13 @@ import type { Sheet } from './xlsx';
 export interface FormMapping {
   /** header → role */
   readonly roles: Readonly<Record<string, Role>>;
-  /** price header → value → cents (null = not recognised) */
+  /** price header → value → cents (null or missing = no amount: the expected sum stays unknown, never 0 €) */
   readonly prices: Readonly<Record<string, Readonly<Record<string, number | null>>>>;
+  /**
+   * The treasurer has confirmed the price amounts ("Vahvista summat") or typed one. Suggested amounts are only
+   * suggestions: a multi-price event is not checked before this is true.
+   */
+  readonly pricesConfirmed: boolean;
 }
 
 export interface ColumnPreview {
@@ -59,16 +64,16 @@ function parseEuros(value: string): number | null {
   return only && value.trim() === only[0].trim() ? toCents(only) : null;
 }
 
+/**
+ * A suggested amount for each answer: only a euro amount in the answer that is one of the event's prices (prices are
+ * above 0, so 0 € is never suggested). A blank answer gets no amount.
+ */
 export function suggestPrices(values: readonly string[], pricesCents: readonly number[]): Record<string, number | null> {
   const out: Record<string, number | null> = {};
   for (const v of values) {
     if (v in out) continue;
-    if (v.trim() === '') {
-      out[v] = 0;
-      continue;
-    }
-    const cents = parseEuros(v);
-    out[v] = cents !== null && pricesCents.includes(cents) ? cents : null;
+    const cents = v.trim() === '' ? null : parseEuros(v);
+    out[v] = cents !== null && cents > 0 && pricesCents.includes(cents) ? cents : null;
   }
   return out;
 }
@@ -120,7 +125,7 @@ export function suggestMapping(
     for (const h of sheet.header) roles[h] = best.roles[h] ?? 'ignore';
     notes.push(`Käytetään pohjaa "${best.name}".`);
     if (anon) notes.push(anon);
-    return { mapping: { roles, prices: pricesFor(sheet, roles, event) }, templateName: best.name, notes };
+    return { mapping: { roles, prices: pricesFor(sheet, roles, event), pricesConfirmed: false }, templateName: best.name, notes };
   }
 
   const login = loginColumns(sheet.header);
@@ -153,24 +158,28 @@ export function suggestMapping(
   }
 
   if (anon) notes.push(anon);
-  return { mapping: { roles, prices: pricesFor(sheet, roles, event) }, templateName: null, notes };
+  return { mapping: { roles, prices: pricesFor(sheet, roles, event), pricesConfirmed: false }, templateName: null, notes };
 }
 
 /**
- * A stored mapping completed for the current file: stored roles and prices stay, and headers the stored mapping has
- * no role for get the suggested role (and, for a price column, the suggested prices).
+ * A stored mapping completed for the current file: stored roles, prices and confirmation stay, and headers the stored
+ * mapping has no role for get the suggested role (and, for a price column, the suggested prices). A new price column
+ * brings suggested amounts, so it takes the confirmation away.
  */
 export function completeMapping(stored: FormMapping, suggested: FormMapping, header: readonly string[]): FormMapping {
   const fresh = header.filter((h) => !Object.hasOwn(stored.roles, h));
   if (fresh.length === 0) return stored;
   const roles: Record<string, Role> = { ...stored.roles };
   const prices: Record<string, Readonly<Record<string, number | null>>> = { ...stored.prices };
+  let pricesConfirmed = stored.pricesConfirmed;
   for (const h of fresh) {
     roles[h] = suggested.roles[h] ?? 'ignore';
+    if (roles[h] !== 'price') continue;
+    pricesConfirmed = false;
     const p = suggested.prices[h];
-    if (roles[h] === 'price' && p) prices[h] = p;
+    if (p) prices[h] = p;
   }
-  return { roles, prices };
+  return { roles, prices, pricesConfirmed };
 }
 
 /** Headers and roles only, never prices or values. */

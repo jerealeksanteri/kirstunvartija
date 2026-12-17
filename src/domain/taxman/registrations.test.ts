@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { formsCsv, formsXlsx } from './fixtures';
+import { formsCsv, formsXlsx, payment } from './fixtures';
 import type { TaxEvent } from './events';
 import type { FormMapping } from './mapping';
-import { buildRegistrants, readRegistrationTable } from './registrations';
+import { matchEvents } from './match';
+import { buildRegistrants, previewRegistrants, readRegistrationTable } from './registrations';
 import type { Sheet } from './xlsx';
 
 const ev = (pricesCents: number[]): TaxEvent => ({
@@ -10,7 +11,9 @@ const ev = (pricesCents: number[]): TaxEvent => ({
   salesPoints: ['12345'], linkIds: [], linkUrl: null, status: 'unchecked', warnings: [],
   selectable: true, blockedReason: null,
 });
-const map = (roles: FormMapping['roles'], prices: FormMapping['prices'] = {}): FormMapping => ({ roles, prices });
+const map = (roles: FormMapping['roles'], prices: FormMapping['prices'] = {}, pricesConfirmed = true): FormMapping => ({
+  roles, prices, pricesConfirmed,
+});
 const ok = (r: ReturnType<typeof buildRegistrants>) => {
   if (!r.ready) throw new Error(r.reason);
   return r;
@@ -81,6 +84,66 @@ describe('buildRegistrants', () => {
       'Odotettu summa 20,00 € ei ole yksikään tapahtuman linkkien hinnoista.',
       'Hintaluokalle "Outo" ei ole annettu summaa.',
     ]);
+  });
+
+  it('never turns an unmapped blank answer into 0 €', () => {
+    const s: Sheet = { header: ['Nimi', 'Lippu'], rows: [['Matti Meikäläinen', 'Jäsen (15 €)'], ['Liisa Virtanen', '']] };
+    const r = ok(buildRegistrants(s, map({ Nimi: 'name1', Lippu: 'price' }, { Lippu: { 'Jäsen (15 €)': 1500 } }), ev([1500, 2000])));
+    expect(r.registrants.map((x) => x.expectedCents)).toEqual([1500, null]);
+    expect(r.warnings).toEqual(['Hintaluokalle "(tyhjä)" ei ole annettu summaa.']);
+    // Without a payment the registrant is unpaid; with one, the amount is unchecked – never "paid" against 0 €.
+    const liisa = r.registrants[1]!;
+    const paid = payment({ id: 'mp:sale:1', date: '2026-01-10', payerName: 'Liisa Virtanen', texts: ['1234'] });
+    const res = matchEvents({
+      events: [{ event: ev([1500, 2000]), registrants: [liisa], notReadyReason: null }],
+      payments: [paid], knownRefs: new Set(['1234']), eventSalesPoint: '12345', today: '2026-02-01', decisions: {},
+    });
+    expect(res.events[0]!.registrants[0]!.status).toBe('unchecked');
+  });
+
+  it('a blank answer with a manual 0 € expects 0 €', () => {
+    const s: Sheet = { header: ['Nimi', 'Lippu'], rows: [['Liisa Virtanen', '']] };
+    const r = ok(buildRegistrants(s, map({ Nimi: 'name1', Lippu: 'price' }, { Lippu: { '': 0 } }), ev([1500, 2000])));
+    expect(r.registrants[0]!.expectedCents).toBe(0);
+    const res = matchEvents({
+      events: [{ event: ev([1500, 2000]), registrants: r.registrants, notReadyReason: null }],
+      payments: [], knownRefs: new Set(['1234']), eventSalesPoint: '12345', today: '2026-02-01', decisions: {},
+    });
+    expect(res.events[0]!.registrants[0]!.status).toBe('paid');
+  });
+
+  it('an unmapped blank add-on leaves the expected amount unknown', () => {
+    const s: Sheet = { header: ['Nimi', 'Lippu', 'Jatkot'], rows: [['A', 'Sitsit', 'Kyllä'], ['B', 'Sitsit', '']] };
+    const mapping = map({ Nimi: 'name1', Lippu: 'price', Jatkot: 'price' }, { Lippu: { Sitsit: 1500 }, Jatkot: { Kyllä: 500 } });
+    const r = ok(buildRegistrants(s, mapping, ev([1500, 2000])));
+    expect(r.registrants.map((x) => x.expectedCents)).toEqual([2000, null]);
+    expect(r.warnings).toEqual(['Hintaluokalle "(tyhjä)" ei ole annettu summaa.']);
+  });
+
+  it('a single-price event expects that price whatever the price column says', () => {
+    const s: Sheet = { header: ['Nimi', 'Lippu'], rows: [['A', ''], ['B', 'Outo']] };
+    const r = ok(buildRegistrants(s, map({ Nimi: 'name1', Lippu: 'price' }, {}, false), ev([1500])));
+    expect(r.registrants.map((x) => x.expectedCents)).toEqual([1500, 1500]);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('checks a multi-price event only after the prices are confirmed', () => {
+    const s: Sheet = { header: ['Nimi', 'Lippu'], rows: [['A', 'Jäsen (15 €)']] };
+    const unconfirmed = map({ Nimi: 'name1', Lippu: 'price' }, { Lippu: { 'Jäsen (15 €)': 1500 } }, false);
+    expect(buildRegistrants(s, unconfirmed, ev([1500, 2000]))).toEqual({
+      ready: false,
+      reason: 'Tarkista hintaluokkien summat ja vahvista ne, niin maksut tarkistetaan.',
+    });
+    // The preview still shows the registrants and the suggested amounts.
+    const preview = previewRegistrants(s, unconfirmed, ev([1500, 2000]));
+    expect(preview.ready && preview.registrants.map((x) => x.expectedCents)).toEqual([1500]);
+    expect(buildRegistrants(s, { ...unconfirmed, pricesConfirmed: true }, ev([1500, 2000])).ready).toBe(true);
+    // Missing roles are reported first.
+    expect(buildRegistrants(s, map({ Nimi: 'name1', Lippu: 'ignore' }, {}, false), ev([1500, 2000]))).toEqual({
+      ready: false,
+      reason: 'Valitse sarakkeille roolit, niin maksut tarkistetaan.',
+    });
+    expect(previewRegistrants(s, map({ Nimi: 'name1', Lippu: 'ignore' }, {}, false), ev([1500, 2000])).ready).toBe(false);
   });
 
   it('is not ready without a name role or without a price role', () => {

@@ -21,7 +21,7 @@ import { loadTaxmanState, storeTaxmanState } from '../../services/storage';
 import { byId, el, icon, type IconName } from '../dom';
 import { toast } from '../toast';
 import { callout, clearInvalidPrices, renderMapping } from './mapping';
-import { renderEventCard, renderUnmatched, type ResultHandlers } from './results';
+import { renderConflict, renderEventCard, renderUnmatched, type ResultHandlers } from './results';
 
 export interface TaxmanView {
   open(): void;
@@ -37,7 +37,7 @@ const PLACEHOLDER = 'Tulokset näkyvät tässä, kun maksutiedostot ja ilmoittau
 const TODAY_NOTE =
   'Tämän päivän maksut voivat puuttua vielä, ja tilisiirrot näkyvät OP:lla yleensä seuraavana pankkipäivänä. ' +
   'Jos odotat vielä maksuja, aja tarkistus uudelleen myöhemmin.';
-const EMPTY_MAPPING: FormMapping = { roles: {}, prices: {} };
+const EMPTY_MAPPING: FormMapping = { roles: {}, prices: {}, pricesConfirmed: false };
 
 const euros = (cents: number) => `${formatCents(cents)} €`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -449,7 +449,7 @@ export function createTaxmanView(deps: {
     decide: (ref, d) => persist(addDecision(state, ref, d), ref),
     decideAll: (ref, ds: readonly Decision[]) => persist(ds.reduce((s, d) => addDecision(s, ref, d), state), ref),
     undo: (ref, d) => persist(removeDecision(state, ref, d), ref),
-    undoMany: (items) => persist(items.reduce((s, i) => removeDecision(s, i.ref, i.d), state), items[0]?.ref ?? null),
+    undoMany: (items, focusRef) => persist(items.reduce((s, i) => removeDecision(s, i.ref, i.d), state), focusRef ?? items[0]?.ref ?? null),
     clearDecisions: (ref) => persist(clearDecisions(state, ref), ref),
     markChecked(r) {
       const next = clearDecisions(state, r.event.reference);
@@ -481,9 +481,12 @@ export function createTaxmanView(deps: {
     };
     const multiRef = new Set(match.multiRef.map((p) => p.id));
     const hasStatement = run.files.some((f) => f.kind === 'statement' && f.ok);
-    results.replaceChildren(...match.events.map((r) => renderEventCard(r, handlers, {
-      hasStatement, decisions: decisionCount(state, r.event.reference), multiRef, templates, collectionMode, stored: state.decisions, events: match.events,
-    })));
+    results.replaceChildren(
+      ...match.conflicts.map((c) => renderConflict(c, match.events, handlers, state.decisions)),
+      ...match.events.map((r) => renderEventCard(r, handlers, {
+        hasStatement, decisions: decisionCount(state, r.event.reference), multiRef, templates, collectionMode, stored: state.decisions, events: match.events,
+      })),
+    );
     unmatched.replaceChildren(...(match.unmatchedNoRef.length > 0 ? [renderUnmatched(match.unmatchedNoRef, match.events, handlers, state.decisions)] : []));
   }
 

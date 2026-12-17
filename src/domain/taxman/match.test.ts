@@ -276,11 +276,13 @@ describe('matchEvents, stage 1', () => {
       expectedCents: 1500 + 2000 + 2000,
       registrants: 4,
       unmapped: 1,
-      resolved: 0,
+      resolvedRegistrants: 0,
       receivedCents: 1500 + 2000 + 1000 + 1200,
       mobilepayRef: { count: 3, cents: 1500 + 1000 + 1200 },
       mobilepayNoRef: { count: 0, cents: 0 },
       transfer: { count: 1, cents: 2000 },
+      multiRef: { count: 0, cents: 0 },
+      resolved: { count: 0, cents: 0 },
       paid: 2,
       suggestions: 1,
       unpaid: 1,
@@ -680,7 +682,7 @@ describe('matchEvents, decisions', () => {
     expect(r.registrants[0]).toMatchObject({ status: 'resolved', note: 'Maksoi käteisellä.', payments: [] });
     expect(r.registrants[1]).toMatchObject({ status: 'resolved', note: 'Maksoi Matin kanssa.', paidCents: 1500 });
     expect(auto(r, 'liisaM')).toEqual([['mp:sale:1', 'auto']]);
-    expect(r.totals).toMatchObject({ unpaid: 0, paid: 0, resolved: 2, expectedCents: 0, receivedCents: 1500 });
+    expect(r.totals).toMatchObject({ unpaid: 0, paid: 0, resolvedRegistrants: 2, expectedCents: 0, receivedCents: 1500 });
   });
 
   it('a resolved registrant is not a stage 2 candidate', () => {
@@ -699,6 +701,16 @@ describe('matchEvents, decisions', () => {
     expect(r.unregistered).toEqual([]);
     expect(r.resolvedPayments).toEqual([{ payment: p, note: 'Palautettu.' }]);
     expect(r.totals.unregistered).toBe(0);
+  });
+
+  it('resolved payments are totalled beside the received amount', () => {
+    const a = payment({ id: 'mp:sale:1', payerName: 'Testi Asiakas', texts: ['1834'] });
+    const b = payment({ id: 'mp:sale:2', amountCents: 2500, payerName: 'Testi Asiakas', texts: ['1834'] });
+    const r = withDecisions([matti], [a, b], [
+      { type: 'resolvePayment', paymentId: a.id, note: 'Palautettu.' },
+      { type: 'resolvePayment', paymentId: b.id, note: 'Lahjoitus.' },
+    ]);
+    expect(r.totals).toMatchObject({ receivedCents: 0, resolved: { count: 2, cents: 4000 }, multiRef: { count: 0, cents: 0 } });
   });
 
   it('a resolved unmatched payment leaves the unmatched list', () => {
@@ -753,6 +765,7 @@ describe('matchEvents, several references', () => {
         mobilepayRef: { count: 0, cents: 0 },
         mobilepayNoRef: { count: 0, cents: 0 },
         transfer: { count: 0, cents: 0 },
+        multiRef: { count: 1, cents: 1500 },
       });
     }
   });
@@ -763,6 +776,47 @@ describe('matchEvents, several references', () => {
     expect(res.multiRef).toEqual([p]);
     expect(res.events[0]!.unregistered).toEqual([p]);
     expect(res.otherEventPayments).toBe(0);
+  });
+});
+
+describe('matchEvents, conflicting decisions', () => {
+  const p = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['kiitos'], salesPoint: '34567' });
+  const q = payment({ id: 'mp:sale:0', payerName: 'Liisa Virtanen', texts: ['kiitos'], salesPoint: '34567' });
+
+  it('lists a payment decided in two events, with the event it counts in', () => {
+    const res = matchEvents(two([matti], [mattiY], [p], {
+      '1847': [{ type: 'assign', paymentId: p.id, registrantId: 'matti-y' }],
+      '1834': [{ type: 'resolvePayment', paymentId: p.id, note: 'x' }],
+      '2045': [{ type: 'assign', paymentId: p.id, registrantId: 'muu' }],
+    }));
+    // The assignment wins over the resolution (assignments are applied first).
+    expect(res.conflicts).toEqual([{ paymentId: p.id, refs: ['1834', '1847', '2045'], winner: '1847' }]);
+  });
+
+  it('the smaller reference wins between two assignments, sorted by payment id', () => {
+    const res = matchEvents(two([matti, liisa], [mattiY, liisa], [p, q], {
+      '1847': [{ type: 'assign', paymentId: p.id, registrantId: 'matti-y' }, { type: 'resolvePayment', paymentId: q.id, note: 'y' }],
+      '1834': [{ type: 'assign', paymentId: p.id, registrantId: 'matti' }, { type: 'resolvePayment', paymentId: q.id, note: 'x' }],
+    }));
+    expect(res.conflicts).toEqual([
+      { paymentId: q.id, refs: ['1834', '1847'], winner: '1834' },
+      { paymentId: p.id, refs: ['1834', '1847'], winner: '1834' },
+    ]);
+  });
+
+  it('ignores payments absent from the run, rejects, decisions in one event only and unapplied decisions', () => {
+    const res = matchEvents(two([matti], [mattiY], [p], {
+      '1834': [{ type: 'assign', paymentId: p.id, registrantId: 'matti' }, { type: 'assign', paymentId: 'mp:sale:404', registrantId: 'matti' }],
+      '1847': [{ type: 'reject', paymentId: p.id, registrantId: 'matti-y' }, { type: 'resolvePayment', paymentId: 'mp:sale:404', note: 'x' }],
+    }));
+    expect(res.conflicts).toEqual([]);
+    expect(matchEvents(two([matti], [mattiY], [p])).conflicts).toEqual([]);
+    // Decided only in events that are not selected: no decision is applied in this run, so nothing to warn about here.
+    const unselected = matchEvents(two([matti], [mattiY], [p], {
+      '2045': [{ type: 'resolvePayment', paymentId: p.id, note: 'x' }],
+      '2046': [{ type: 'resolvePayment', paymentId: p.id, note: 'y' }],
+    }));
+    expect(unselected.conflicts).toEqual([]);
   });
 });
 

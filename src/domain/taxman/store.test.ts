@@ -6,7 +6,7 @@ import {
 
 const assign = (p: string, r: string): Decision => ({ type: 'assign', paymentId: p, registrantId: r });
 const reject = (p: string, r: string): Decision => ({ type: 'reject', paymentId: p, registrantId: r });
-const MAP = { roles: { Sähköposti: 'email' as const }, prices: { Lippu: { A: 1000, B: null } } };
+const MAP = { roles: { Sähköposti: 'email' as const }, prices: { Lippu: { A: 1000, B: null } }, pricesConfirmed: true };
 
 describe('store', () => {
   it('add, replace and remove decisions', () => {
@@ -38,12 +38,18 @@ describe('store', () => {
     expect(s.mappings.A).toEqual({ ...MAP, prices: { Lippu: { A: 1000 } } });
   });
 
-  it('setMapping keeps only the price values that have an amount, and the empty value', () => {
+  it('setMapping keeps only the price values that have an amount, a manual 0 € included', () => {
     const s = setMapping(emptyState(), 'A', {
       roles: { Lippu: 'price', Nimi: 'name1' },
-      prices: { Lippu: { 'Jäsen (15 €)': 1500, 'Matti Meikäläinen': null, '': null }, Muu: { x: null } },
+      prices: { Lippu: { 'Jäsen (15 €)': 1500, 'Matti Meikäläinen': null, '': null }, Jatkot: { '': 0, Kyllä: 500 }, Muu: { x: null } },
+      pricesConfirmed: false,
     });
-    expect(s.mappings.A).toEqual({ roles: { Lippu: 'price', Nimi: 'name1' }, prices: { Lippu: { 'Jäsen (15 €)': 1500, '': null }, Muu: {} } });
+    expect(s.mappings.A).toEqual({
+      roles: { Lippu: 'price', Nimi: 'name1' },
+      prices: { Lippu: { 'Jäsen (15 €)': 1500 }, Jatkot: { '': 0, Kyllä: 500 }, Muu: {} },
+      pricesConfirmed: false,
+    });
+    expect(setMapping(emptyState(), 'A', { ...MAP, pricesConfirmed: true }).mappings.A!.pricesConfirmed).toBe(true);
   });
 
   it('pruneState drops decisions and mappings of unknown references', () => {
@@ -66,12 +72,19 @@ describe('store', () => {
       version: 1,
       decisions: { A: [assign('p', 'r'), { type: 'bogus' }, 5, { type: 'resolvePayment', paymentId: 'p' }], B: 'x' },
       mappings: {
-        A: { roles: { h: 'email', g: 'nope' }, prices: { h: { a: 100, b: null, c: 1.5, d: 'x' }, i: 3 } },
+        A: { roles: { h: 'email', g: 'nope' }, prices: { h: { a: 100, b: null, c: 1.5, d: 'x', e: 0 }, i: 3 } },
         B: 7,
+        C: { roles: {}, prices: {}, pricesConfirmed: true },
+        D: { roles: {}, prices: {}, pricesConfirmed: 'yes' },
       },
     });
     expect(s.decisions).toEqual({ A: [assign('p', 'r')] });
-    expect(s.mappings).toEqual({ A: { roles: { h: 'email' }, prices: { h: { a: 100, b: null } } } });
+    // An answer without an amount is not stored, and a missing or invalid confirmation reads as unconfirmed.
+    expect(s.mappings).toEqual({
+      A: { roles: { h: 'email' }, prices: { h: { a: 100, e: 0 } }, pricesConfirmed: false },
+      C: { roles: {}, prices: {}, pricesConfirmed: true },
+      D: { roles: {}, prices: {}, pricesConfirmed: false },
+    });
   });
 
   it('round-trips through JSON', () => {

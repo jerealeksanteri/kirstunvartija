@@ -636,6 +636,8 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .tx-registration { display: grid; gap: 8px; }
 .tx-mapping { display: grid; gap: 12px; }
 .tx-prices { display: grid; gap: 6px; }
+.tx-price { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.tx-confirm { margin-top: 8px; }
 .tx-template__row { display: flex; gap: 8px; align-items: center; }
 .tx-template__row .input { max-width: 260px; }
 
