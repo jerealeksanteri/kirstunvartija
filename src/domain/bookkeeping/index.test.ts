@@ -432,14 +432,21 @@ describe('attachments', () => {
     const r = resultOf(runBookkeeping(monthFiles(), S, SALES_POINTS));
     expect(r.gate).toEqual({ open: true });
     expect(r.attachments!.map((a) => a.salesPoint)).toEqual(['34567', '23456', '12345']);
-    for (const t of [...r.current, ...r.previousYear]) {
-      const a = okAttachment(r, t.salesPoint);
-      expect(a.fileName).toBe(`MobilePay_${t.salesPoint}_2026-12-01_2026-12-31.csv`);
+    const all = [...r.current, ...r.previousYear];
+    for (const sp of new Set(all.map((x) => x.salesPoint))) {
+      const mine = all.filter((x) => x.salesPoint === sp);
+      const totals = {
+        sale: sum(mine.map((x) => x.totals.sale)),
+        refund: sum(mine.map((x) => x.totals.refund)),
+        fees: sum(mine.map((x) => x.totals.fees)),
+        other: sum(mine.flatMap((x) => x.totals.other.map((o) => o.cents))),
+      };
+      const a = okAttachment(r, sp);
+      expect(a.fileName).toBe(`MobilePay_${sp}_2026-12-01_2026-12-31.csv`);
       const rows = attachmentRows(a.bytes);
       expect(buildLedgers([rows]).ledgers.every((l) => l.ok)).toBe(true);
       const voucher = sum(
-        [...r.current, ...r.previousYear]
-          .filter((x) => x.salesPoint === t.salesPoint)
+        mine
           .flatMap((x) => x.voucher)
           .filter((l) => l.label === 'Pankki' || l.label === 'Netto (siirtosaamisia vastaan)')
           .map((l) => l.debit - l.credit),
@@ -447,14 +454,14 @@ describe('attachments', () => {
       const nonPayout = rows.filter((x) => x.type !== 'payout');
       expect(sum(nonPayout.map((x) => x.amountCents))).toBe(voucher);
       const removed = sum(
-        r.matches.filter((m) => m.row.kind === 'mobilepay' && m.period?.salesPoint === t.salesPoint).map((m) => m.row.amountCents),
+        r.matches.filter((m) => m.row.kind === 'mobilepay' && m.period?.salesPoint === sp).map((m) => m.row.amountCents),
       );
       expect(amountOf(rows, 'payout')).toBe(-removed);
-      expect(amountOf(rows, 'sale')).toBe(t.totals.sale);
-      expect(amountOf(rows, 'refund')).toBe(t.totals.refund);
-      expect(amountOf(rows, 'fees')).toBe(t.totals.fees);
-      expect(sum(nonPayout.map((x) => x.amountCents)) - t.totals.sale - t.totals.refund - t.totals.fees).toBe(
-        sum(t.totals.other.map((o) => o.cents)),
+      expect(amountOf(rows, 'sale')).toBe(totals.sale);
+      expect(amountOf(rows, 'refund')).toBe(totals.refund);
+      expect(amountOf(rows, 'fees')).toBe(totals.fees);
+      expect(sum(nonPayout.map((x) => x.amountCents)) - totals.sale - totals.refund - totals.fees).toBe(
+        totals.other,
       );
     }
   });
@@ -471,6 +478,34 @@ describe('attachments', () => {
     expect(sum(parsed.filter((x) => x.type !== 'payout').map((x) => x.amountCents))).toBe(
       r.current[0]!.totals.net + r.previousYear[0]!.totals.net,
     );
+  });
+
+  it('keeps attachments aligned when failed and unknown files come first', () => {
+    const other = new TextEncoder().encode('Nimi;Osoite;Puhelin\nTesti;Testikatu 1;000\n');
+    const broken = mpCsv(ledger('12345', days(3, '2026-12-01')), { omit: ['Viesti'] });
+    const r = resultOf(
+      runBookkeeping(
+        [file('tiliote-2026-12.csv', MONTH.statement), file('muu.csv', other), file('rikki.csv', broken), ...monthFiles().slice(1)],
+        S,
+        SALES_POINTS,
+      ),
+    );
+    expect(r.gate).toEqual({ open: true });
+    const all = [...r.current, ...r.previousYear];
+    expect(r.attachments!.length).toBeGreaterThan(0);
+    for (const att of r.attachments!) {
+      const a = okAttachment(r, att.salesPoint);
+      const rows = attachmentRows(a.bytes);
+      expect(rows.every((x) => x.salesPoint === att.salesPoint)).toBe(true);
+      const voucher = sum(
+        all
+          .filter((x) => x.salesPoint === att.salesPoint)
+          .flatMap((x) => x.voucher)
+          .filter((l) => l.label === 'Pankki' || l.label === 'Netto (siirtosaamisia vastaan)')
+          .map((l) => l.debit - l.credit),
+      );
+      expect(sum(rows.filter((x) => x.type !== 'payout').map((x) => x.amountCents))).toBe(voucher);
+    }
   });
 
   it('has no attachments while the gate is closed', () => {

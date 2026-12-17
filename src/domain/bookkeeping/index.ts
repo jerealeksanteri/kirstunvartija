@@ -7,10 +7,9 @@ import { buildAttachment, type Attachment, type ReportSource } from './attachmen
 import { cleanedFileName, cleanStatement } from './clean';
 import { matchColumns, readCsv, type CsvTable } from './csv';
 import { reconcile, type Reconciliation } from './reconcile';
-import type { Period } from './settlements';
 import { parseReport, type ReportRow } from './report';
 import type { BookkeepingSettings } from './settings';
-import { buildLedgers } from './settlements';
+import { buildLedgers, type Period } from './settlements';
 import { parseStatement, type Statement } from './statement';
 import { formatCents } from './values';
 

@@ -96,7 +96,7 @@ function referenceSection(t: SalesPointTotals, gateOpen: boolean): HTMLElement[]
 export type AttachmentSlot = Attachment | null | undefined;
 
 function attachmentControl(slot: Exclude<AttachmentSlot, undefined>, what: string): HTMLElement {
-  if (slot && !slot.ok) return el('p', { className: 'bk-hint', text: slot.error });
+  if (slot && !slot.ok) return el('p', { className: 'bk-hint bk-noprint', text: slot.error });
   const btn = el('button', {
     className: 'btn btn--secondary btn--sm',
     attrs: { type: 'button', 'aria-label': `Lataa tositteen liite, ${what}` },
@@ -164,7 +164,12 @@ export function salesPointCard(t: SalesPointTotals, gateOpen: boolean, attachmen
       )),
     );
   }
-  if (attachment !== undefined) body.append(el('div', { className: 'bk-attachment' }, [attachmentControl(attachment, what)]));
+  if (attachment !== undefined) {
+    const parts = [attachmentControl(attachment, what)];
+    // The attachment lists payers' names and phone-number fragments.
+    if (attachment?.ok) parts.push(el('p', { className: 'bk-hint bk-noprint', text: 'Liite sisältää maksajien nimiä – säilytä se kirjanpidon liitteenä.' }));
+    body.append(el('div', { className: 'bk-attachment' }, parts));
+  }
   const title = t.name && t.name !== t.salesPoint ? `${t.salesPoint} – ${t.name}` : `Myyntipaikka ${t.salesPoint}`;
   return el('section', { className: 'panel', attrs: { 'aria-label': `Myyntipaikka ${t.salesPoint}` } }, [
     el('div', { className: 'panel__head' }, [el('h3', { text: title })]),

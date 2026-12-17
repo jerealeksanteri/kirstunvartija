@@ -31,7 +31,7 @@ Downloads stay blocked until every removed statement row has a matching voucher 
 - **OP:** the account statement for the month, as CSV.
 - **MobilePay:** the reports from the MobilePay portal, as CSV. Select *Henkilökohtaiset tiedot* (personal details) when exporting, otherwise the Viesti column (the vakioviite) is missing and the split cannot be made. Any date range that covers the month works (e.g. year to date). Use one combined file or one file per sales point.
 
-**Privacy:** files are processed only in memory and forgotten when you leave the page. Nothing is uploaded.
+**Privacy:** files are processed only in memory and forgotten when you leave the page. Nothing is uploaded. The voucher attachment you can download contains payers' names and phone-number fragments, so store it only as part of the bookkeeping records.
 
 The recognition rules and column names live under *Asetukset → Kirjanpito*. Change them only if OP or MobilePay change their file formats.
 
