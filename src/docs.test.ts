@@ -8,6 +8,14 @@ import { headingSlug } from './ui/help/render';
 
 const wiki = import.meta.glob<string>('../docs/wiki/*.md', { query: '?raw', import: 'default', eager: true });
 const images = new Set(Object.keys(import.meta.glob('../public/ohje/*.png')));
+const wikiImages = new Set(Object.keys(import.meta.glob('../docs/wiki/images/*')));
+/** Files the wiki may link to on GitHub (keys like '/src/main.ts'); nothing is loaded. */
+const repoFiles = Object.keys(
+  import.meta.glob(
+    ['/*', '/.github/**', '/src/**', '/scripts/**', '/docs/**', '/public/**', '/src-tauri/**', '!/src-tauri/target/**', '!/src-tauri/gen/**'],
+    { query: '?url', import: 'default' },
+  ),
+);
 
 /**
  * A stable fragment of every message the app shows to the user (blocks, warnings, notices, field errors and error
@@ -148,6 +156,135 @@ describe('docs/kayttoohje.md', () => {
     const srcs = [...prose(guide).matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((m) => m[1]!);
     expect(srcs.length).toBeGreaterThan(0);
     expect(srcs.filter((src) => !src.startsWith('../public/ohje/') || !images.has(src))).toEqual([]);
+  });
+});
+
+/**
+ * The wiki source in docs/wiki/ is published to the GitHub wiki, where a page is addressed without `.md`. Links are
+ * written so that they work in both places:
+ * - another page: `Page-Name.md` or `Page-Name.md#heading-slug` (the publish step drops `.md`);
+ * - the same page: `#heading-slug`;
+ * - an image: `images/<name>.png` in docs/wiki/images/;
+ * - source code: an absolute `https://github.com/jerealeksanteri/mobilepay-helper/blob/main/<path>` (or `/tree/main/`
+ *   for a folder), because relative paths into the repo do not work in the wiki.
+ */
+const WIKI_PAGES = [
+  'Architecture', 'Build-and-Release', 'Byte-Exact-Outputs', 'Development', 'Download-Gate', 'File-Formats', 'Glossary',
+  'Home', 'Recognition-Rules', 'Settings', 'Settlements-and-Reconciliation', 'Testing', 'When-Formats-Change', '_Sidebar',
+];
+const WIKI_WARNING =
+  'This wiki is generated from `docs/wiki/` in the repository. Edits made in the browser are overwritten on the next ' +
+  'publish. Change the files in the repository instead.';
+const REPO_URL = 'https://github.com/jerealeksanteri/mobilepay-helper/';
+
+const pageName = (key: string) => key.replace(/^.*\//, '').replace(/\.md$/, '');
+const wikiPages = new Map(Object.entries(wiki).map(([key, text]) => [pageName(key), text]));
+
+/** Same length as `md`, with fenced code blocks and inline code blanked out (newlines kept), so offsets still line up. */
+const blankCode = (md: string) =>
+  md
+    .replace(/^```[\s\S]*?^```/gm, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/`[^`\n]*`/g, (m) => ' '.repeat(m.length));
+
+interface Link { readonly text: string; readonly href: string; readonly textStart: number; readonly textEnd: number; readonly end: number; readonly index: number }
+
+function links(md: string): Link[] {
+  return [...blankCode(md).matchAll(/!?\[((?:[^[\]\n]|\[[^\]\n]*\])*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((m) => {
+    const textStart = m.index + m[0].indexOf('[') + 1;
+    return { text: m[1]!, href: m[2]!, textStart, textEnd: textStart + m[1]!.length, end: m.index + m[0].length, index: m.index };
+  });
+}
+
+const slugsOf = (md: string) => {
+  const seen = new Map<string, number>();
+  return new Set(headings(md).map((h) => headingSlug(h, seen)));
+};
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The terms whose first mention on the page is not a link to their Glossary entry. A mention is the term as a whole
+ * word (case-insensitive; a hyphen counts as part of the word, so `tosite` is not found in `Tuonti-tosite`) outside
+ * headings, code and link targets.
+ */
+function unlinkedTerms(md: string, terms: readonly string[]): string[] {
+  const pageLinks = links(md);
+  let text = blankCode(md).replace(/^#{1,6}[ \t].*$/gm, (m) => ' '.repeat(m.length));
+  for (const l of pageLinks) text = text.slice(0, l.textEnd) + ' '.repeat(l.end - l.textEnd) + text.slice(l.end);
+  return terms.filter((term) => {
+    const found = new RegExp(`(?<![\\p{L}\\p{N}-])${escapeRegExp(term)}(?![\\p{L}\\p{N}-])`, 'iu').exec(text);
+    if (!found) return false;
+    const end = found.index + term.length;
+    return !pageLinks.some((l) => l.href === `Glossary.md#${headingSlug(term)}` && l.textStart <= found.index && end <= l.textEnd);
+  });
+}
+
+describe('docs/wiki', () => {
+  it('has exactly the planned pages', () => {
+    expect([...wikiPages.keys()].sort()).toEqual([...WIKI_PAGES].sort());
+  });
+
+  it('opens Home with the overwrite warning', () => {
+    const firstLine = (wikiPages.get('Home') ?? '').trim().split('\n')[0]!;
+    expect(firstLine).toContain(WIKI_WARNING);
+  });
+
+  it('has working page links, anchors and images', () => {
+    const broken: string[] = [];
+    for (const [name, md] of wikiPages) {
+      for (const { href } of links(md)) {
+        if (/^(https?:|mailto:)/.test(href)) continue;
+        const where = `${name}: ${href}`;
+        if (href.startsWith('images/')) {
+          if (!wikiImages.has(`../docs/wiki/${href}`)) broken.push(where);
+          continue;
+        }
+        // `Page.md`, `Page.md#anchor` or `#anchor` on the same page; anything else (e.g. `../src/x.ts`) is broken.
+        const m = /^(?:([A-Za-z0-9_-]+)\.md)?(?:#(.+))?$/.exec(href);
+        const target = m?.[1] ?? (m?.[2] ? name : undefined);
+        const page = target === undefined ? undefined : wikiPages.get(target);
+        if (page === undefined || (m?.[2] !== undefined && !slugsOf(page).has(m[2]))) broken.push(where);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it('links source code by absolute GitHub URL to files that exist', () => {
+    // Vite leaves the importing file out of its own glob.
+    const files = new Set([...repoFiles, '/src/docs.test.ts']);
+    const broken: string[] = [];
+    for (const [name, md] of wikiPages) {
+      for (const { href } of links(md)) {
+        if (!href.startsWith(REPO_URL)) continue;
+        const m = /^(blob|tree)\/main\/([^#?]+)/.exec(href.slice(REPO_URL.length));
+        if (!m) continue; // wiki, issues, releases, …
+        const path = `/${m[2]!.replace(/\/$/, '')}`;
+        const exists = m[1] === 'blob' ? files.has(path) : repoFiles.some((f) => f.startsWith(`${path}/`));
+        if (!exists) broken.push(`${name}: ${href}`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it('lists every page in the sidebar', () => {
+    const targets = new Set(links(wikiPages.get('_Sidebar') ?? '').map((l) => l.href.replace(/\.md(#.*)?$/, '')));
+    expect(WIKI_PAGES.filter((p) => p !== '_Sidebar' && !targets.has(p))).toEqual([]);
+  });
+
+  it('finds unlinked Glossary terms', () => {
+    const terms = ['tiliote', 'viite', 'tosite', 'Tuonti-tosite', 'OP'];
+    expect(unlinkedTerms('A tiliote and `viite`. Tilitysviite, Tuonti-tosite.', terms)).toEqual(['tiliote', 'Tuonti-tosite']);
+    expect(unlinkedTerms('[Tiliote](Glossary.md#tiliote), then tiliote; [x](OP.md) OP:n.', terms)).toEqual(['OP']);
+    expect(unlinkedTerms('## Tiliote\n\n[OP](Glossary.md#op)\n\n```\ntosite\n```\n', terms)).toEqual([]);
+  });
+
+  it('links the first mention of every Glossary term on a page to the Glossary', () => {
+    const terms = [...prose(wikiPages.get('Glossary') ?? '').matchAll(/^###[ \t]+(.+?)[ \t]*$/gm)].map((m) => m[1]!);
+    expect(terms.length).toBeGreaterThan(10);
+    const unlinked = [...wikiPages]
+      .filter(([name]) => name !== 'Glossary' && name !== '_Sidebar')
+      .flatMap(([name, md]) => unlinkedTerms(md, terms).map((term) => `${name}: ${term}`));
+    expect(unlinked).toEqual([]);
   });
 });
 
