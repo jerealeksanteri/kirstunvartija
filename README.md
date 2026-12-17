@@ -45,9 +45,14 @@ The builds are not signed with paid developer certificates, so the first launch 
 - **Windows:** in the SmartScreen dialog, choose *More info → Run anyway*.
 - **Linux:** make the AppImage executable (`chmod +x`), or install the `.deb` / `.rpm`.
 
+## Documentation
+
+- **User guide (Finnish):** in the app under *Käyttöohje* (top bar), or [docs/kayttoohje.md](docs/kayttoohje.md).
+- **Technical documentation (English):** the [wiki](https://github.com/jerealeksanteri/mobilepay-helper/wiki), generated from [docs/wiki/](docs/wiki/): architecture, file formats, reconciliation rules, testing, building and releasing.
+
 ## Development
 
-Requires Node.js 22+. The desktop app also needs [Rust](https://rustup.rs) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS.
+Requires Node.js 22+. The desktop app also needs [Rust](https://rustup.rs) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
 npm install
@@ -55,76 +60,9 @@ npm run dev            # web version with hot reload (http://localhost:5173)
 npm run desktop:dev    # desktop app with hot reload
 npm test               # unit tests (Vitest)
 npm run build          # type-check + web build into dist/
-npm run desktop:build  # desktop installer for this OS into src-tauri/target/release/bundle/
 ```
 
-The web build (`dist/`) is a plain static site with relative paths and can be hosted anywhere. It does not work when opened straight from disk (`file://`), because browsers block ES modules there.
-
-## Releasing
-
-```sh
-npm version patch        # or minor / major: bumps package.json, commits and tags vX.Y.Z
-git push --follow-tags   # the tag starts the Release workflow
-```
-
-[`.github/workflows/release.yml`](.github/workflows/release.yml) runs the tests, builds macOS (universal), Linux and Windows in parallel, and publishes the release once all three succeed. The version comes from `package.json` only. Running the workflow manually from the Actions tab builds a draft release for testing.
-
-## Instruction template syntax
-
-| Syntax | Result |
-|---|---|
-| `{tapahtuma}` `{summa}` `{erapaiva}` `{viite}` `{linkki}` `{saaja}` `{tilinumero}` `{bic}` | Values |
-| `{painike: Maksa MobilePaylla}` | MobilePay button (plain text: "label: link") |
-| `# Otsikko` / `## Väliotsikko` | Heading / sub-heading |
-| `**teksti**` | Bold |
-| `- Nimi: arvo` | Row in a two-column details table |
-| `> teksti` | Small grey note |
-| `---` | Divider |
-| `[ … ]` | Shown only when every placeholder inside has a value |
-
-A line whose placeholder is empty (e.g. no due date) is left out automatically.
-
-## Structure
-
-```
-index.html                 Static markup (app view + settings view) and icon sprite
-src/
-  main.ts                  Entry point: state, routing (#/ and #/asetukset), wiring
-  config.ts                App constants (name, MobilePay URL, storage keys)
-  domain/                  Pure logic, no DOM; covered by unit tests
-    amount.ts              Parse "12,50 €" → 12.5
-    reference.ts           Reference-number (viitenumero) check-digit validation
-    iban.ts                IBAN and BIC validation / formatting
-    payment.ts             Draft validation → Payment + MobilePay URL
-    template.ts            Instruction template engine → plain text + e-mail HTML
-    instructions.ts        Payment + settings → instructions
-    settings.ts            Settings model, validation, import/export format
-  domain/bookkeeping/      Bookkeeper's Helper logic: CSV parsing, statement cleaning, settlements, reconciliation
-    accents.ts             Accent colour packs
-    format.ts              Number, date and file-name formatting
-  services/                Browser APIs behind small wrappers
-    storage.ts             localStorage: settings, light/dark mode, saved links
-    clipboard.ts           Plain and rich (HTML) copy, with fallbacks
-    qr.ts                  QR as SVG (preview) and PNG
-    files.ts               File picker (import)
-    platform.ts            Browser vs. desktop: save dialogs, opening links
-  ui/                      One module per part of the page
-  ui/bookkeeping/          Bookkeeper's Helper view, cards and results
-    settings-view.ts       Settings page and first-launch setup
-    payment-form.ts        "Maksun tiedot" form
-    summary.ts             "Yhteenveto" panel
-    instructions.ts        "Maksuohje" panel
-    saved-list.ts          "Tallennetut linkit" table
-    appearance.ts          Accent colour, light/dark mode, favicon
-    toast.ts, dom.ts
-  styles/
-    tokens.css             All colours, radii and shadows (light + dark)
-    base.css, layout.css, components.css, print.css
-src-tauri/                 Desktop app (Tauri 2): window, bundle and icon config, plugin permissions
-.github/workflows/         CI (tests on every push) and Release (desktop builds on version tags)
-```
-
-Data flows one way: any form change → `validateDraft()` → every view re-renders from the result.
+Rules, releasing and the code structure are on the wiki pages [Development](https://github.com/jerealeksanteri/mobilepay-helper/wiki/Development) and [Build and release](https://github.com/jerealeksanteri/mobilepay-helper/wiki/Build-and-Release). Update the user guide and the wiki in the same pull request as the feature.
 
 ## License
 

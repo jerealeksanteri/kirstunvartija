@@ -700,6 +700,8 @@ Jos MobilePay tai OP muuttaa tiedostonsa sarakkeita, tiedostolista näyttää �
 3. Tallenna asetukset ja pudota tiedosto uudelleen.
 4. Vie asetukset tiedostoon, niin seuraaja saa korjauksen.
 
+**Tiedossa oleva muutos 12.1.2027:** Vipps MobilePay vaihtaa raporttien sarakkeen `MSN/MobilePay-lyhytnumero` nimeksi `MSN/Vipps-numero`. Kun raportti näkyy sen jälkeen ”Tuntemattomana tiedostona”, avaa Asetukset → Kirjanpito → MobilePayn raportti ja kirjoita kohtaan Lyhytnumero `MSN/Vipps-numero`. Vanhan nimen raportit (ennen 12.1.2027 ladatut) toimivat sen jälkeen vain, jos vaihdat nimen takaisin, joten lataa joulukuun ja tammikuun raportit samalla kertaa uudessa muodossa. Samalla raporttien sähköpostit alkavat tulla osoitteesta noreply@vipps.no.
+
 Jos sarakkeita on poistunut tai muoto on muuttunut muuten, älä yritä korjata sitä asetuksilla. Tee kuukausi [käsin](#kirjanpito-käsin) ja kerro muutoksesta [Issues-sivulla](https://github.com/jerealeksanteri/mobilepay-helper/issues).
 
 ### Mihin tiedostoni tallentuivat?

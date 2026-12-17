@@ -86,6 +86,8 @@ The workflow pushes with `${{ secrets.WIKI_TOKEN || github.token }}`: the secret
 6. In the repository: Settings → Secrets and variables → Actions → New repository secret, name `WIKI_TOKEN`, paste the token.
 7. Re-run the workflow: Actions → the wiki workflow → Run workflow.
 
+If the push is still refused with a fine-grained token, create a classic token (Personal access tokens → Tokens (classic)) with the `repo` scope instead and save it under the same name.
+
 The token expires; note the date, and renew the secret before it does. When it has expired, publishing fails until a new token is saved under the same name.
 
 ## Continuous integration

@@ -60,6 +60,10 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
   - on every page except the Glossary and the sidebar, the first mention of each [Glossary](Glossary.md) term (outside headings and code) is a link to that term.
 - **No real-looking data** in the guide or the wiki: every isolated run of 5–6 digits must be 12345, 23456 or 34567, and the only IBAN is the test IBAN `FI21 1234 5600 0007 85`. Write amounts with a decimal comma and dates with dots so they never look like a sales point number.
 
+## The wiki link rewrite
+
+[`scripts/wiki-links.test.sh`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/scripts/wiki-links.test.sh) checks [`scripts/wiki-links.sh`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/scripts/wiki-links.sh), which turns `Page.md` and `Page.md#anchor` links into wiki links and leaves absolute, `mailto:`, `images/` and in-page links alone. Run it with `bash scripts/wiki-links.test.sh`. The wiki workflow runs it before every publish.
+
 ## Fixtures
 
 [`src/domain/bookkeeping/fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/fixtures.ts) builds files as bytes, with invented data only:

@@ -11,7 +11,8 @@ The app is built to stop rather than guess, so a change usually shows up as one 
 | `Tuntematon tiedosto. … Puuttuvat sarakkeet: …` for a file that used to work | A column was renamed or removed |
 | `Raportista puuttuu Viesti-sarake …` although [Henkilökohtaiset tiedot](Glossary.md#henkilökohtaiset-tiedot) was selected | The message column was renamed, or the download option changed |
 | `… ei voi lukea summaksi (rivi …)` or `… ei voi lukea päivämääräksi (rivi …)` | A number or date format changed |
-| "Ei raportissa" for every payout ([tilitys](Glossary.md#tilitys)), with reports present | The reference format changed on either side, or the payer name or explanation on the statement ([tiliote](Glossary.md#tiliote)) changed (then the rows show up as unrecognised rows instead) |
+| "Poistettu 0 MobilePay-riviä", "0 täsmää" and every payout ([tilitys](Glossary.md#tilitys)) listed under "muilta kuukausilta" — **the one silent failure** | The statement-side reference no longer matches `referencePattern` (OP changed the grouping or prefix, or the merchant customised the format in the portal). Such rows are neither MobilePay rows nor suspects, so they stay on the statement ([tiliote](Glossary.md#tiliote)) and the gate opens with 0 = 0. Fix the pattern in Settings |
+| "Ei raportissa" for every payout, with reports present | The report-side `Tilaustunnus/Viite` no longer compares equal to the statement's `Viite` (format or comparison settings changed) |
 | Payouts listed under "Tunnistamattomat rivit" | The payer name or the statement explanation changed |
 | "Tuntematon rivityyppi" in a report | A new or renamed row type |
 | `Saldo ei täsmää …` or `Rivien järjestystä ei voi päätellä …` for untouched files | The order or the meaning of `Saldo` changed |

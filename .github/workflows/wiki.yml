@@ -1,0 +1,54 @@
+# Publishes docs/wiki/ to the GitHub wiki. The repository is the source of truth:
+# edits made in the wiki's web editor are overwritten on the next publish.
+# See docs/wiki/Build-and-Release.md ("Wiki publishing") for the token fallback.
+
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/wiki/**'
+      - 'scripts/wiki-links.sh'
+      - '.github/workflows/wiki.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish wiki
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the link rewrite
+        run: bash scripts/wiki-links.test.sh
+
+      - name: Clone the wiki
+        env:
+          TOKEN: ${{ secrets.WIKI_TOKEN || github.token }}
+        run: git clone "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.wiki.git" wiki
+
+      - name: Sync pages
+        run: |
+          rsync -a --delete --exclude .git docs/wiki/ wiki/
+          bash scripts/wiki-links.sh wiki
+
+      - name: Commit and push
+        run: |
+          cd wiki
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Wiki is up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish wiki from ${{ github.sha }}"
+          git push
