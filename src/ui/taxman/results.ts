@@ -32,6 +32,8 @@ export interface CardContext {
   readonly collectionMode: Set<string>;
   /** All stored decisions by event reference (for the rejected-suggestion notes). */
   readonly stored: Readonly<Record<string, readonly Decision[]>>;
+  /** Every event of the run: a ❓ payment can be linked to a registrant of any ready event. */
+  readonly events: readonly EventResult[];
 }
 
 type Tone = 'ok' | 'warn' | 'error' | 'neutral';
@@ -179,6 +181,9 @@ const registrantGroup = (r: EventResult): LinkGroup => ({
   registrants: r.registrants.map((x) => ({ id: x.registrant.id, label: x.registrant.email ? `${x.registrant.displayName} · ${x.registrant.email}` : x.registrant.displayName })),
 });
 
+/** The registrants of every ready event, grouped by event, for "Liitä ilmoittautuneeseen…". */
+const linkGroups = (events: readonly EventResult[]): LinkGroup[] => events.filter((e) => e.ready).map(registrantGroup);
+
 /* ------------------------------------------------- Payment rows (❓) */
 
 /** One payment without a registrant: link and resolve buttons. `groups` are the registrants it can be linked to. */
@@ -214,15 +219,14 @@ const PAYMENT_HEAD = [{ text: 'Nimi' }, { text: 'Summa', num: true }, { text: 'P
 export function renderUnmatched(
   list: readonly TaxPayment[], events: readonly EventResult[], h: ResultHandlers, stored: CardContext['stored'] = {},
 ): HTMLElement {
-  const ready = events.filter((e) => e.ready);
-  const groups = ready.map(registrantGroup);
-  const resolveRef = (ready[0] ?? events[0])?.event.reference ?? '';
+  const groups = linkGroups(events);
+  const resolveRef = (events.find((e) => e.ready) ?? events[0])?.event.reference ?? '';
   const refs = events.map((e) => e.event.reference);
-  const title = el('h2', { text: 'Viitteettömät MobilePay-maksut, joille ei löytynyt ilmoittautunutta', attrs: { id: 'tx-unmatched-title' } });
+  const title = el('h2', { text: 'Viitteettömät maksut, joille ei löytynyt ilmoittautunutta', attrs: { id: 'tx-unmatched-title' } });
   return el('section', { className: 'panel tx-card', attrs: { 'aria-labelledby': 'tx-unmatched-title' } }, [
     el('div', { className: 'panel__head' }, [title]),
     el('div', { className: 'panel__body panel__body--flush' }, [
-      table('Viitteettömät MobilePay-maksut', PAYMENT_HEAD, list.map((p) => paymentRow(p, groups, resolveRef, h, false, rejectsOf(stored, refs, p.id)))),
+      table('Viitteettömät maksut', PAYMENT_HEAD, list.map((p) => paymentRow(p, groups, resolveRef, h, false, rejectsOf(stored, refs, p.id)))),
     ]),
   ]);
 }
@@ -372,7 +376,7 @@ function modeToggle(ref: string, ctx: CardContext): HTMLElement {
   };
   remind.addEventListener('click', () => set(false));
   collect.addEventListener('click', () => set(true));
-  return el('div', { className: 'tx-toggle', attrs: { role: 'group', 'aria-label': 'Rivien viesti' } }, [el('span', { className: 'bk-hint', text: 'Rivien viesti:' }), remind, collect]);
+  return el('div', { className: 'tx-toggle bk-noprint', attrs: { role: 'group', 'aria-label': 'Rivien viesti' } }, [el('span', { className: 'bk-hint', text: 'Rivien viesti:' }), remind, collect]);
 }
 
 /** Event-level reminder and collection copy buttons and the toggle for the row buttons. */
@@ -403,8 +407,7 @@ function unpaidSection(r: EventResult, h: ResultHandlers, ctx: CardContext): HTM
 
 function unregisteredSection(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement | null {
   if (r.unregistered.length === 0) return null;
-  const group = registrantGroup(r);
-  const groups = r.ready ? [group] : [];
+  const groups = linkGroups(ctx.events);
   return el('section', { className: 'tx-list' }, [
     heading('info', 'Maksaneet ilman ilmoittautumista', r.unregistered.length),
     el('div', { className: 'tx-toolbar' }, [button('Kopioi lista', 'secondary', () => h.copy(unregisteredText(r), 'Lista kopioitu'), undefined, 'copy')]),

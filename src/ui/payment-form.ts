@@ -110,6 +110,7 @@ export function createPaymentForm(onChange: () => void): PaymentFormView {
       form.reset();
       salesPoint.value = salesPoint.options[0]!.value;
       syncCustomField();
+      setError(start, startError, undefined);
     },
 
     showValidation(v) {

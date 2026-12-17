@@ -302,7 +302,8 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       .map((row) => ({
         id: row.dataset.id ?? '',
         label: (row.querySelector<HTMLInputElement>('[data-role="label"]')?.value ?? '').trim(),
-        number: (row.querySelector<HTMLInputElement>('[data-role="number"]')?.value ?? '').trim(),
+        // All whitespace goes, as in validateSettings, so "12 345" is the stored 12345.
+        number: (row.querySelector<HTMLInputElement>('[data-role="number"]')?.value ?? '').replace(/\s/g, ''),
       }))
       .filter((p) => p.number !== '');
   }

@@ -16,11 +16,13 @@ export function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-export function writeJson(key: string, value: unknown): void {
+/** True when the value was stored; false when storage is unavailable (the app keeps working for this session). */
+export function writeJson(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    /* storage unavailable: the app keeps working for this session */
+    return false;
   }
 }
 
@@ -79,6 +81,7 @@ export function loadTaxmanState(): TaxmanState {
   }
 }
 
-export function storeTaxmanState(s: TaxmanState): void {
-  writeJson(STORAGE_KEYS.taxman, s);
+/** False when the state could not be stored; the UI then says so. */
+export function storeTaxmanState(s: TaxmanState): boolean {
+  return writeJson(STORAGE_KEYS.taxman, s);
 }

@@ -11,7 +11,7 @@ import { setStatus } from '../../domain/saved-link';
 import type { Settings } from '../../domain/settings';
 import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
 import { downloadRange, groupEvents, knownReferences, type TaxEvent } from '../../domain/taxman/events';
-import { suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
+import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
 import { readRegistrationTable } from '../../domain/taxman/registrations';
 import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/settings';
 import { DEFAULT_COLLECTION, DEFAULT_REMINDER } from '../../domain/taxman/settings';
@@ -128,7 +128,8 @@ export function createTaxmanView(deps: {
   async function addPaymentFiles(files: readonly File[]): Promise<void> {
     const gen = generation;
     const incoming: InputFile[] = [];
-    for (const f of files.filter((x) => /\.csv$/i.test(x.name))) {
+    // Every file goes to the readers, so a wrong one shows its message in the file list instead of vanishing.
+    for (const f of files) {
       const bytes = await readBytes(f);
       if (bytes) incoming.push({ name: f.name, bytes });
     }
@@ -138,7 +139,8 @@ export function createTaxmanView(deps: {
   }
 
   async function addRegistration(event: TaxEvent, files: readonly File[]): Promise<void> {
-    const file = files.find((x) => /\.(xlsx|csv)$/i.test(x.name));
+    // Any file goes to the reader, so a wrong one (for example an old .xls) gets its message.
+    const file = files[0];
     if (!file) return;
     const gen = generation;
     const bytes = await readBytes(file);
@@ -152,7 +154,8 @@ export function createTaxmanView(deps: {
       // The template note is true only when the template was applied, i.e. there is no stored mapping.
       const templateNote = suggestion.templateName === null ? null : `Käytetään pohjaa "${suggestion.templateName}".`;
       notes = stored ? suggestion.notes.filter((n) => n !== templateNote) : suggestion.notes;
-      mapping = stored ?? suggestion.mapping;
+      // Headers the stored mapping does not know (a changed form) get the suggested roles.
+      mapping = stored ? completeMapping(stored, suggestion.mapping, table.sheet.header) : suggestion.mapping;
     }
     registrations = { ...registrations, [event.reference]: { fileName: file.name, table, mapping, notes } };
     render();
@@ -392,11 +395,7 @@ export function createTaxmanView(deps: {
     if (!reg) return;
     registrations = { ...registrations, [event.reference]: { ...reg, mapping: m } };
     state = setMapping(state, event.reference, m);
-    try {
-      storeTaxmanState(state);
-    } catch {
-      toast('Mäppäystä ei voitu tallentaa selaimeen.', { tone: 'error' });
-    }
+    if (!storeTaxmanState(state)) toast('Mäppäystä ei voitu tallentaa selaimeen.', { tone: 'error' });
     render();
   }
 
@@ -441,11 +440,7 @@ export function createTaxmanView(deps: {
 
   function persist(next: TaxmanState, focusRef: string | null): void {
     state = next;
-    try {
-      storeTaxmanState(state);
-    } catch {
-      toast('Päätöstä ei voitu tallentaa selaimeen.', { tone: 'error' });
-    }
+    if (!storeTaxmanState(state)) toast('Päätöstä ei voitu tallentaa selaimeen.', { tone: 'error' });
     resultFocus = focusRef;
     render();
   }
@@ -486,8 +481,9 @@ export function createTaxmanView(deps: {
     };
     const multiRef = new Set(match.multiRef.map((p) => p.id));
     const hasStatement = run.files.some((f) => f.kind === 'statement' && f.ok);
-    results.replaceChildren(...match.events.map((r) =>
-      renderEventCard(r, handlers, { hasStatement, decisions: decisionCount(state, r.event.reference), multiRef, templates, collectionMode, stored: state.decisions })));
+    results.replaceChildren(...match.events.map((r) => renderEventCard(r, handlers, {
+      hasStatement, decisions: decisionCount(state, r.event.reference), multiRef, templates, collectionMode, stored: state.decisions, events: match.events,
+    })));
     unmatched.replaceChildren(...(match.unmatchedNoRef.length > 0 ? [renderUnmatched(match.unmatchedNoRef, match.events, handlers, state.decisions)] : []));
   }
 
@@ -513,11 +509,8 @@ export function createTaxmanView(deps: {
       active = true;
       const pruned = pruneState(loadTaxmanState(), knownReferences(deps.getLinks()));
       state = pruned;
-      try {
-        if (JSON.stringify(pruned) !== JSON.stringify(loadTaxmanState())) storeTaxmanState(pruned);
-      } catch {
-        /* storage unavailable: the in-memory state still works */
-      }
+      // When storage is unavailable, the in-memory state still works.
+      if (JSON.stringify(pruned) !== JSON.stringify(loadTaxmanState())) storeTaxmanState(pruned);
       render();
     },
     close: reset,
