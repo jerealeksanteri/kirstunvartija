@@ -11,6 +11,11 @@ describe('parseRoute', () => {
     expect(parseRoute('#/asetukset/pohja')).toEqual({ view: 'settings', template: true });
   });
 
+  it('maps the guide and its sections', () => {
+    expect(parseRoute('#/ohje')).toEqual({ view: 'help', section: null });
+    expect(parseRoute('#/ohje/tammikuu')).toEqual({ view: 'help', section: 'tammikuu' });
+  });
+
   it('falls back to the menu for unknown hashes', () => {
     expect(parseRoute('#/tuntematon')).toEqual({ view: 'menu' });
   });

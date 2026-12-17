@@ -17,3 +17,6 @@ export const STORAGE_KEYS = {
   saved: 'mph-saved-links-v1',
   mode: 'mph-mode',
 } as const;
+
+/** The app version, read from package.json at build time. */
+export { version as APP_VERSION } from '../package.json';

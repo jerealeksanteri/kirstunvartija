@@ -22,6 +22,7 @@ import { byId } from './ui/dom';
 import { createInstructions } from './ui/instructions';
 import { createPaymentForm } from './ui/payment-form';
 import { createBookkeepingView } from './ui/bookkeeping/view';
+import { createHelpView } from './ui/help/view';
 import { createSavedList } from './ui/saved-list';
 import { createSettingsView } from './ui/settings-view';
 import { createSummary } from './ui/summary';
@@ -37,9 +38,11 @@ const menuMain = byId('menu-view');
 const appMain = byId('main');
 const bookkeepingMain = byId('bookkeeping-view');
 const settingsMain = byId('settings-view');
-const views = [menuMain, appMain, bookkeepingMain, settingsMain];
+const helpMain = byId('help-view');
+const views = [menuMain, appMain, bookkeepingMain, settingsMain, helpMain];
 let visibleView: HTMLElement = menuMain;
 const settingsLink = byId('settings-link');
+const helpLink = byId('help-link');
 const brandTool = byId('brand-tool');
 const brandToolSep = byId('brand-tool-sep');
 
@@ -55,6 +58,7 @@ const savedList = createSavedList({
   onDelete: deleteSaved,
 });
 const bookkeepingView = createBookkeepingView({ getSettings: () => settings! });
+const helpView = createHelpView();
 const settingsView = createSettingsView({ onSave: saveSettings, onAccentPreview: applyAccent });
 
 function instructionContext(s: Settings): InstructionContext {
@@ -82,7 +86,7 @@ function applySettings(s: Settings): void {
 }
 
 /* ---------- Routing: see routing.ts for the hash → view map ---------- */
-type ViewId = 'menu-view' | 'main' | 'bookkeeping-view' | 'settings-view';
+type ViewId = 'menu-view' | 'main' | 'bookkeeping-view' | 'settings-view' | 'help-view';
 
 /** Unhides exactly one <main>. */
 function showView(id: ViewId): HTMLElement {
@@ -99,13 +103,16 @@ const TOOL_NAMES = { links: 'Link Generator', bookkeeping: "Bookkeeper's Helper"
 
 function route(): void {
   const r = parseRoute(location.hash);
-  if (r.view !== 'bookkeeping' || !settings) bookkeepingView.close();
+  // The guide keeps Bookkeeper's Helper's files and results, so you can read it mid-task and come back.
+  if ((r.view !== 'bookkeeping' && r.view !== 'help') || !settings) bookkeepingView.close();
   const setup = !settings;
   const tool = r.view === 'links' || r.view === 'bookkeeping' ? TOOL_NAMES[r.view] : null;
 
   if (setup || r.view === 'settings') {
     showView('settings-view');
     settingsView.open(setup ? 'setup' : 'edit', settings, { focusTemplate: r.view === 'settings' && r.template });
+  } else if (r.view === 'help') {
+    showView('help-view');
   } else if (r.view === 'links') {
     showView('main');
   } else if (r.view === 'bookkeeping') {
@@ -117,14 +124,18 @@ function route(): void {
 
   const inSettings = visibleView === settingsMain;
   settingsLink.hidden = setup;
+  helpLink.hidden = setup;
+  helpLink.toggleAttribute('aria-current', visibleView === helpMain);
   settingsLink.toggleAttribute('aria-current', inSettings);
   brandTool.textContent = inSettings ? '' : (tool ?? '');
   brandTool.hidden = brandToolSep.hidden = inSettings || !tool;
   if (!inSettings) {
-    document.title = tool ? `${tool} · ${APP_NAME}` : APP_NAME;
+    const inHelp = visibleView === helpMain;
+    document.title = inHelp ? `Käyttöohje · ${APP_NAME}` : tool ? `${tool} · ${APP_NAME}` : APP_NAME;
     if (settings) applyAccent(settings.accent); // drop any unsaved colour preview
   }
   window.scrollTo(0, 0);
+  if (visibleView === helpMain) helpView.open(r.view === 'help' ? r.section : null);
 }
 
 function saveSettings(s: Settings): void {
