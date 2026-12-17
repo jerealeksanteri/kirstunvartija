@@ -332,7 +332,7 @@ Hyvitys (negatiivinen) vähentää yhteissummaa, kun se on liitetty ilmoittautuj
 - **Aikaikkuna:** viitteetön maksu on tapahtuman ehdokas vain, jos sen päivä on tapahtuman aloituspäivän ja tämän päivän välillä. Ikkunan ulkopuoliset viitteettömät maksut eivät ole ehdokkaita eivätkä näy listoissa. Viitteellisiä maksuja ei rajata päivän perusteella, koska viite ratkaisee. *(Rakentajan päätös: tiedostot voivat kattaa pidemmän ajan kuin ohjeessa pyydettiin.)*
 - Vaiheen 2 ehdotukset ovat **aina ehdotuksia**, eikä niitä kohdisteta automaattisesti.
 - Jos maksu sopii useamman tapahtuman ilmoittautujalle, se näytetään ehdotuksena kaikissa, ja kun se hyväksytään yhdessä, se poistuu muista.
-- **Ehdottamatta jääneet viitteettömät MobilePay-maksut** listataan ajon yhteisenä listana: `Viitteettömät MobilePay-maksut, joille ei löytynyt ilmoittautunutta.` Niistä voi liittää maksun minkä tahansa valitun tapahtuman ilmoittautuneeseen tai merkitä sen selvitetyksi.
+- **Ehdottamatta jääneet viitteettömät maksut** listataan ajon yhteisenä listana: `Viitteettömät maksut, joille ei löytynyt ilmoittautunutta`. Listassa ovat tapahtumamyynnin MobilePay-maksut ja ne tilisiirrot, jotka olivat ehdokkaita (summa on hinnan monikerta ja päivä tapahtuman aikaikkunassa). *(Tarkennettu toteutuksessa, ks. Toteutuksen tarkennukset.)* Niistä voi liittää maksun minkä tahansa valitun tapahtuman ilmoittautuneeseen tai merkitä sen selvitetyksi.
 - MobilePay-maksut, joissa on valitsematta jääneen tapahtuman viite, ohitetaan. Niistä kerrotaan yksi rivi: `N maksua kuuluu tapahtumiin, joita ei valittu.`
 
 ### Väärä viite (ristikohdistus)
@@ -575,6 +575,19 @@ Rahastonhoitaja hyväksyi specin 17.12.2026 näillä tarkennuksilla:
 
    BCC-viesti lähtee kaikille samana, joten siinä `{nimi}` on tyhjä. Olemassa oleva mekanismi jättää rivin tai `[ … ]`-osan pois, kun paikkamerkinnällä ei ole arvoa, joten `Hei[ {nimi}],` toimii molemmissa. Toteutus: `template.ts`:n jäsennys ja `renderPlain` parametrisoidaan avainjoukolla (`renderPlainWith(template, values)`), ja nykyinen `renderPlain(template, TemplateValues)` kutsuu sitä maksuohjeen avaimilla. Maksuohjeen tuloste pysyy samana. `findTemplateIssues` saa avainjoukon parametrina. Viestipohjissa maksulinkin puuttuminen ei ole virhe.
 6. **"Tänään" aikavälin loppuna:** UI antaa paikallisen päivän (`toIsoDate(new Date())`) parametrina, ja loppu on tämä päivä. MobilePayn raportissa on vain jo tapahtuneet maksut, ja OP kirjaa saapuvan tilisiirron usein vasta seuraavana pankkipäivänä. Latausohjeessa lukee: `Tämän päivän maksut voivat puuttua vielä, ja tilisiirrot näkyvät OP:lla yleensä seuraavana pankkipäivänä. Jos odotat vielä maksuja, aja tarkistus uudelleen myöhemmin.` Tämä on yksi syy siihen, miksi tapahtuma merkitään tarkistetuksi vasta käsin.
+
+## Toteutuksen tarkennukset
+
+Toteutuksen aikana tehdyt linjaukset, jotka tarkentavat yllä olevaa (17.–18.12.2026):
+
+- **Automaattinen kohdistus** vaatii kaikki: taso Varma, maksussa on tämän tapahtuman oma viite, maksulle jää täsmälleen yksi ehdokas (kokonaan maksaneet pois lukien), maksu ei ole hyvitys, eikä maksulle ole tässä tapahtumassa yhtään hylkäystä. Pelkällä summalla ratkaistu tasapeli on ehdotus.
+- **Ei kuulu tälle:** automaattisesti kohdistetun maksun voi hylätä. Hylkäyksen jälkeen maksu ei enää kohdistu automaattisesti siihen tapahtumaan, ja hylkäyksen voi kumota.
+- **Usean tapahtuman viite:** maksu näkyy jokaisen nimetyn tapahtuman ❓-listassa, mutta sitä ei lasketa minkään tapahtuman saatuun summaan. Myöskään erikseen selvitetyksi merkittyjä maksuja ei lasketa saatuun summaan.
+- **Viitteettömät tilisiirrot:** ehdokkaaksi kelpaava tilisiirto, jolle ei löydy ehdotusta, näytetään yhteisessä viitteettömien maksujen listassa eikä katoa.
+- **Hylätyt ehdotukset:** hylätty maksu, joka ei muuten näkyisi kortissa, listataan kohdassa Hylätyt ehdotukset, jossa hylkäyksen voi kumota.
+- **0 € ilmoittautunut** näkyy maksaneena eikä saa muistutusta.
+- **Kaksi päätöstä samalle maksulle eri tapahtumissa:** pienempi viite voittaa, jotta tulos ei riipu valintajärjestyksestä.
+- **Hintaluokat tallennetaan vain niiltä vastausvaihtoehdoilta, joille on annettu summa**, ja hintaluokkaa ehdotetaan automaattisesti vain sarakkeelle, jossa on enintään 12 eri vastausta.
 
 ## Jatkokehitys (erillinen tehtävä, ei tässä työssä)
 
