@@ -602,7 +602,9 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .help__content h1 { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; }
 .help__content h2 { font-size: 20px; font-weight: 600; margin-top: 20px; }
 .help__content h3 { font-size: 16px; font-weight: 600; margin-top: 8px; }
-.help__content :is(h1, h2, h3) { scroll-margin-top: calc(var(--topbar-h) + 16px); }
+/* Message headings in "Viestit ja niiden korjaaminen": a heading, not bold body text. */
+.help__content h4 { font-size: 15px; font-weight: 600; color: var(--ink); margin-top: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.help__content :is(h1, h2, h3, h4) { scroll-margin-top: calc(var(--topbar-h) + 16px); }
 .help__content :is(ul, ol) { padding-left: 22px; display: grid; gap: 4px; }
 .help__content a { color: var(--accent); }
 .help__content img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }

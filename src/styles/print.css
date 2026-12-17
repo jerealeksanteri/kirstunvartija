@@ -25,6 +25,6 @@
   #help-view .help__toc { display: none !important; }
   #help-view { max-width: none; }
   #help-view .help__content a { color: inherit; text-decoration: none; }
-  #help-view .help__content :is(h2, h3) { break-after: avoid; }
+  #help-view .help__content :is(h2, h3, h4) { break-after: avoid; }
   #help-view .help__content img { break-inside: avoid; }
 }

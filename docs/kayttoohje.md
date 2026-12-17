@@ -43,7 +43,7 @@ MobilePay Helperissä on kaksi työkalua. Ne käyttävät samoja asetuksia.
 
 Sovellus avautuu aloitusvalikkoon. Siinä on kortit Link Generator, Bookkeeper's Helper ja Käyttöohje.
 
-![Aloitusvalikon Käyttöohje-kortti](../public/ohje/aloitusvalikko.png)
+![Aloitusvalikko, jossa kortit Link Generator, Bookkeeper's Helper ja Käyttöohje](../public/ohje/aloitusvalikko.png)
 
 Yläpalkissa on aina:
 
@@ -87,7 +87,7 @@ Kirjanpito-osiossa ovat säännöt, joilla Bookkeeper's Helper tunnistaa MobileP
 
 Muuta osiota vain, jos MobilePayn tai OP:n tiedostot muuttuvat. Merkkejä siitä:
 
-- tiedostolista sanoo "Tuntematon tiedosto" ja luettelee puuttuvat sarakkeet
+- tiedostolista sanoo ”Tuntematon tiedosto” ja luettelee puuttuvat sarakkeet
 - tiliotteen MobilePay-rivi jää tunnistamatta, koska MobilePay on vaihtanut nimeään
 - raportissa on uusi rivityyppi.
 
@@ -128,7 +128,7 @@ Täytä kohta **Maksun tiedot**:
 5. **Vakioviite** (valinnainen): kirjanpito-ohjelman (esim. Kitsas) vakioviite, joka kertoo, mihin tapahtumaan maksu kuuluu. Sovellus tarkistaa viitteen tarkistenumeron.
 6. **Lukitse viesti:** kun ruutu on valittu, maksaja ei voi muuttaa viitettä. Summaa lukitus ei koske.
 
-**Käytä vakioviitettä aina, kun voit.** Viite kulkee maksun viestinä MobilePayn raporttiin, ja Bookkeeper's Helper jakaa myynnin sen perusteella tapahtumille. Ilman viitettä maksut jäävät riville "Myynti ilman viitettä", ja kohdistat ne itse.
+**Käytä vakioviitettä aina, kun voit.** Viite kulkee maksun viestinä MobilePayn raporttiin, ja Bookkeeper's Helper jakaa myynnin sen perusteella tapahtumille. Maksut ilman viitettä jäävät riville ”Myynti ilman viitettä”, ja kohdistat ne itse. Jos myyntipaikan yhdessäkään maksussa ei ole viitettä, koko myynti on yhdellä rivillä ”Myynti”.
 
 Kun tiedot ovat valmiit, **Yhteenveto** näyttää tilan Valmis, maksulinkin ja QR-koodin. Painikkeet:
 
@@ -170,7 +170,7 @@ Sovellus tekee niistä:
 - jokaisen myyntipaikan tositteen liitteen
 - täsmäytyksen jokaisesta tilityksestä.
 
-Tiedostoja ei tallenneta. Sovellus unohtaa ne, kun poistut sivulta.
+Tiedostoja ei tallenneta. Sovellus unohtaa ne, kun poistut Bookkeeper's Helperistä (ohjeessa käynti ei tyhjennä niitä).
 
 Alla on kuukauden työnkulku vaihe vaiheelta.
 
@@ -214,9 +214,9 @@ Tulokset näkyvät tiedostolistan alla. Lue ne ylhäältä alas.
 
 - **Tiliotteen tapahtumat:** ensimmäinen ja viimeinen kirjauspäivä tiliotteella. Se alkaa usein vasta kuun ensimmäisen päivän jälkeen. Se on normaalia.
 - **Rivejä yhteensä**, **Poistetaan (MobilePay)** ja **Jää tiliotteelle.**
-- Tilitysten tilat, esimerkiksi "10 täsmää". Kaikkien pitäisi täsmätä.
-- **Huomioitavaa** (harmaa laatikko): tietoa, joka ei vaadi toimia. Esimerkiksi "2 tilitystä muilta kuukausilta, ei vaikutusta." on normaali, kun raportin aikaväli on väljä.
-- **Tarkista ennen kirjausta** (keltainen laatikko): asioita, jotka katsot kirjatessasi. Kuvan hyvitys ja kaksi riviä "ei ole vielä tilitetty" ovat normaaleja. Hyvitys kirjataan omana rivinään, ja tilittämättömät rivit tulevat seuraavan kuun tiliotteelle.
+- Tilitysten tilat, esimerkiksi ”10 täsmää”. Kaikkien pitäisi täsmätä.
+- **Huomioitavaa** (harmaa laatikko): tietoa, joka ei vaadi toimia. Esimerkiksi ”2 tilitystä muilta kuukausilta, ei vaikutusta.” on normaali, kun raportin aikaväli on väljä.
+- **Tarkista ennen kirjausta** (keltainen laatikko): asioita, jotka katsot kirjatessasi. Kuvan hyvitys ja kaksi riviä ”ei ole vielä tilitetty” ovat normaaleja. Hyvitys kirjataan omana rivinään, ja tilittämättömät rivit tulevat seuraavan kuun tiliotteelle.
 - **Puhdistettua tiliotetta ja tositerivejä ei voi ladata** (punainen laatikko) tulee näkyviin vain, kun jokin estää latauksen. Laatikko kertoo syyn ja korjausohjeen.
 - **Tulosta** tulostaa yhteenvedon ja tulokset. Tulosteessa ei näy maksajien nimiä eikä viestejä.
 
@@ -236,7 +236,7 @@ Jokaisen viestin selitys on kohdassa [Viestit ja niiden korjaaminen](#viestit-ja
 
 Jokaisen luvun vieressä on kopiointipainike. Se kopioi luvun muodossa `1234,50`, jonka voit liittää kirjanpito-ohjelmaan.
 
-Sivun lopussa on täsmäytysrivi, esimerkiksi "Kuukauden netto 1 520,40 € = 1 520,40 €. Tiliotteen MobilePay-rivit yhteensä 1 520,40 €." Luvut ovat aina samat, kun lataus on sallittu.
+Sivun lopussa on täsmäytysrivi, esimerkiksi ”Kuukauden netto 1 520,40 € = 1 520,40 €. Tiliotteen MobilePay-rivit yhteensä 1 520,40 €.” Luvut ovat aina samat, kun lataus on sallittu.
 
 ### 5. Lataa puhdistettu tiliote ja tuo se kirjanpitoon
 
@@ -252,13 +252,13 @@ Kirjaa jokaisesta myyntipaikan kortista yksi tosite kirjanpito-ohjelmaan (esim. 
 
 | Rivi | Puoli | Mitä se on |
 |---|---|---|
-| Pankki | debet | Netto eli pankkiin tullut raha. Kirjaa se pankkitilille. |
-| MobilePay-palkkiot | debet | MobilePayn palkkiot. Kirjaa ne palvelumaksujen kulutilille. |
+| Pankki | debet | Netto eli pankkiin tullut raha. Tavallisesti se kirjataan pankkitilille. |
+| MobilePay-palkkiot | debet | MobilePayn palkkiot. Kirjaa ne kulutilille kirjanpitäjän harkinnan mukaan, esimerkiksi palvelumaksuihin. |
 | Myynti, viite `<viite>` | kredit | Vakioviitteen myynti brutto. Viite kertoo, mille tapahtumalle tai tilille myynti kuuluu. |
-| Myynti ilman viitettä | kredit | Maksut, joissa ei ole kelvollista vakioviitettä. Kohdista ne itse. |
+| Myynti ilman viitettä | kredit | Maksut, joissa ei ole kelvollista vakioviitettä. Rivi on mukana vain, kun myyntipaikalla on viitejako. Kohdista ne itse. |
 | Myynti | kredit | Koko myynti brutto, kun myyntipaikalla ei ole viitejakoa. |
-| Hyvitys `<päivä>` | debet | Asiakkaalle palautettu maksu. Merkintä "valitse tili Kitsaassa": kirjaa se samalle tilille ja kohteelle kuin alkuperäinen myynti. |
-| muu rivityyppi | debet tai kredit | Esimerkiksi Laskutettu saldon korotus, Hyvityslasku tai Korjaus. Merkintä "valitse tili Kitsaassa": valitse tili itse. |
+| Hyvitys `<päivä>` | debet | Asiakkaalle palautettu maksu. Merkintä ”valitse tili Kitsaassa”: kirjaa se samalle tilille ja kohteelle kuin alkuperäinen myynti. |
+| muu rivityyppi | debet tai kredit | Esimerkiksi Laskutettu saldon korotus, Hyvityslasku tai Korjaus. Merkintä ”valitse tili Kitsaassa”: valitse tili itse. |
 
 Tositteen alla lukee **Yhteensä (debet = kredit)**. Tosite on aina tasapainossa.
 
@@ -287,7 +287,7 @@ Näin teet kuukauden ilman sovellusta. Tee näin myös silloin, kun sovelluksen 
 
 ## Viestit ja niiden korjaaminen
 
-Tässä ovat kaikki sovelluksen viestit. Lainausmerkeissä on teksti sellaisena kuin sovellus sen näyttää. Kohdat kuten `<myyntipaikka>` vaihtelevat. Kun myyntipaikan nimi on tiedossa, sovellus näyttää nimen ja numeron, esimerkiksi "Tapahtumat (12345)".
+Tässä ovat kaikki sovelluksen viestit. Lainausmerkeissä on teksti sellaisena kuin sovellus sen näyttää. Kohdat kuten `<myyntipaikka>` vaihtelevat. Useimmissa viesteissä myyntipaikka näkyy nimenä ja numerona, esimerkiksi ”Tapahtumat (12345)”, kun nimi on tiedossa. Osa viesteistä ja täsmäytystaulukko näyttävät vain numeron, ja ”ei ole vielä tilitetty” -viesti vain nimen.
 
 Viestejä on kolmenlaisia:
 
@@ -499,7 +499,7 @@ Nämä eivät estä latausta.
 
 **Mitä se tarkoittaa:** myyntipaikan saldo meni miinukselle, esimerkiksi hyvitysten takia. MobilePay laskuttaa erotuksen erikseen. Raportissa on rivi Laskutettu saldon korotus, ja tositteella on siitä oma rivinsä.
 
-**Mitä teet:** valitse tositteen rivin tili itse. Kun maksat MobilePayn laskun, kirjaa maksu niin, että se kuittaa tämän rivin.
+**Mitä teet:** valitse tositteen rivin tili kirjanpitäjän harkinnan mukaan, esimerkiksi tili, jolle MobilePayn lasku myöhemmin kirjataan. Kun maksat laskun, kirjaa maksu niin, että se kuittaa tämän rivin.
 
 #### Tuntematon rivityyppi
 
@@ -595,15 +595,17 @@ Nämä eivät estä latausta.
 
 ## Tammikuu: edellisen vuoden myynnit
 
-Tammikuun tiliotteella on tilityksiä, joihin kuuluu joulukuun myyntiä. Esimerkiksi 2.1. tilitetty tilitys voi sisältää myyntiä 30.12.–1.1. Tilikausi on kalenterivuosi, joten joulukuun osa kuuluu edelliselle vuodelle.
+Tammikuun tiliotteella on tilityksiä, joihin kuuluu joulukuun myyntiä. Esimerkiksi 2.1. tilitetty tilitys voi sisältää myyntiä 30.12.–1.1. Sovellus olettaa, että tilikausi on kalenterivuosi, joten se laskee joulukuun osan edelliselle vuodelle.
 
 Sovellus jakaa tällaisen tilityksen rivi riviltä. Ratkaisevaa on rivin oma kirjauspäivä MobilePayn raportissa:
 
 - Joulukuun rivit näkyvät omassa osiossaan **Edellisen vuoden myynnit (siirtosaamiset)**. Siinä on jokaisesta myyntipaikasta samat luvut kuin tavallisissa korteissa: brutto, hyvitykset, palkkiot, netto, viitejako ja tositerivit.
-- Tammikuun rivit ovat tavallisesti kohdassa Summat myyntipaikoittain.
+- Tammikuun rivit näkyvät tavalliseen tapaan kohdassa Summat myyntipaikoittain.
 - Edellisen vuoden osion tositteella pankkirivin nimi on **Netto (siirtosaamisia vastaan)**.
 
-Kuukauden netto ja edellisen vuoden netto ovat yhteensä sama kuin tiliotteen MobilePay-rivit. Sivun lopun täsmäytysrivi näyttää tämän, esimerkiksi "Kuukauden netto 820,00 € + edellisen vuoden netto 140,50 € = 960,50 €. Tiliotteen MobilePay-rivit yhteensä 960,50 €."
+**Jos yhdistyksen tilikausi päättyy muulloin kuin vuodenvaihteessa,** älä käytä Edellisen vuoden myynnit -osion jakoa sellaisenaan, koska sovellus jakaa rivit aina vuodenvaihteessa. Tee tilikauden vaihteen jako käsin tai kysy kirjanpitäjältä.
+
+Kuukauden netto ja edellisen vuoden netto ovat yhteensä sama kuin tiliotteen MobilePay-rivit. Sivun lopun täsmäytysrivi näyttää tämän, esimerkiksi ”Kuukauden netto 820,00 € + edellisen vuoden netto 140,50 € = 960,50 €. Tiliotteen MobilePay-rivit yhteensä 960,50 €.”
 
 Kirjaa näin:
 
@@ -629,12 +631,12 @@ Laskenta käyttää raportista vain summia, päivämääriä, rivityyppejä, vii
 **Mitä sovellus tallentaa:** vain tälle koneelle (selainversiossa tähän selaimeen)
 
 - asetukset
-- teeman (vaalea tai tumma)
+- teeman (järjestelmän mukaan, vaalea tai tumma)
 - tallennetut maksulinkit.
 
 **Mitä sovellus ei tallenna:**
 
-- Pudottamiasi tiedostoja eikä tuloksia. Ne ovat vain muistissa ja unohtuvat, kun poistut Bookkeeper's Helperistä tai valitset Tyhjennä. Ohjeen lukeminen välillä ei tyhjennä niitä.
+- Pudottamiasi tiedostoja eikä tuloksia. Ne ovat vain muistissa ja unohtuvat, kun poistut Bookkeeper's Helperistä tai valitset Tyhjennä (ohjeessa käynti ei tyhjennä niitä).
 - Henkilötietoja.
 - Sovellus ei lähetä mitään verkkoon. Linkit avautuvat selaimessa vain, kun itse valitset ne.
 
@@ -661,7 +663,9 @@ xattr -cr "/Applications/MobilePay Helper.app"
 
 Windowsin SmartScreen varoittaa, koska sovellusta ei ole allekirjoitettu. Valitse varoituksessa **Lisätietoja** ja sitten **Suorita silti**.
 
-Linuxissa tee AppImage-tiedostosta suoritettava tai asenna `.deb`- tai `.rpm`-paketti.
+### Sovelluksen asentaminen Linuxissa
+
+Tee AppImage-tiedostosta suoritettava tai asenna `.deb`- tai `.rpm`-paketti.
 
 ### Linkki ei aukea
 
