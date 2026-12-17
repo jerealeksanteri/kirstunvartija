@@ -1,8 +1,8 @@
-# MobilePay Link Generator
+# MobilePay Helper
 
-Creates MobilePay payment links, QR codes and e-mail-ready payment instructions for associations (yhdistykset). Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
+MobilePay Helper bundles two tools for associations (yhdistykset): a payment-link tool (MobilePay payment links, QR codes and e-mail-ready payment instructions) and a bookkeeping aid that turns MobilePay reports and a bank statement into settlement summaries. Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
 
-Everything (settings and saved links) is stored in the browser's localStorage only. Nothing is sent anywhere.
+Everything (settings and saved links) is stored in the browser's localStorage only. Nothing is sent anywhere. Files dropped into the Bookkeeper's Helper are handled only in memory (see below).
 
 ## Features
 
@@ -11,15 +11,36 @@ Everything (settings and saved links) is stored in the browser's localStorage on
 - **Payment instructions:** bilingual (FI/EN) by default. They copy as formatted e-mail (Gmail/Outlook) with a plain-text fallback.
 - **Custom instruction template (optional):** placeholders, simple formatting, and a live preview. Edit under *Asetukset → Maksuohjepohja*.
 - **Themes:** seven accent colour packs, plus light/dark mode (top bar).
+- **Bookkeeper's Helper:** cleans the monthly bank statement and settles MobilePay reports (see below).
 - **Backup:** export/import settings as a JSON file, e.g. to hand over to the next treasurer.
+
+## Bookkeeper's Helper
+
+A second tool for the treasurer or bookkeeper. Drop in the month's OP bank statement and the MobilePay settlement reports, and it produces:
+
+- the bank statement with the MobilePay settlement rows removed, ready to import into Kitsas;
+- per-sales-point totals, split by vakioviite (standard reference), with balanced voucher lines;
+- a reconciliation of every settlement against the statement;
+- in January, the previous-year portion of the settlements.
+
+Downloads stay blocked until every removed statement row has a matching voucher line, so nothing slips through unbooked.
+
+**What to export**
+
+- **OP:** the account statement for the month, as CSV.
+- **MobilePay:** the reports from the MobilePay portal, as CSV. Select *Henkilökohtaiset tiedot* (personal details) when exporting, otherwise the Viesti column (the vakioviite) is missing and the split cannot be made. Any date range that covers the month works (e.g. year to date). Use one combined file or one file per sales point.
+
+**Privacy:** files are processed only in memory and forgotten when you leave the page. Nothing is uploaded.
+
+The recognition rules and column names live under *Asetukset → Kirjanpito*. Change them only if OP or MobilePay change their file formats.
 
 ## Download
 
-Installers for macOS (Apple Silicon and Intel), Windows and Linux are on the [Releases page](https://github.com/jerealeksanteri/mobilepay-link-generator/releases/latest).
+Installers for macOS (Apple Silicon and Intel), Windows and Linux are on the [Releases page](https://github.com/jerealeksanteri/mobilepay-helper/releases/latest).
 
 The builds are not signed with paid developer certificates, so the first launch shows a warning:
 
-- **macOS:** open the app once, dismiss the warning, then choose *System Settings → Privacy & Security → Open Anyway*. If macOS says the app is damaged, run `xattr -cr "/Applications/MobilePay Link Generator.app"`.
+- **macOS:** open the app once, dismiss the warning, then choose *System Settings → Privacy & Security → Open Anyway*. If macOS says the app is damaged, run `xattr -cr "/Applications/MobilePay Helper.app"`.
 - **Windows:** in the SmartScreen dialog, choose *More info → Run anyway*.
 - **Linux:** make the AppImage executable (`chmod +x`), or install the `.deb` / `.rpm`.
 
@@ -77,6 +98,7 @@ src/
     template.ts            Instruction template engine → plain text + e-mail HTML
     instructions.ts        Payment + settings → instructions
     settings.ts            Settings model, validation, import/export format
+  domain/bookkeeping/      Bookkeeper's Helper logic: CSV parsing, statement cleaning, settlements, reconciliation
     accents.ts             Accent colour packs
     format.ts              Number, date and file-name formatting
   services/                Browser APIs behind small wrappers
@@ -86,6 +108,7 @@ src/
     files.ts               File picker (import)
     platform.ts            Browser vs. desktop: save dialogs, opening links
   ui/                      One module per part of the page
+  ui/bookkeeping/          Bookkeeper's Helper view, cards and results
     settings-view.ts       Settings page and first-launch setup
     payment-form.ts        "Maksun tiedot" form
     summary.ts             "Yhteenveto" panel

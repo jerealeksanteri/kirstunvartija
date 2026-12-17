@@ -30,3 +30,7 @@ Thumbs.db
 .claude/settings.local.json
 .playwright-mcp/
 .impeccable/
+
+# Local agent workspaces
+.claude/worktrees/
+.superpowers/

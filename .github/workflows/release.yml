@@ -94,11 +94,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: MobilePay Link Generator v__VERSION__
+          releaseName: MobilePay Helper v__VERSION__
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
           releaseBody: |
+            Kaksi työkalua: Link Generator (maksulinkit, QR-koodit ja maksuohjeet) ja Bookkeeper's Helper (OP-tiliote ja MobilePay-raportit Kitsas-tuontia varten).
+
             ## Lataus
 
             | Käyttöjärjestelmä | Tiedosto |
@@ -111,7 +113,7 @@ jobs:
 
             Sovellusta ei ole allekirjoitettu maksullisilla kehittäjävarmenteilla, joten käyttöjärjestelmä varoittaa ensimmäisellä kerralla:
 
-            - **macOS:** avaa sovellus kerran, sulje varoitus, ja valitse *Järjestelmäasetukset → Tietosuoja ja turvallisuus → Avaa silti*. Jos macOS sanoo sovelluksen olevan vahingoittunut, aja Päätteessä `xattr -cr "/Applications/MobilePay Link Generator.app"`.
+            - **macOS:** avaa sovellus kerran, sulje varoitus, ja valitse *Järjestelmäasetukset → Tietosuoja ja turvallisuus → Avaa silti*. Jos macOS sanoo sovelluksen olevan vahingoittunut, aja Päätteessä `xattr -cr "/Applications/MobilePay Helper.app"`.
             - **Windows:** SmartScreen-ikkunassa valitse *Lisätietoja → Suorita silti*.
             - **Linux (AppImage):** anna tiedostolle suoritusoikeus (`chmod +x`) ja käynnistä.
 

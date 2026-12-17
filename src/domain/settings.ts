@@ -1,3 +1,4 @@
+import { DEFAULT_BOOKKEEPING, parseBookkeeping, validateBookkeeping, type BookkeepingSettings } from './bookkeeping/settings';
 import { ACCENTS, DEFAULT_ACCENT_ID } from './accents';
 import { formatIban, isValidBic, isValidIban, normaliseBic } from './iban';
 import { isValidPhone } from './payment';
@@ -24,15 +25,16 @@ export interface Settings {
   readonly accent: string;
   /** Custom payment-instruction template, or null for the built-in default. */
   readonly template: string | null;
+  readonly bookkeeping: BookkeepingSettings;
 }
 
 /** Same shape as Settings, but values are raw user input. */
 export type SettingsDraft = Settings;
 
-/** Field errors keyed by "name" | "iban" | "bic" | "sp:<id>:label" | "sp:<id>:number". */
+/** Field errors keyed by "name" | "iban" | "bic" | "sp:<id>:label" | "sp:<id>:number" | "bk:*" (see bookkeeping/settings). */
 export type SettingsErrors = Readonly<Record<string, string>>;
 
-export const SETTINGS_FILE_APP = 'mobilepay-link-generator';
+export const SETTINGS_FILE_APP = 'mobilepay-helper';
 
 export function newId(): string {
   return Math.random().toString(36).slice(2, 10);
@@ -44,6 +46,7 @@ export function emptySettings(): SettingsDraft {
     salesPoints: [{ id: newId(), label: '', number: '' }],
     accent: DEFAULT_ACCENT_ID,
     template: null,
+    bookkeeping: DEFAULT_BOOKKEEPING,
   };
 }
 
@@ -72,7 +75,10 @@ export function validateSettings(d: SettingsDraft): { settings: Settings | null;
     salesPoints.push({ id: sp.id, label, number });
   }
 
-  if (Object.keys(errors).length) return { settings: null, errors };
+  const bk = validateBookkeeping(d.bookkeeping);
+  Object.assign(errors, bk.errors);
+
+  if (Object.keys(errors).length || !bk.settings) return { settings: null, errors };
 
   const template = d.template?.trim() && d.template.trim() !== DEFAULT_TEMPLATE.trim() ? d.template : null;
   return {
@@ -81,6 +87,7 @@ export function validateSettings(d: SettingsDraft): { settings: Settings | null;
       salesPoints,
       accent: ACCENTS.some((a) => a.id === d.accent) ? d.accent : DEFAULT_ACCENT_ID,
       template,
+      bookkeeping: bk.settings,
     },
     errors,
   };
@@ -88,7 +95,7 @@ export function validateSettings(d: SettingsDraft): { settings: Settings | null;
 
 /** JSON written by "Vie asetukset". */
 export function toSettingsFile(s: Settings): object {
-  return { app: SETTINGS_FILE_APP, version: 1, ...s, salesPoints: s.salesPoints.map(({ label, number }) => ({ label, number })) };
+  return { app: SETTINGS_FILE_APP, version: 2, ...s, salesPoints: s.salesPoints.map(({ label, number }) => ({ label, number })) };
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
@@ -111,5 +118,6 @@ export function parseSettings(data: unknown): SettingsDraft | null {
       .map((p) => ({ id: str(p.id) || newId(), label: str(p.label), number: str(p.number) })),
     accent: str(o.accent) || DEFAULT_ACCENT_ID,
     template: typeof o.template === 'string' ? o.template : null,
+    bookkeeping: parseBookkeeping(o.bookkeeping),
   };
 }

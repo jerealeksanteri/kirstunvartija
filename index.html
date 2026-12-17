@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MobilePay Link Generator</title>
-  <meta name="description" content="Koosta MobilePay-maksulinkki, QR-koodi ja maksuohje yhdistyksen maksuille.">
+  <title>MobilePay Helper</title>
+  <meta name="description" content="MobilePay Helper: maksulinkkien, QR-koodien ja maksuohjeiden koostaminen sekä MobilePay-raporttien kirjanpitoaineisto yhdistyksen rahastonhoitajalle.">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141922" media="(prefers-color-scheme: dark)">
   <!-- Replaced at runtime with the chosen accent colour -->
@@ -33,6 +33,8 @@
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></symbol>
     <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
   </svg>
 
@@ -42,9 +44,11 @@
     <div class="container topbar__inner">
       <a class="brand" href="#/">
         <span class="brand__mark" aria-hidden="true"><svg class="icon"><use href="#i-link"/></svg></span>
-        <span class="brand__name">MobilePay Link Generator</span>
+        <span class="brand__name">MobilePay Helper</span>
         <span class="brand__sep" id="brand-sep" aria-hidden="true" hidden>/</span>
         <span class="brand__org" id="brand-org"></span>
+        <span class="brand__sep" aria-hidden="true" id="brand-tool-sep" hidden>/</span>
+        <span class="brand__tool" id="brand-tool" hidden></span>
       </a>
 
       <div class="topbar__actions">
@@ -73,7 +77,32 @@
     </div>
   </header>
 
-  <main id="main" class="container page" tabindex="-1">
+  <main id="menu-view" class="container page" tabindex="-1" aria-labelledby="menu-title">
+    <div class="page-head">
+      <h1 id="menu-title">Mitä haluat tehdä?</h1>
+      <p>Valitse työkalu. Asetukset ovat yhteiset molemmille.</p>
+    </div>
+    <div class="menu">
+      <a class="menu-card" href="#/linkit">
+        <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-link"/></svg></span>
+        <span class="menu-card__text">
+          <span class="menu-card__title">Link Generator</span>
+          <span class="menu-card__desc">Luo MobilePay-linkki, QR-koodi ja maksuohje tapahtuman maksuille.</span>
+        </span>
+        <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+      </a>
+      <a class="menu-card" href="#/kirjanpito">
+        <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-book"/></svg></span>
+        <span class="menu-card__text">
+          <span class="menu-card__title">Bookkeeper's Helper</span>
+          <span class="menu-card__desc">Muuta MobilePay-raportit kirjanpitoon tuotavaksi aineistoksi.</span>
+        </span>
+        <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+      </a>
+    </div>
+  </main>
+
+  <main id="main" class="container page" tabindex="-1" hidden>
     <div class="page-head">
       <h1>Maksulinkit</h1>
       <p>Täytä summa ja vakioviite. Saat MobilePay-linkin, QR-koodin ja maksuohjeen suomeksi ja englanniksi.</p>
@@ -227,6 +256,43 @@
     </section>
   </main>
 
+  <!-- Bookkeeping tool; filled in by its own view module -->
+  <main id="bookkeeping-view" class="container page" tabindex="-1" hidden aria-labelledby="bookkeeping-title">
+    <div class="page-head">
+      <h1 id="bookkeeping-title">Kirjanpito</h1>
+      <p>Pudota tähän kuukauden OP:n tiliote ja MobilePayn raportit (CSV). Sovellus täsmäyttää tilitykset ja puhdistaa tiliotteen.</p>
+      <p class="page-head__privacy">Tiedostoja ei tallenneta. Ne unohdetaan, kun poistut tältä sivulta.</p>
+    </div>
+
+    <section class="panel bk-noprint" aria-labelledby="bk-intake-title">
+      <div class="panel__head">
+        <h2 id="bk-intake-title">Tiedostot</h2>
+        <button class="btn btn--ghost btn--sm" type="button" id="bk-clear" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Tyhjennä
+        </button>
+      </div>
+      <div class="panel__body bk-intake">
+        <div class="dropzone" id="bk-drop">
+          <svg class="icon dropzone__icon" aria-hidden="true"><use href="#i-upload"/></svg>
+          <p class="dropzone__title">Pudota CSV-tiedostot tähän</p>
+          <p class="dropzone__text">tai valitse ne koneelta</p>
+          <button class="btn btn--secondary" type="button" id="bk-pick">Valitse tiedostot</button>
+          <input type="file" id="bk-input" multiple accept=".csv,text/csv" hidden aria-label="Valitse CSV-tiedostot">
+        </div>
+        <ul class="file-list" id="bk-files" aria-label="Lisätyt tiedostot"></ul>
+      </div>
+    </section>
+
+    <section class="panel" id="bk-summary" aria-labelledby="bk-summary-title" aria-live="polite" hidden>
+      <div class="panel__head">
+        <h2 id="bk-summary-title">Yhteenveto</h2>
+      </div>
+      <div class="panel__body" id="bk-summary-body"></div>
+    </section>
+
+    <div id="bk-results"></div>
+  </main>
+
   <!-- Settings; also the first-launch setup -->
   <main id="settings-view" class="container page settings-page" tabindex="-1" hidden aria-labelledby="settings-title">
     <div class="page-head">
@@ -336,6 +402,50 @@
           <div class="template-editor__preview">
             <p class="field__label">Esikatselu <span class="field__optional">esimerkkimaksulla</span></p>
             <div class="email-preview" id="tpl-preview" role="document" aria-label="Pohjan esikatselu"></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="panel template-panel" id="bookkeeping-panel">
+        <summary class="panel__head">
+          <div class="panel__titles">
+            <h2>Kirjanpito <span class="field__optional">valinnainen</span></h2>
+            <p class="panel__desc">Tunnistussäännöt ja sarakenimet. Muuta vain, jos MobilePayn tai OP:n tiedostot muuttuvat.</p>
+          </div>
+          <svg class="icon template-panel__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <div class="panel__body bk-form">
+          <div class="field">
+            <label class="field__label" for="bk-payer-names">Maksajan nimet (yksi per rivi)</label>
+            <textarea class="textarea" id="bk-payer-names" rows="3" spellcheck="false" data-field="bk:payerNames"></textarea>
+            <p class="field__msg field__msg--error" data-error="bk:payerNames"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="bk-explanation">Tiliotteen selitys</label>
+            <input class="input" id="bk-explanation" type="text" autocomplete="off" data-field="bk:statementExplanation">
+            <p class="field__msg field__msg--error" data-error="bk:statementExplanation"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="bk-pattern">Tilitysviitteen rakenne</label>
+            <input class="input input--mono" id="bk-pattern" type="text" spellcheck="false" autocomplete="off" data-field="bk:referencePattern">
+            <p class="field__hint"><span>Säännöllinen lauseke. Ryhmä <code>(?&lt;myyntipaikka&gt;…)</code> on pakollinen, <code>(?&lt;paiva&gt;…)</code> (PPKKVV) valinnainen.</span></p>
+            <p class="field__msg field__msg--error" data-error="bk:referencePattern"></p>
+          </div>
+          <label class="check" for="bk-ignore-spaces">
+            <input id="bk-ignore-spaces" type="checkbox">
+            <span><span class="check__title">Poista välilyönnit</span></span>
+          </label>
+          <label class="check" for="bk-ignore-zeros">
+            <input id="bk-ignore-zeros" type="checkbox">
+            <span><span class="check__title">Poista etunollat</span></span>
+          </label>
+          <fieldset class="bk-group"><legend class="field__label">Rivityypit (MobilePayn raportti)</legend><div class="bk-grid" id="bk-types"></div></fieldset>
+          <fieldset class="bk-group"><legend class="field__label">OP:n tiliote</legend><div class="bk-grid" id="bk-op"></div></fieldset>
+          <fieldset class="bk-group"><legend class="field__label">MobilePayn raportti</legend><div class="bk-grid" id="bk-mp"></div></fieldset>
+          <div>
+            <button type="button" class="btn btn--ghost btn--sm" id="bk-reset">
+              <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Palauta oletukset
+            </button>
           </div>
         </div>
       </details>

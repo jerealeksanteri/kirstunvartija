@@ -1,5 +1,7 @@
+import { APP_NAME } from '../config';
 import { ACCENTS, DEFAULT_ACCENT_ID, accentById } from '../domain/accents';
 import { slugify, toIsoDate } from '../domain/format';
+import { DEFAULT_BOOKKEEPING, type BookkeepingSettings, type MpColumns, type MpTypes, type OpColumns } from '../domain/bookkeeping/settings';
 import { formatIban } from '../domain/iban';
 import { buildInstructions } from '../domain/instructions';
 import { buildPaymentUrl, isValidPhone, type Payment } from '../domain/payment';
@@ -12,6 +14,22 @@ import { pickTextFile } from '../services/files';
 import { saveFile } from '../services/platform';
 import { byId, el, icon } from './dom';
 import { toast } from './toast';
+
+const TYPE_LABELS: Record<keyof MpTypes, string> = {
+  sale: 'Rivityyppi: maksu', refund: 'Rivityyppi: hyvitys', fees: 'Rivityyppi: palkkiot',
+  payout: 'Rivityyppi: tilitys', topUp: 'Rivityyppi: saldon korotus',
+  creditNote: 'Rivityyppi: hyvityslasku', correction: 'Rivityyppi: korjaus',
+};
+const OP_LABELS: Record<keyof OpColumns, string> = {
+  bookingDate: 'Kirjauspäivä', valueDate: 'Arvopäivä', amount: 'Summa', kind: 'Laji', explanation: 'Selitys',
+  payer: 'Saaja/maksaja', payerAccount: 'Tilinumero ja BIC', reference: 'Viite', message: 'Viesti',
+  archiveId: 'Arkistointitunnus',
+};
+const MP_LABELS: Record<keyof MpColumns, string> = {
+  salesPoint: 'Myyntipaikka', shortNumber: 'Lyhytnumero', bookingDate: 'Kirjauspäivä', type: 'Tyyppi',
+  amount: 'Summa', balance: 'Saldo', message: 'Viesti', payoutReference: 'Tilitysviite',
+  plannedPayoutDate: 'Suunniteltu maksupäivä',
+};
 
 export type SettingsMode = 'setup' | 'edit';
 
@@ -43,6 +61,12 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   const tplInput = byId<HTMLTextAreaElement>('tpl-input');
   const tplIssues = byId('tpl-issues');
   const tplPreview = byId('tpl-preview');
+  const bkPanel = byId<HTMLDetailsElement>('bookkeeping-panel');
+  const bkPayerNames = byId<HTMLTextAreaElement>('bk-payer-names');
+  const bkExplanation = byId<HTMLInputElement>('bk-explanation');
+  const bkPattern = byId<HTMLInputElement>('bk-pattern');
+  const bkSpaces = byId<HTMLInputElement>('bk-ignore-spaces');
+  const bkZeros = byId<HTMLInputElement>('bk-ignore-zeros');
 
   orgName.dataset.field = 'name';
   orgIban.dataset.field = 'iban';
@@ -190,6 +214,67 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   }
   templatePanel.addEventListener('toggle', renderPreview);
 
+  /* ------------------------------------------------ Bookkeeping fields */
+
+  /** One labelled text input per key; the value is the name as it appears in the file. */
+  function nameFields(host: HTMLElement, prefix: string, labels: Record<string, string>): Map<string, HTMLInputElement> {
+    const inputs = new Map<string, HTMLInputElement>();
+    for (const [key, text] of Object.entries(labels)) {
+      const errKey = `bk:${prefix}:${key}`;
+      const input = el('input', {
+        className: 'input',
+        attrs: { id: `bk-${prefix}-${key}`, type: 'text', autocomplete: 'off' },
+        dataset: { field: errKey },
+      });
+      inputs.set(key, input);
+      host.append(el('div', { className: 'field' }, [
+        el('label', { className: 'field__label', text, attrs: { for: input.id } }),
+        input,
+        el('p', { className: 'field__msg field__msg--error', dataset: { error: errKey } }),
+      ]));
+    }
+    return inputs;
+  }
+  const typeInputs = nameFields(byId('bk-types'), 'type', TYPE_LABELS);
+  const opInputs = nameFields(byId('bk-op'), 'op', OP_LABELS);
+  const mpInputs = nameFields(byId('bk-mp'), 'mp', MP_LABELS);
+
+  const readNames = <T extends object>(inputs: Map<string, HTMLInputElement>): T =>
+    Object.fromEntries([...inputs].map(([k, input]) => [k, input.value])) as T;
+  const fillNames = (inputs: Map<string, HTMLInputElement>, values: object) => {
+    for (const [k, input] of inputs) input.value = (values as Record<string, string>)[k] ?? '';
+  };
+
+  function readBookkeeping(): BookkeepingSettings {
+    return {
+      payerNames: bkPayerNames.value.split('\n'),
+      statementExplanation: bkExplanation.value,
+      referencePattern: bkPattern.value,
+      refIgnoreSpaces: bkSpaces.checked,
+      refIgnoreLeadingZeros: bkZeros.checked,
+      types: readNames<MpTypes>(typeInputs),
+      opColumns: readNames<OpColumns>(opInputs),
+      mpColumns: readNames<MpColumns>(mpInputs),
+    };
+  }
+
+  function fillBookkeeping(b: BookkeepingSettings): void {
+    bkPayerNames.value = b.payerNames.join('\n');
+    bkExplanation.value = b.statementExplanation;
+    bkPattern.value = b.referencePattern;
+    bkSpaces.checked = b.refIgnoreSpaces;
+    bkZeros.checked = b.refIgnoreLeadingZeros;
+    fillNames(typeInputs, b.types);
+    fillNames(opInputs, b.opColumns);
+    fillNames(mpInputs, b.mpColumns);
+  }
+
+  byId('bk-reset').addEventListener('click', () => {
+    fillBookkeeping(DEFAULT_BOOKKEEPING);
+    showErrors({});
+    toast('Oletukset palautettu – tallenna, jos haluat pitää ne.', { tone: 'info' });
+  });
+
   /* -------------------------------------------------------- Read / fill */
 
   function readDraft(): SettingsDraft {
@@ -202,10 +287,12 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       })),
       accent: selectedAccent(),
       template: tplInput.value,
+      bookkeeping: readBookkeeping(),
     };
   }
 
   function fill(d: SettingsDraft): void {
+    fillBookkeeping(d.bookkeeping);
     orgName.value = d.organisation.name;
     orgIban.value = d.organisation.iban;
     orgBic.value = d.organisation.bic;
@@ -229,7 +316,9 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     const { settings, errors } = validateSettings(readDraft());
     showErrors(errors);
     if (settings) return settings;
-    form.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
+    const bad = form.querySelector<HTMLInputElement>('[aria-invalid="true"]');
+    if (bad && bkPanel.contains(bad)) bkPanel.open = true;
+    bad?.focus();
     toast('Tarkista punaisella merkityt kentät.', { tone: 'error' });
     return null;
   }
@@ -267,7 +356,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
         draft = null;
       }
       if (!draft) {
-        toast('Tiedosto ei ole MobilePay Link Generatorin asetustiedosto.', { tone: 'error' });
+        toast('Tiedosto ei ole MobilePay Helperin asetustiedosto.', { tone: 'error' });
         return;
       }
       fill(draft);
@@ -288,7 +377,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       cancel.hidden = setup;
       callout.hidden = !setup;
       save.textContent = setup ? 'Aloita käyttö' : 'Tallenna asetukset';
-      document.title = `${setup ? 'Tervetuloa' : 'Asetukset'} · MobilePay Link Generator`;
+      document.title = `${setup ? 'Tervetuloa' : 'Asetukset'} · ${APP_NAME}`;
 
       fill(current ?? emptySettings());
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_BOOKKEEPING } from './bookkeeping/settings';
 import { parseSettings, toSettingsFile, validateSettings, type SettingsDraft } from './settings';
 import { DEFAULT_TEMPLATE } from './template';
 
@@ -7,6 +8,7 @@ const draft = (over: Partial<SettingsDraft> = {}): SettingsDraft => ({
   salesPoints: [{ id: 'a', label: 'Tapahtumat', number: '12345' }],
   accent: 'violetti',
   template: null,
+  bookkeeping: DEFAULT_BOOKKEEPING,
   ...over,
 });
 
@@ -55,11 +57,40 @@ describe('settings file', () => {
   it('round-trips through export and import', () => {
     const { settings } = validateSettings(draft({ template: 'Oma {linkki}' }));
     const file = JSON.parse(JSON.stringify(toSettingsFile(settings!)));
-    expect(file.app).toBe('mobilepay-link-generator');
+    expect(file.app).toBe('mobilepay-helper');
     const back = validateSettings(parseSettings(file)!).settings;
     expect(back?.organisation).toEqual(settings?.organisation);
     expect(back?.salesPoints.map((s) => [s.label, s.number])).toEqual([['Tapahtumat', '12345']]);
     expect(back?.template).toBe('Oma {linkki}');
+  });
+
+  it('keeps bookkeeping settings and writes version 2', () => {
+    const bookkeeping = { ...DEFAULT_BOOKKEEPING, statementExplanation: 'TILISIIRTO' };
+    const { settings } = validateSettings(draft({ bookkeeping }));
+    const file = JSON.parse(JSON.stringify(toSettingsFile(settings!))) as { version: number };
+    expect(file.version).toBe(2);
+    expect(parseSettings(file)?.bookkeeping).toEqual(bookkeeping);
+  });
+
+  it('gives a version 1 file the default bookkeeping settings', () => {
+    const parsed = parseSettings({ app: 'mobilepay-helper', version: 1, organisation: { name: 'Testi ry', iban: '', bic: '' } });
+    expect(parsed?.bookkeeping).toEqual(DEFAULT_BOOKKEEPING);
+  });
+
+  it('merges bookkeeping errors', () => {
+    const bookkeeping = { ...DEFAULT_BOOKKEEPING, statementExplanation: '' };
+    expect(validateSettings(draft({ bookkeeping })).errors['bk:statementExplanation']).toBe('Anna tiliotteen selitys.');
+  });
+
+  it('imports files written by MobilePay Link Generator', () => {
+    const organisation = { name: 'Testi ry', iban: 'FI21 1234 5600 0007 85', bic: 'OKOYFIHH' };
+    const parsed = parseSettings({
+      app: 'mobilepay-link-generator',
+      version: 1,
+      organisation,
+      salesPoints: [{ label: 'Tapahtumat', number: '12345' }],
+    });
+    expect(parsed?.organisation).toEqual(organisation);
   });
 
   it('rejects files that are not settings', () => {

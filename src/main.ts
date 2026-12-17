@@ -17,9 +17,11 @@ import {
   isSameLink, loadSavedLinks, loadSettings, storeSavedLinks, storeSettings, type SavedLink,
 } from './services/storage';
 import { applyAccent, initModeSwitch } from './ui/appearance';
+import { parseRoute } from './routing';
 import { byId } from './ui/dom';
 import { createInstructions } from './ui/instructions';
 import { createPaymentForm } from './ui/payment-form';
+import { createBookkeepingView } from './ui/bookkeeping/view';
 import { createSavedList } from './ui/saved-list';
 import { createSettingsView } from './ui/settings-view';
 import { createSummary } from './ui/summary';
@@ -31,9 +33,15 @@ let current: Payment | null = null;
 let saved: SavedLink[] = loadSavedLinks();
 
 /* ---------- Views ---------- */
+const menuMain = byId('menu-view');
 const appMain = byId('main');
+const bookkeepingMain = byId('bookkeeping-view');
 const settingsMain = byId('settings-view');
+const views = [menuMain, appMain, bookkeepingMain, settingsMain];
+let visibleView: HTMLElement = menuMain;
 const settingsLink = byId('settings-link');
+const brandTool = byId('brand-tool');
+const brandToolSep = byId('brand-tool-sep');
 
 initModeSwitch(byId<HTMLFieldSetElement>('theme-switch'));
 applyAccent(settings?.accent ?? DEFAULT_ACCENT_ID);
@@ -46,6 +54,7 @@ const savedList = createSavedList({
   onOpen: openSaved,
   onDelete: deleteSaved,
 });
+const bookkeepingView = createBookkeepingView({ getSettings: () => settings! });
 const settingsView = createSettingsView({ onSave: saveSettings, onAccentPreview: applyAccent });
 
 function instructionContext(s: Settings): InstructionContext {
@@ -72,21 +81,47 @@ function applySettings(s: Settings): void {
   update();
 }
 
-/* ---------- Routing: #/ = app, #/asetukset = settings, #/asetukset/pohja = template editor ---------- */
+/* ---------- Routing: see routing.ts for the hash → view map ---------- */
+type ViewId = 'menu-view' | 'main' | 'bookkeeping-view' | 'settings-view';
+
+/** Unhides exactly one <main>. */
+function showView(id: ViewId): HTMLElement {
+  let shown: HTMLElement | null = null;
+  for (const view of views) {
+    view.hidden = view.id !== id;
+    if (!view.hidden) shown = view;
+  }
+  visibleView = shown ?? menuMain;
+  return visibleView;
+}
+
+const TOOL_NAMES = { links: 'Link Generator', bookkeeping: "Bookkeeper's Helper" } as const;
+
 function route(): void {
-  const hash = location.hash;
+  const r = parseRoute(location.hash);
+  if (r.view !== 'bookkeeping' || !settings) bookkeepingView.close();
   const setup = !settings;
-  const showSettings = setup || hash.startsWith('#/asetukset');
+  const tool = r.view === 'links' || r.view === 'bookkeeping' ? TOOL_NAMES[r.view] : null;
 
-  appMain.hidden = showSettings;
-  settingsMain.hidden = !showSettings;
-  settingsLink.hidden = setup;
-  settingsLink.toggleAttribute('aria-current', showSettings);
-
-  if (showSettings) {
-    settingsView.open(setup ? 'setup' : 'edit', settings, { focusTemplate: hash === '#/asetukset/pohja' });
+  if (setup || r.view === 'settings') {
+    showView('settings-view');
+    settingsView.open(setup ? 'setup' : 'edit', settings, { focusTemplate: r.view === 'settings' && r.template });
+  } else if (r.view === 'links') {
+    showView('main');
+  } else if (r.view === 'bookkeeping') {
+    showView('bookkeeping-view');
+    bookkeepingView.open();
   } else {
-    document.title = APP_NAME;
+    showView('menu-view');
+  }
+
+  const inSettings = visibleView === settingsMain;
+  settingsLink.hidden = setup;
+  settingsLink.toggleAttribute('aria-current', inSettings);
+  brandTool.textContent = inSettings ? '' : (tool ?? '');
+  brandTool.hidden = brandToolSep.hidden = inSettings || !tool;
+  if (!inSettings) {
+    document.title = tool ? `${tool} · ${APP_NAME}` : APP_NAME;
     if (settings) applyAccent(settings.accent); // drop any unsaved colour preview
   }
   window.scrollTo(0, 0);
@@ -97,8 +132,8 @@ function saveSettings(s: Settings): void {
   storeSettings(s);
   applySettings(s);
   toast(firstRun ? 'Valmista! Voit nyt luoda maksulinkkejä.' : 'Asetukset tallennettu');
-  if (location.hash.startsWith('#/asetukset')) location.hash = '#/';
-  else route();
+  if (location.hash === '#/') route();
+  else location.hash = '#/';
 }
 
 /* ---------- Actions ---------- */
@@ -203,8 +238,15 @@ byId('reset-form').addEventListener('click', () => {
 // The skip link must not change the hash (that would switch views); focus the visible page instead.
 document.querySelector('.skip-link')?.addEventListener('click', (e) => {
   e.preventDefault();
-  (settingsMain.hidden ? appMain : settingsMain).focus();
+  visibleView.focus();
 });
+
+// A file dropped anywhere but the bookkeeping drop zone must not make the webview open it in place of the app.
+for (const type of ['dragover', 'drop'] as const) {
+  document.addEventListener(type, (e) => {
+    if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+  });
+}
 
 window.addEventListener('hashchange', route);
 

@@ -12,3 +12,10 @@
   .panel { box-shadow: none; break-inside: avoid; }
   .textarea { min-height: 0; height: auto !important; border: 0; padding: 0; background: none; resize: none; }
 }
+
+/* Bookkeeping: summary, cards and reconciliation on paper; no intake, buttons or personal data. */
+@media print {
+  #bookkeeping-view .bk-noprint, #bookkeeping-view .btn, #bookkeeping-view .bk-private { display: none !important; }
+  #bookkeeping-view .table-wrap { overflow: visible; }
+  #bk-results > .panel { break-inside: auto; }
+}
