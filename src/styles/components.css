@@ -629,3 +629,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .tx-registrations { display: grid; gap: 12px; }
 .tx-registrations:empty { display: none; }
 .tx-registration { display: grid; gap: 8px; }
+.tx-mapping { display: grid; gap: 12px; }
+.tx-prices { display: grid; gap: 6px; }
+.tx-template__row { display: flex; gap: 8px; align-items: center; }
+.tx-template__row .input { max-width: 260px; }

@@ -10,7 +10,8 @@ import { formatEuro, slugify, toIsoDate } from './domain/format';
 import type { InstructionContext } from './domain/instructions';
 import { validateDraft, type Payment } from './domain/payment';
 import { checkStart, withSaved } from './domain/saved-link';
-import { newId, type Settings } from './domain/settings';
+import { newId, validateSettings, type Settings } from './domain/settings';
+import type { MappingTemplate } from './domain/taxman/settings';
 import { copyRich, copyText } from './services/clipboard';
 import { dataUrlToBytes, isDesktop, openExternal, saveFile } from './services/platform';
 import { qrPngDataUrl } from './services/qr';
@@ -68,6 +69,7 @@ const taxmanView = createTaxmanView({
     saved = next;
     persist();
   },
+  saveTemplate,
 });
 const helpView = createHelpView();
 const settingsView = createSettingsView({ onSave: saveSettings, onAccentPreview: applyAccent });
@@ -151,6 +153,19 @@ function route(): void {
   }
   window.scrollTo(0, 0);
   if (visibleView === helpMain) helpView.open(r.view === 'help' ? r.section : null);
+}
+
+function saveTemplate(t: MappingTemplate): void {
+  if (!settings) return;
+  const templates = [...settings.taxman.mappingTemplates.filter((x) => x.name !== t.name), t];
+  const { settings: next } = validateSettings({ ...settings, taxman: { ...settings.taxman, mappingTemplates: templates } });
+  if (!next) {
+    toast('Pohjaa ei voitu tallentaa.', { tone: 'error' });
+    return;
+  }
+  storeSettings(next);
+  applySettings(next);
+  toast('Pohja tallennettu.');
 }
 
 function saveSettings(s: Settings): void {

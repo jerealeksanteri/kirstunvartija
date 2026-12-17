@@ -11,13 +11,14 @@ import { setStatus } from '../../domain/saved-link';
 import type { Settings } from '../../domain/settings';
 import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
 import { downloadRange, groupEvents, knownReferences, type TaxEvent } from '../../domain/taxman/events';
-import { suggestMapping, type FormMapping } from '../../domain/taxman/mapping';
+import { suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
 import { readRegistrationTable } from '../../domain/taxman/registrations';
-import { effectiveSalesPoint } from '../../domain/taxman/settings';
-import { pruneState, type TaxmanState } from '../../domain/taxman/store';
+import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/settings';
+import { pruneState, setMapping, type TaxmanState } from '../../domain/taxman/store';
 import { loadTaxmanState, storeTaxmanState } from '../../services/storage';
 import { byId, el, icon, type IconName } from '../dom';
 import { toast } from '../toast';
+import { callout, renderMapping } from './mapping';
 
 export interface TaxmanView {
   open(): void;
@@ -41,12 +42,6 @@ const span = (from: string, to: string) => `${formatDate(from)}–${formatDate(t
 
 function pill(tone: 'ok' | 'error', iconName: IconName, text: string): HTMLElement {
   return el('span', { className: `status status--${tone}` }, [icon(iconName), text]);
-}
-
-function callout(tone: 'warn' | 'error' | 'neutral', title: string, lines: readonly string[] = []): HTMLElement {
-  const body = el('div', { className: 'callout__body' }, [el('p', { className: 'callout__title', text: title })]);
-  if (lines.length > 0) body.append(el('ul', { className: 'callout__list' }, lines.map((l) => el('li', { text: l }))));
-  return el('div', { className: `callout callout--${tone} callout--note` }, [icon(tone === 'neutral' ? 'info' : 'alert'), body]);
 }
 
 /** Wires a drop zone; `onFiles` gets the dropped or picked files. */
@@ -80,6 +75,7 @@ export function createTaxmanView(deps: {
   getSettings(): Settings;
   getLinks(): readonly SavedLink[];
   setLinks(next: SavedLink[]): void;
+  saveTemplate(t: MappingTemplate): void;
 }): TaxmanView {
   const eventsBox = byId('tx-events');
   const rangeBox = byId('tx-range');
@@ -169,7 +165,7 @@ export function createTaxmanView(deps: {
   function render(): void {
     if (!active) return;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const keep = pendingFocus ?? (focused && eventsBox.contains(focused) && focused.dataset.ref
+    const keep = pendingFocus ?? (focused && (eventsBox.contains(focused) || regBox.contains(focused)) && focused.dataset.ref
       ? { ref: focused.dataset.ref, action: focused.dataset.action ?? '' }
       : null);
     pendingFocus = null;
@@ -184,14 +180,14 @@ export function createTaxmanView(deps: {
     renderRange(chosen);
     const run = chosen.length > 0 ? runTaxman(inputFor(chosen, links)) : null;
     renderFiles(run);
-    renderRegistrations(chosen, run);
+    renderRegistrations(chosen);
     renderResults(run);
     if (keep) restoreFocus(keep);
     clear.hidden = paymentFiles.length === 0 && Object.keys(registrations).length === 0;
   }
 
   function restoreFocus(target: { ref: string; action: string }): void {
-    const found = Array.from(eventsBox.querySelectorAll<HTMLElement>('[data-ref]')).find(
+    const found = [...eventsBox.querySelectorAll<HTMLElement>('[data-ref]'), ...regBox.querySelectorAll<HTMLElement>('[data-ref]')].find(
       (n) => n.dataset.ref === target.ref && n.dataset.action === target.action,
     );
     if (found && !(found instanceof HTMLInputElement && found.disabled)) found.focus();
@@ -339,7 +335,20 @@ export function createTaxmanView(deps: {
     list.replaceChildren(...rows.map((r) => r.li));
   }
 
-  function renderRegistrations(chosen: readonly TaxEvent[], run: TaxmanRun | null): void {
+  function changeMapping(event: TaxEvent, m: FormMapping): void {
+    const reg = registrations[event.reference];
+    if (!reg) return;
+    registrations = { ...registrations, [event.reference]: { ...reg, mapping: m } };
+    state = setMapping(state, event.reference, m);
+    try {
+      storeTaxmanState(state);
+    } catch {
+      toast('Mäppäystä ei voitu tallentaa selaimeen.', { tone: 'error' });
+    }
+    render();
+  }
+
+  function renderRegistrations(chosen: readonly TaxEvent[]): void {
     regBox.replaceChildren(...chosen.map((e) => {
       const reg = registrations[e.reference];
       const dropEl = el('div', { className: 'dropzone' });
@@ -357,8 +366,21 @@ export function createTaxmanView(deps: {
       wireDrop(dropEl, fileInput, btn, (files) => void addRegistration(e, files));
       const wrap = el('div', { className: 'tx-registration' }, [dropEl]);
       if (reg && !reg.table.ok) wrap.append(callout('error', reg.table.error));
-      const lines = [...(reg?.notes ?? []), ...(run?.registrationWarnings[e.reference] ?? [])];
-      if (lines.length > 0) wrap.append(callout('neutral', 'Huomioitavaa:', lines));
+      if (reg?.table.ok) {
+        const host = el('div', { className: 'tx-mapping' });
+        renderMapping(host, {
+          event: e,
+          sheet: reg.table.sheet,
+          mapping: reg.mapping,
+          notes: reg.notes,
+          onChange: (m) => changeMapping(e, m),
+          onSaveTemplate: (name) => {
+            deps.saveTemplate(templateFrom(name, reg.mapping));
+            render();
+          },
+        });
+        wrap.append(host);
+      }
       return wrap;
     }));
   }
