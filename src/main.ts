@@ -6,10 +6,11 @@ import './styles/index.css';
 
 import { APP_NAME } from './config';
 import { DEFAULT_ACCENT_ID, accentById } from './domain/accents';
-import { formatEuro, slugify } from './domain/format';
+import { formatEuro, slugify, toIsoDate } from './domain/format';
 import type { InstructionContext } from './domain/instructions';
 import { validateDraft, type Payment } from './domain/payment';
-import type { Settings } from './domain/settings';
+import { checkStart, withSaved } from './domain/saved-link';
+import { newId, type Settings } from './domain/settings';
 import { copyRich, copyText } from './services/clipboard';
 import { dataUrlToBytes, isDesktop, openExternal, saveFile } from './services/platform';
 import { qrPngDataUrl } from './services/qr';
@@ -162,11 +163,14 @@ function persist(highlightIndex?: number): void {
 function saveCurrent(): void {
   if (!current) return;
   const payment = current;
-  const existing = saved.findIndex((s) => isSameLink(s, payment));
-  if (existing >= 0) saved.splice(existing, 1);
-  saved.unshift({ ...payment, savedAt: Date.now() });
+  const start = form.readStart();
+  const startError = checkStart(start, payment.due);
+  form.showStartError(startError ?? '');
+  if (startError) return;
+  const existing = saved.some((s) => isSameLink(s, payment));
+  saved = withSaved(saved, payment, start, Date.now(), toIsoDate(new Date()), newId);
   persist(0);
-  toast(existing >= 0 ? 'Linkki oli jo tallennettu – siirretty listan kärkeen' : 'Linkki tallennettu');
+  toast(existing ? 'Linkki oli jo tallennettu – siirretty listan kärkeen' : 'Linkki tallennettu');
 }
 
 function openSaved(item: SavedLink): void {

@@ -176,6 +176,13 @@
             <input class="input input--num" id="due" type="date">
           </div>
 
+          <div class="field">
+            <label class="field__label" for="start">Maksuohjeen aloituspäivä <span class="field__optional">valinnainen</span></label>
+            <input class="input input--num" id="start" type="date" aria-describedby="start-hint start-error">
+            <p class="field__hint" id="start-hint">Tyhjä = tallennuspäivä</p>
+            <p class="field__msg field__msg--error" id="start-error" aria-live="polite"></p>
+          </div>
+
           <div class="field span-2">
             <label class="field__label" for="reference">Vakioviite <span class="field__optional">valinnainen</span></label>
             <input class="input input--num" id="reference" type="text" inputmode="numeric" maxlength="24"
