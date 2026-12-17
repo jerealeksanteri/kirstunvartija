@@ -34,3 +34,6 @@ Thumbs.db
 # Local agent workspaces
 .claude/worktrees/
 .superpowers/
+
+# Generated help fixtures (npm run help:fixtures); never commit
+help-fixtures/
