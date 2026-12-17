@@ -1,5 +1,6 @@
 import { STORAGE_KEYS } from '../config';
 import { isSameLink, normaliseSavedLink, type SavedLink } from '../domain/saved-link';
+import { emptyState, parseState, type TaxmanState } from '../domain/taxman/store';
 import { newId, parseSettings, validateSettings, type Settings } from '../domain/settings';
 
 /**
@@ -66,4 +67,18 @@ export function loadSavedLinks(): SavedLink[] {
 
 export function storeSavedLinks(list: readonly SavedLink[]): void {
   writeJson(STORAGE_KEYS.saved, list);
+}
+
+/* --------------------------------------------------------------- The Taxman */
+
+export function loadTaxmanState(): TaxmanState {
+  try {
+    return parseState(readJson<unknown>(STORAGE_KEYS.taxman, null));
+  } catch {
+    return emptyState();
+  }
+}
+
+export function storeTaxmanState(s: TaxmanState): void {
+  writeJson(STORAGE_KEYS.taxman, s);
 }
