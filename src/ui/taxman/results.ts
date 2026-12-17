@@ -14,6 +14,8 @@ export interface ResultHandlers {
   decide(ref: string, d: Decision): void;
   decideAll(ref: string, ds: readonly Decision[]): void;
   undo(ref: string, d: Decision): void;
+  /** Removes several decisions with one write and one render. */
+  undoMany(items: readonly { ref: string; d: Decision }[]): void;
   markChecked(r: EventResult): void;
   clearDecisions(ref: string): void;
   copy(text: string, toastText: string): void;
@@ -28,6 +30,8 @@ export interface CardContext {
   readonly templates: MessageTemplates;
   /** References whose per-row message button is set to the collection text. Toggled in place. */
   readonly collectionMode: Set<string>;
+  /** All stored decisions by event reference (for the rejected-suggestion notes). */
+  readonly stored: Readonly<Record<string, readonly Decision[]>>;
 }
 
 type Tone = 'ok' | 'warn' | 'error' | 'neutral';
@@ -57,6 +61,21 @@ const STATUSES: Record<RegistrantStatus, { label: string; tone: Tone; icon: Icon
 };
 
 const DEVIATIONS: readonly RegistrantStatus[] = ['short', 'double', 'multiple', 'over', 'unchecked'];
+
+/** The reject decisions a payment has, in the given events. */
+function rejectsOf(stored: CardContext['stored'], refs: readonly string[], paymentId: string): { ref: string; d: Decision }[] {
+  return refs.flatMap((ref) =>
+    (stored[ref] ?? []).filter((d) => d.type === 'reject' && d.paymentId === paymentId).map((d) => ({ ref, d })));
+}
+
+/** The "Hylätty ehdotus" note with its undo button; null when the payment has no rejections. */
+function rejectedNote(items: readonly { ref: string; d: Decision }[], h: ResultHandlers, who: string): HTMLElement | null {
+  if (items.length === 0) return null;
+  return el('div', { className: 'tx-rejected' }, [
+    el('span', { className: 'bk-hint', text: 'Hylätty ehdotus' }),
+    button('Kumoa', 'ghost', () => h.undoMany(items), `Kumoa hylkäys: ${who}`),
+  ]);
+}
 
 /* ----------------------------------------------------------- Pieces */
 
@@ -165,6 +184,7 @@ const registrantGroup = (r: EventResult): LinkGroup => ({
 /** One payment without a registrant: link and resolve buttons. `groups` are the registrants it can be linked to. */
 function paymentRow(
   p: TaxPayment, groups: readonly LinkGroup[], resolveRef: string, h: ResultHandlers, multi: boolean,
+  rejects: readonly { ref: string; d: Decision }[],
 ): HTMLElement {
   const actions = el('div', { className: 'tx-actions' });
   if (groups.length > 0) {
@@ -177,6 +197,8 @@ function paymentRow(
   actions.append(resolve);
   const message = el('td', { attrs: { 'data-label': 'Viesti' } }, [priv(p.texts.join(' ').trim() || '—')]);
   if (multi) message.append(el('span', { className: 'bk-hint', text: MULTI_NOTE }));
+  const rejected = rejectedNote(rejects, h, p.payerName);
+  if (rejected) message.append(rejected);
   return el('tr', {}, [
     td('Nimi', priv(p.payerName || '—'), 'is-strong'),
     td('Summa', euros(p.amountCents), 'is-num'),
@@ -189,15 +211,18 @@ function paymentRow(
 
 const PAYMENT_HEAD = [{ text: 'Nimi' }, { text: 'Summa', num: true }, { text: 'Päivä' }, { text: 'Kanava' }, { text: 'Viesti' }, { text: 'Toiminnot' }];
 
-export function renderUnmatched(list: readonly TaxPayment[], events: readonly EventResult[], h: ResultHandlers): HTMLElement {
+export function renderUnmatched(
+  list: readonly TaxPayment[], events: readonly EventResult[], h: ResultHandlers, stored: CardContext['stored'] = {},
+): HTMLElement {
   const ready = events.filter((e) => e.ready);
   const groups = ready.map(registrantGroup);
-  const resolveRef = (events[0] ?? ready[0])?.event.reference ?? '';
+  const resolveRef = (ready[0] ?? events[0])?.event.reference ?? '';
+  const refs = events.map((e) => e.event.reference);
   const title = el('h2', { text: 'Viitteettömät MobilePay-maksut, joille ei löytynyt ilmoittautunutta', attrs: { id: 'tx-unmatched-title' } });
   return el('section', { className: 'panel tx-card', attrs: { 'aria-labelledby': 'tx-unmatched-title' } }, [
     el('div', { className: 'panel__head' }, [title]),
     el('div', { className: 'panel__body panel__body--flush' }, [
-      table('Viitteettömät MobilePay-maksut', PAYMENT_HEAD, list.map((p) => paymentRow(p, groups, resolveRef, h, false))),
+      table('Viitteettömät MobilePay-maksut', PAYMENT_HEAD, list.map((p) => paymentRow(p, groups, resolveRef, h, false, rejectsOf(stored, refs, p.id)))),
     ]),
   ]);
 }
@@ -208,7 +233,7 @@ function candidateName(r: EventResult, id: string): string {
   return r.registrants.find((x) => x.registrant.id === id)?.registrant.displayName ?? id;
 }
 
-function suggestionRow(r: EventResult, s: Suggestion, h: ResultHandlers): HTMLElement {
+function suggestionRow(r: EventResult, s: Suggestion, h: ResultHandlers, stored: CardContext['stored']): HTMLElement {
   const ref = r.event.reference;
   const tier = TIERS[s.tier];
   const p = s.payment;
@@ -223,6 +248,9 @@ function suggestionRow(r: EventResult, s: Suggestion, h: ResultHandlers): HTMLEl
   const reject = button('Hylkää', 'ghost', () => h.decideAll(ref, s.candidates.map((c): Decision => ({ type: 'reject', paymentId: p.id, registrantId: c }))), `Hylkää ehdotus, maksaja ${p.payerName}`);
   const names = s.candidates.map((c) => candidateName(r, c));
   const who = el('td', { attrs: { 'data-label': 'Ehdotus' } }, [priv(names.join(' / '))]);
+  const reasonCell = td('Syy', s.reason ?? '—');
+  const rejected = rejectedNote(rejectsOf(stored, [ref], p.id), h, p.payerName);
+  if (rejected) reasonCell.append(rejected);
   return el('tr', {}, [
     td('Taso', pill(tier.tone, tier.icon, tier.label)),
     td('Maksaja', priv(p.payerName || '—'), 'is-strong'),
@@ -231,7 +259,7 @@ function suggestionRow(r: EventResult, s: Suggestion, h: ResultHandlers): HTMLEl
     td('Summa', euros(p.amountCents), 'is-num'),
     td('Päivä', formatDate(p.date), 'is-tabular'),
     td('Kanava', CHANNEL[p.channel]),
-    td('Syy', s.reason ?? '—'),
+    reasonCell,
     td('Toiminnot', el('div', { className: 'tx-actions' }, [...accept, reject]), 'is-actions'),
   ]);
 }
@@ -241,14 +269,14 @@ const SUGGESTION_HEAD = [
   { text: 'Päivä' }, { text: 'Kanava' }, { text: 'Syy' }, { text: 'Toiminnot' },
 ];
 
-function suggestionsSection(r: EventResult, h: ResultHandlers): HTMLElement | null {
+function suggestionsSection(r: EventResult, h: ResultHandlers, stored: CardContext['stored']): HTMLElement | null {
   if (r.suggestions.length === 0) return null;
   const strong = r.suggestions.filter((s) => s.tier !== 'weak');
   const weak = r.suggestions.filter((s) => s.tier === 'weak');
   const out = el('section', { className: 'tx-list' }, [heading('alert', 'Kuitattavat ehdotukset', r.suggestions.length)]);
-  if (strong.length > 0) out.append(table('Kuitattavat ehdotukset', SUGGESTION_HEAD, strong.map((s) => suggestionRow(r, s, h))));
+  if (strong.length > 0) out.append(table('Kuitattavat ehdotukset', SUGGESTION_HEAD, strong.map((s) => suggestionRow(r, s, h, stored))));
   if (weak.length > 0) {
-    out.append(el('h5', { className: 'tx-subgroup', text: 'Heikot ehdotukset' }), table('Heikot ehdotukset', SUGGESTION_HEAD, weak.map((s) => suggestionRow(r, s, h))));
+    out.append(el('h5', { className: 'tx-subgroup', text: 'Heikot ehdotukset' }), table('Heikot ehdotukset', SUGGESTION_HEAD, weak.map((s) => suggestionRow(r, s, h, stored))));
   }
   return out;
 }
@@ -294,13 +322,13 @@ function paymentsList(r: EventResult, rr: RegistrantResult, h: ResultHandlers): 
   }));
 }
 
-function bccBlock(label: string, text: string, missing: string[], h: ResultHandlers, ctx: CardContext, guard: boolean): HTMLElement {
+function bccBlock(label: string, noun: string, text: string, missing: string[], h: ResultHandlers, ctx: CardContext, guard: boolean): HTMLElement {
   const b = button(label, 'secondary', () => {
     if (text !== '' && guard && !ctx.hasStatement && !window.confirm(NO_EMAIL_CONFIRM)) return;
     h.copy(text, 'Sähköpostit kopioitu');
   }, undefined, 'copy');
   const wrap = el('div', { className: 'tx-bcc' }, [b]);
-  if (missing.length > 0) wrap.append(el('p', { className: 'bk-hint', text: `${missing.length} maksamattomalla ei ole sähköpostia: ${missing.join(', ')}` }));
+  if (missing.length > 0) wrap.append(el('p', { className: 'bk-hint' }, [`${missing.length} ${noun} ei ole sähköpostia: `, priv(missing.join(', '))]));
   return wrap;
 }
 
@@ -322,18 +350,25 @@ function modeToggle(ref: string, ctx: CardContext): HTMLElement {
   return el('div', { className: 'tx-toggle', attrs: { role: 'group', 'aria-label': 'Rivien viesti' } }, [el('span', { className: 'bk-hint', text: 'Rivien viesti:' }), remind, collect]);
 }
 
+/** Event-level reminder and collection copy buttons and the toggle for the row buttons. */
+function messageTools(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement[] {
+  return [
+    el('div', { className: 'tx-actions' }, [
+      button('Kopioi muistutusviesti', 'secondary', () => h.copy(eventMessage(r, ctx.templates, false), 'Viesti kopioitu')),
+      button('Kopioi perintäviesti', 'secondary', () => h.copy(eventMessage(r, ctx.templates, true), 'Viesti kopioitu')),
+    ]),
+    modeToggle(r.event.reference, ctx),
+  ];
+}
+
 function unpaidSection(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement | null {
   const unpaid = unpaidResults(r);
   if (unpaid.length === 0) return null;
   const out = el('section', { className: 'tx-list' }, [heading('x', 'Maksamatta', unpaid.length)]);
   out.append(
     el('div', { className: 'tx-toolbar' }, [
-      bccBlock('Kopioi sähköpostit (BCC)', unpaidBcc(r), unpaidWithoutEmail(r), h, ctx, true),
-      el('div', { className: 'tx-actions' }, [
-        button('Kopioi muistutusviesti', 'secondary', () => h.copy(eventMessage(r, ctx.templates, false), 'Viesti kopioitu')),
-        button('Kopioi perintäviesti', 'secondary', () => h.copy(eventMessage(r, ctx.templates, true), 'Viesti kopioitu')),
-      ]),
-      modeToggle(r.event.reference, ctx),
+      bccBlock('Kopioi sähköpostit (BCC)', 'maksamattomalla', unpaidBcc(r), unpaidWithoutEmail(r), h, ctx, true),
+      ...messageTools(r, h, ctx),
     ]),
     table('Maksamatta', [{ text: 'Nimi' }, { text: 'Sähköposti' }, { text: 'Odotettu', num: true }, { text: 'Toiminnot' }],
       unpaid.map((rr) => registrantRow(r, rr, h, ctx, { message: true, status: false }))),
@@ -349,7 +384,7 @@ function unregisteredSection(r: EventResult, h: ResultHandlers, ctx: CardContext
     heading('info', 'Maksaneet ilman ilmoittautumista', r.unregistered.length),
     el('div', { className: 'tx-toolbar' }, [button('Kopioi lista', 'secondary', () => h.copy(unregisteredText(r), 'Lista kopioitu'), undefined, 'copy')]),
     table('Maksaneet ilman ilmoittautumista', PAYMENT_HEAD,
-      r.unregistered.map((p) => paymentRow(p, groups, r.event.reference, h, ctx.multiRef.has(p.id)))),
+      r.unregistered.map((p) => paymentRow(p, groups, r.event.reference, h, ctx.multiRef.has(p.id), rejectsOf(ctx.stored, [r.event.reference], p.id)))),
   ]);
 }
 
@@ -358,7 +393,11 @@ function deviationsSection(r: EventResult, h: ResultHandlers, ctx: CardContext):
   if (rows.length === 0) return null;
   const shorts = shortResults(r);
   const out = el('section', { className: 'tx-list' }, [heading('alert', 'Summapoikkeamat', rows.length)]);
-  if (shorts.length > 0) out.append(el('div', { className: 'tx-toolbar' }, [bccBlock('Kopioi vajaasti maksaneiden sähköpostit (BCC)', shortBcc(r), shortWithoutEmail(r), h, ctx, false)]));
+  if (shorts.length > 0) {
+    const tools = [bccBlock('Kopioi vajaasti maksaneiden sähköpostit (BCC)', 'vajaasti maksaneella', shortBcc(r), shortWithoutEmail(r), h, ctx, false)];
+    if (unpaidResults(r).length === 0) tools.push(...messageTools(r, h, ctx));
+    out.append(el('div', { className: 'tx-toolbar' }, tools));
+  }
   out.append(table('Summapoikkeamat',
     [{ text: 'Nimi' }, { text: 'Sähköposti' }, { text: 'Odotettu', num: true }, { text: 'Tila' }, { text: 'Maksut' }, { text: 'Toiminnot' }],
     rows.map((rr) => registrantRow(r, rr, h, ctx, { message: rr.status === 'short', status: true }))));
@@ -442,11 +481,9 @@ export function renderEventCard(r: EventResult, h: ResultHandlers, ctx: CardCont
   const title = el('h2', { text: name, attrs: { tabindex: '-1' }, dataset: { heading: ref } });
   const head = el('div', { className: 'panel__head' }, [title]);
   const actions = el('div', { className: 'tx-actions bk-noprint' });
-  if (r.ready) {
-    actions.append(button('Merkitse tarkistetuksi', 'primary', () => {
-      if (window.confirm(`Merkitäänkö ${r.event.name} tarkistetuksi? Tapahtuman tallennetut päätökset (${ctx.decisions} kpl) poistetaan.`)) h.markChecked(r);
-    }, `Merkitse tarkistetuksi: ${r.event.name}`));
-  }
+  actions.append(button('Merkitse tarkistetuksi', 'primary', () => {
+    if (window.confirm(`Merkitäänkö ${r.event.name} tarkistetuksi? Tapahtuman tallennetut päätökset (${ctx.decisions} kpl) poistetaan.`)) h.markChecked(r);
+  }, `Merkitse tarkistetuksi: ${r.event.name}`));
   if (ctx.decisions > 0) {
     actions.append(button('Poista tallennetut päätökset', 'ghost', () => {
       if (window.confirm(`Poistetaanko tapahtuman ${r.event.name} tallennetut päätökset (${ctx.decisions} kpl)?`)) h.clearDecisions(ref);
@@ -456,9 +493,11 @@ export function renderEventCard(r: EventResult, h: ResultHandlers, ctx: CardCont
   const body = el('div', { className: 'panel__body tx-card__body' });
   if (!r.ready) {
     body.append(el('p', { className: 'panel__desc', text: r.notReadyReason ?? '' }));
+    const resolved = resolvedSection(r, h);
+    if (resolved) body.append(resolved);
   } else {
     const parts = [
-      summary(r, h), suggestionsSection(r, h), unpaidSection(r, h, ctx), unregisteredSection(r, h, ctx),
+      summary(r, h), suggestionsSection(r, h, ctx.stored), unpaidSection(r, h, ctx), unregisteredSection(r, h, ctx),
       deviationsSection(r, h, ctx), resolvedSection(r, h), paidSection(r, h),
     ];
     body.append(...parts.filter((p): p is HTMLElement => p !== null));
