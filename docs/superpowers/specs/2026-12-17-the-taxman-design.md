@@ -216,7 +216,7 @@ Maksaja, jos eri     — · Pekka Virtanen                 [Maksajan nimi ▾]
    - **Sähköposti:** voi olla useita sarakkeita (kirjautuminen ja lomakkeen kenttä). Niistä käytetään ensimmäistä ei-tyhjää arvoa, joka ei ole "anonymous".
    - **Maksajan nimi** on lisänimilähde, jota verrataan vain maksajan nimeen.
    - **Tunnus** *(rakentajan lisäys)* on Formsin vastausnumero (`ID`/`Tunnus`). Sitä käytetään ilmoittautuneen tunnisteena, kun sähköpostia ei ole (ks. kohta 4).
-3. **Hintaluokka:** valitun sarakkeen jokaiselle eri arvolle annetaan summa. Usean hintaluokkasarakkeen summat lasketaan yhteen (perushinta ja lisävalinta). Tyhjä arvo on oletuksena 0 €.
+3. **Hintaluokka:** valitun sarakkeen jokaiselle eri arvolle annetaan summa. Usean hintaluokkasarakkeen summat lasketaan yhteen (perushinta ja lisävalinta). Tyhjällä arvolla ei ole oletussummaa: myös tyhjälle vastaukselle annetaan summa käsin, esimerkiksi 0 €. *(Muutettu 18.12.2026, ks. Toteutuksen tarkennukset.)*
    - **Ehdotus:** jos arvossa on euromäärä, joka on tapahtuman jokin hinta (esim. "Jäsen (15 €)"), se ehdotetaan valmiiksi. Jos hintoja on kaksi ja arvoja kaksi ilman euromääriä, mitään ei ehdoteta.
    - **Yksi hinta:** vaihe ohitetaan, ja jokaisen odotettu summa on se hinta.
    - **Hinta ei voi olla yksikään tapahtuman hinnoista** silloin, kun summat lasketaan yhteen. Siksi summa, joka ei vastaa yhtäkään linkin hintaa, ei ole virhe vaan huomautus: `Odotettu summa … ei ole yksikään tapahtuman linkkien hinnoista.`
@@ -588,6 +588,12 @@ Toteutuksen aikana tehdyt linjaukset, jotka tarkentavat yllä olevaa (17.–18.1
 - **0 € ilmoittautunut** näkyy maksaneena eikä saa muistutusta.
 - **Kaksi päätöstä samalle maksulle eri tapahtumissa:** pienempi viite voittaa, jotta tulos ei riipu valintajärjestyksestä.
 - **Hintaluokat tallennetaan vain niiltä vastausvaihtoehdoilta, joille on annettu summa**, ja hintaluokkaa ehdotetaan automaattisesti vain sarakkeelle, jossa on enintään 12 eri vastausta.
+
+- **Hintaluokan summa (18.12.2026):** mäppäämätön hintavaihtoehto, myös tyhjä vastaus, johtaa aina varoitukseen ja tilaan "Summa tarkistamatta" eikä koskaan 0 €:n odotukseen. 0 € on mahdollinen vain, kun se on annettu käsin.
+- **Ehdotetut summat ovat vain ehdotuksia (18.12.2026):** vastausvaihtoehdon tekstistä poimittu euromäärä näytetään ehdotuksena. Monihintaisen tapahtuman maksuja ei tarkisteta, ennen kuin rahastonhoitaja on vahvistanut hintaluokkien summat ("Vahvista summat") tai muuttanut niitä. Hintasarakkeen roolin vaihtaminen poistaa vahvistuksen.
+- **Saadun summan rinnalla (18.12.2026):** yhteenvedossa näytetään erikseen usean tapahtuman viitteen sisältävien maksujen summa ja kappalemäärä sekä selvitetyksi merkittyjen maksujen summa ja kappalemäärä, koska niitä ei lasketa saatuun summaan.
+- **Ristiriitaiset päätökset (18.12.2026):** jos sama maksu on liitetty tai merkitty selvitetyksi useammassa tapahtumassa, näytetään varoitus, joka kertoo, mihin tapahtumaan maksu lasketaan ja että ylimääräinen päätös kannattaa poistaa.
+- **Oikeat tiedostot (18.12.2026):** hyväksymistestissä ja rakennetarkistuksessa ajetaan vain skriptejä, jotka tulostavat määriä ja rakenteen (sarakkeiden ja rivien määrät, roolit sarakkeen järjestysnumerolla). Tiedostojen sisältöä, myös sarakeotsikoita ja vastausvaihtoehtoja, ei avata eikä tulosteta, eikä tiedostoja kopioida repoon.
 
 ## Jatkokehitys (erillinen tehtävä, ei tässä työssä)
 

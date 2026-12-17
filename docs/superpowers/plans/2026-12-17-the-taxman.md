@@ -138,9 +138,9 @@
 **Files:** none committed. The script lives in the session scratchpad.
 
 - [ ] **Step 1:** Ask the user for the path of one or more real Forms exports (`.xlsx`) outside the repository. Ideally include one with TUNI login and one anonymous form, if available.
-- [ ] **Step 2:** Write a throwaway script in the scratchpad (`xlsx-structure.ts`) that imports `readXlsx` from `src/domain/taxman/xlsx.ts`. It prints **only the structure:** the number of columns, the header texts, the number of data rows, how many cells in each column are non-empty, and whether any header contains `Sähköposti`/`Email` or `Nimi`/`Name`.
+- [ ] **Step 2:** Write a throwaway script in the scratchpad (`xlsx-structure.ts`) that imports `readXlsx` from `src/domain/taxman/xlsx.ts`. It prints **only counts and structure:** the number of columns, the number of data rows, how many cells in each column (by column number) are non-empty, and whether login columns were detected. Never print header texts or cell values (user ruling 18.12.2026).
   - Never print cell values.
-  - Header texts are question texts, not answers, so they may be printed to the terminal. They are not written to any file in the repo.
+  - Header texts and answer options are file content: never print them (user ruling 18.12.2026).
   - Run: `npx tsx <scratchpad>/xlsx-structure.ts <path>`.
 - [ ] **Step 3:** If the reader throws, misplaces cells or misses rows, reproduce the structure with an invented-data test in `xlsx.test.ts` (same element types, same layout, invented strings). Fix, commit ("Read <what> in Forms XLSX exports"), and re-run Step 2.
 - [ ] **Step 4:** Report to the user: the reader works, plus the structural findings (column count, which login columns exist). No values. Keep the header list in the conversation for Task 7's suggestions and for Task 17.
@@ -434,7 +434,7 @@
 - [ ] **Step 2: Run** `npx vitest run src/domain/taxman/mapping.test.ts src/domain/taxman/registrations.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** the tests. Expected: PASS.
-- [ ] **Step 5: Real headers (local):** extend the scratchpad script from Task 2b to print `suggestMapping`'s role per header and its notes, still without any cell values, and run it on the same real exports. An unrecognised real header gets an invented-data test with that header text and a fix. Header texts are form questions, so they may appear in tests only when they are generic (e.g. "Etunimet", "Jäsenyys"). Otherwise use an equivalent invented header.
+- [ ] **Step 5: Real headers (local):** extend the scratchpad script from Task 2b to print `suggestMapping`'s role per column number and the number of notes, without header texts or cell values, and run it on the same real exports. An unrecognised real header gets an invented-data test with that header text and a fix. Header texts are form questions, so they may appear in tests only when they are generic (e.g. "Etunimet", "Jäsenyys"). Otherwise use an equivalent invented header.
 - [ ] **Step 6: Commit:** "Map Forms columns to registrants with suggestions and templates".
 
 ### Task 8: Stored decisions and mappings
@@ -898,7 +898,7 @@
   - **Inputs:**
     - build `SavedLink` objects from the event details;
     - read every file into `InputFile`s;
-    - build the mapping with `suggestMapping`. When it is not ready, the script stops and prints which roles are missing (header names only), and the user tells which header gets which role.
+    - build the mapping with `suggestMapping`. When it is not ready, the script stops and prints which roles are missing and the suggested role per column number (no header texts), and the user tells which column number gets which role. Price amounts per option are given by the user by option number; option texts are never printed.
   - **Run:** `runTaxman` with `emptyState()`, `DEFAULT_BOOKKEEPING`, default Taxman settings with the event sales point given as an argument, and `today` = the run date.
   - **Ground truth:** "paid according to maksukilke" = a registrant whose lower-cased e-mail appears in the maksukilke export, or, when the e-mail is missing, whose `nameWords` equals a maksukilke name's `nameWords`.
   - **Counts per event:**
@@ -920,3 +920,7 @@
   - `git status` must be clean.
   - `git ls-files | grep -iE 'xlsx|kilke|acceptance'` prints nothing.
   - Delete the scratchpad scripts' outputs if any were made.
+
+### Task 18: Price safety, totals beside "Saatu" and decision conflicts (user review 18.12.2026)
+
+Brief: `.superpowers/sdd/2026-12-17-the-taxman/task-18-brief.md` (in the execution workspace). Summary: an unmapped price option (also a blank answer) never yields 0 €; suggested amounts need confirmation before a multi-price event is checked; the summary shows multi-reference and resolved payment sums beside "Saatu"; conflicting decisions in two events show a warning. Runs before Task 17.
