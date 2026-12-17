@@ -30,6 +30,9 @@ const KIND_LABELS: Record<FileKind, string> = {
 const euros = (cents: number) => `${formatCents(cents)} €`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const range = (from: string, to: string) => (from === to ? formatDate(from) : `${formatDate(from)} – ${formatDate(to)}`);
+/** "5.1.–30.1.2026" within one year, otherwise the full range. */
+const spanOf = (from: string, to: string) =>
+  from.slice(0, 4) === to.slice(0, 4) && from !== to ? `${formatDate(from).slice(0, -4)}–${formatDate(to)}` : range(from, to);
 
 function pill(tone: 'ok' | 'warn' | 'error' | 'neutral', iconName: IconName, text: string): HTMLElement {
   return el('span', { className: `status${tone === 'neutral' ? '' : ` status--${tone}`}` }, [icon(iconName), text]);
@@ -180,7 +183,8 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
     const st = res.statement;
 
     const facts: [string, string][] = [
-      [st.multiMonth ? 'Tiliotteen aikaväli' : 'Tiliotteen kuukausi', `${range(st.from, st.to)} (${st.fileName})`],
+      // First and last booking date, not the statement's period: a full month often starts after the 1st.
+      ['Tiliotteen tapahtumat', `${spanOf(st.from, st.to)} (${st.fileName})`],
       ['Rivejä yhteensä', String(st.totalRows)],
       ['Poistetaan (MobilePay)', String(st.removedRows)],
       ['Jää tiliotteelle', String(st.keptRows)],

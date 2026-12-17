@@ -155,7 +155,7 @@ Nykyiset asetukset (yhdistys, myyntipaikat, korostusväri, maksuohjepohja) säil
 - Tiliotteita voi olla kerrallaan yksi. Toinen tiliote korvaa ensimmäisen vasta, kun käyttäjä vahvistaa sen.
 - Raporttien aikavälit saavat mennä päällekkäin. Täsmälleen samat rivit (kaikki sarakkeet samat) lasketaan kerran. Montako päällekkäistä riviä ohitettiin, kerrotaan.
 - Desktopissa Tauri sieppaa tiedostojen pudotukset oletuksena. Ikkunan `dragDropEnabled` asetetaan `false`, jotta pudotusalue saa ne HTML-tapahtumina.
-- Tiliotteen aikaväli voi olla mikä tahansa. Kuukausi näytetään kirjauspäivien perusteella. Jos tiliote kattaa useamman kuukauden, otsikossa näytetään aikaväli ja huomautus, eikä tiedostoa hylätä. *(Rakentajan päätös.)*
+- Tiliotteen aikaväli voi olla mikä tahansa. Yhteenvedossa näytetään "Tiliotteen tapahtumat" ensimmäisestä viimeiseen kirjauspäivään (esim. "5.1.–30.1.2026"), ei "kuukausi", jottei koko kuukauden tiliotetta luule vajaaksi. Jos tiliote kattaa useamman kuukauden, näytetään lisäksi huomautus, eikä tiedostoa hylätä. *(Rakentajan päätös.)*
 - Raportin tuntematon rivityyppi näytetään erikseen tyypin, määrän ja summan kanssa. Sen summa lasketaan mukaan tilityksen täsmäytykseen.
 
 ### MobilePay-rivien tunnistus tiliotteelta
@@ -254,7 +254,7 @@ Vuosi ratkaistaan **rivikohtaisesti**. Tiliotteella olevan tilityksen Toteutunut
 ### Yhteenveto ("mitä tein")
 
 Tulosten ylimpänä on aina tiivis yhteenveto:
-- tiliote: kuukausi, rivejä yhteensä, MobilePay-rivejä poistettu N, jäljelle M
+- tiliote: tapahtumien aikaväli, rivejä yhteensä, MobilePay-rivejä poistettu N, jäljelle M
 - tilitykset: X täsmää, Y ei täsmää, Z puuttuu raporteista, W odottaa laajempaa raporttia (raportti alkaa kesken)
 - raportit: "K tilitystä muilta kuukausilta, ei vaikutusta" (tietona), P päällekkäistä riviä ohitettu
 - varoitukset: tunnistamattomat maksajat, saldon korotukset, tilittämättömät rivit, hyvitykset
