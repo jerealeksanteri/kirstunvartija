@@ -62,7 +62,7 @@ function extras(res: BookkeepingResult): HTMLElement[] {
   const out: HTMLElement[] = [];
   if (res.notOnStatement.length > 0) {
     out.push(el('details', { className: 'bk-details' }, [
-      el('summary', { text: `Ei tällä tiliotteella (${res.notOnStatement.length})` }),
+      el('summary', { text: `Tilitykset muilta kuukausilta (${res.notOnStatement.length}), ei vaikutusta` }),
       el('p', { className: 'bk-hint', text: 'Raporteissa on nämä tilitykset, mutta ne eivät kuulu tähän tiliotteeseen. Ne eivät ole mukana summissa.' }),
       el('ul', { className: 'bk-list' }, res.notOnStatement.map(periodLine)),
     ]));

@@ -215,7 +215,7 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
 
     const info: string[] = [];
     if (res.notOnStatement.length > 0) {
-      info.push(`${plural(res.notOnStatement.length, 'tilitys', 'tilitystä')} ei tällä tiliotteella.`);
+      info.push(`${plural(res.notOnStatement.length, 'tilitys', 'tilitystä')} muilta kuukausilta, ei vaikutusta.`);
     }
     if (res.duplicates > 0) info.push(`${plural(res.duplicates, 'päällekkäinen rivi', 'päällekkäistä riviä')} ohitettu.`);
     if (info.length > 0) out.push(callout('neutral', 'Huomioitavaa:', info));

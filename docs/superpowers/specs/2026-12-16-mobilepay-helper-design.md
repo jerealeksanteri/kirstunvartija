@@ -185,7 +185,7 @@ Raportin viimeiset rivit viimeisen Maksu suunniteltu -rivin jälkeen ovat vielä
 Tiliote määrää kuukauden. Mukaan otetaan täsmälleen ne tilitykset, jotka ovat tiliotteella (OP:n kirjauspäivän mukaan). Raporttien aikaväli voi olla väljempi.
 
 - Tiliotteen rivi ja raportin tilitys yhdistetään vertaamalla viitettä asetetulla vertailusäännöllä (välilyönnit ja etunollat pois).
-- Raporttien tilitykset, joita ei ole tiliotteella, näytetään tietona otsikolla "Ei tällä tiliotteella". Näytetään myyntipaikka, kirjauspäivä ja netto, ja oletuksena ne ovat suljettuna. Ne eivät ole virhe, eikä niitä lasketa summiin.
+- Raporttien tilitykset, joita ei ole tiliotteella, näytetään tietona otsikolla "Tilitykset muilta kuukausilta, ei vaikutusta". Näytetään myyntipaikka, kirjauspäivä ja netto, ja oletuksena ne ovat suljettuna. Ne eivät ole virhe, eikä niitä lasketa summiin.
 - Tiliotteen MobilePay-riville, jolle ei löydy tilitystä mistään raportista, näytetään virhe, jossa on tilitysviitteestä luettu myyntipaikan numero ja tilityspäivä, esim. "Tiliotteella on myyntipaikan 12345 tilitys 30.9.2026, jota ei löydy raporteista. Lataa myyntipaikan 12345 raportti, joka kattaa tämän päivän." Näin näkee heti, puuttuuko koko myyntipaikan raportti vai alkaako se liian myöhään. Rivistä näytetään lisäksi OP:n kirjauspäivä, summa ja viite. Koska rivillä ei ole vastaavaa tositeriviä, puhdistetun tiliotteen ja tositerivien lataus estetään, kunnes raportti on lisätty (ks. Latauksen ehto).
 
 ### Täsmäytys
@@ -256,7 +256,7 @@ Vuosi ratkaistaan **rivikohtaisesti**. Tiliotteella olevan tilityksen Toteutunut
 Tulosten ylimpänä on aina tiivis yhteenveto:
 - tiliote: kuukausi, rivejä yhteensä, MobilePay-rivejä poistettu N, jäljelle M
 - tilitykset: X täsmää, Y ei täsmää, Z puuttuu raporteista, W odottaa laajempaa raporttia (raportti alkaa kesken)
-- raportit: K tilitystä ei tällä tiliotteella (tietona), P päällekkäistä riviä ohitettu
+- raportit: "K tilitystä muilta kuukausilta, ei vaikutusta" (tietona), P päällekkäistä riviä ohitettu
 - varoitukset: tunnistamattomat maksajat, saldon korotukset, tilittämättömät rivit, hyvitykset
 - vaatii toimenpiteen: tuntemattomat rivityypit (tyyppi, määrä, summa)
 
