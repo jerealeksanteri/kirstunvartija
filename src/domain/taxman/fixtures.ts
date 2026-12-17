@@ -115,3 +115,17 @@ export function taxOpCsv(rows: TaxOpRow[]): Uint8Array {
   );
   return new TextEncoder().encode([TAX_OP_HEADER.join(';'), ...lines].join('\n') + '\n');
 }
+
+export interface FormsCsvOptions {
+  encoding?: 'utf-8' | 'windows-1252';
+  delimiter?: ';' | ',';
+}
+
+/** A Forms-style CSV export. windows-1252 maps characters below U+0100 to single bytes and € to 0x80. */
+export function formsCsv(header: string[], rows: string[][], opts: FormsCsvOptions = {}): Uint8Array {
+  const delimiter = opts.delimiter ?? ';';
+  const q = (v: string) => (/["\r\n;,]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const text = [header, ...rows].map((r) => r.map(q).join(delimiter)).join('\n') + '\n';
+  if ((opts.encoding ?? 'utf-8') === 'utf-8') return new TextEncoder().encode(text);
+  return Uint8Array.from(text, (ch) => (ch === '€' ? 0x80 : ch.charCodeAt(0) & 0xff));
+}
