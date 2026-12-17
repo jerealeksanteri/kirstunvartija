@@ -18,7 +18,7 @@
 - **Commits:** plain sentence-style messages ("Add the Forms XLSX reader"). No `feat:` prefixes and no trailers (no `Co-Authored-By`, no "Generated with"). Never override the author.
 - **Checks at every commit:** `npm run typecheck && npm test && npm run build`.
 - **No real data:** sales points `12345` / `23456` / `34567`, names such as "Testi Asiakas" and "Matti Meikäläinen", e-mails `@example.com`, test IBAN `FI21 1234 5600 0007 85`.
-  - The real Forms export (Task 17) is never committed. Its contents never appear in the repo, tests, commit messages or the plan.
+  - Real files (Tasks 2b, 7 step 5 and 17: Forms exports, reports, statements, maksukilke) are never committed. Their contents never appear in the repo, tests, commit messages or the plan. Scripts that read them print counts or structure only.
 - **Money:** integer cents. A saved link's `amount` is euros (`number`), so it is converted with `Math.round(amount * 100)`.
 - **Domain:**
   - No DOM, `localStorage` or clock. "Today" is an ISO `string` parameter.
@@ -133,6 +133,18 @@
 - [ ] **Step 5: Run** the test file. Expected: PASS. Then `npm run build` and check that the bundle grew by only a few kB (`ls -l dist/assets/*.js` before and after).
 - [ ] **Step 6: Commit:** "Add a small XLSX reader for Forms exports on top of fflate".
 
+### Task 2b: Check the XLSX reader against a real Forms export (local, nothing committed)
+
+**Files:** none committed. The script lives in the session scratchpad.
+
+- [ ] **Step 1:** Ask the user for the path of one or more real Forms exports (`.xlsx`) outside the repository. Ideally include one with TUNI login and one anonymous form, if available.
+- [ ] **Step 2:** Write a throwaway script in the scratchpad (`xlsx-structure.ts`) that imports `readXlsx` from `src/domain/taxman/xlsx.ts`. It prints **only the structure:** the number of columns, the header texts, the number of data rows, how many cells in each column are non-empty, and whether any header contains `Sähköposti`/`Email` or `Nimi`/`Name`.
+  - Never print cell values.
+  - Header texts are question texts, not answers, so they may be printed to the terminal. They are not written to any file in the repo.
+  - Run: `npx tsx <scratchpad>/xlsx-structure.ts <path>`.
+- [ ] **Step 3:** If the reader throws, misplaces cells or misses rows, reproduce the structure with an invented-data test in `xlsx.test.ts` (same element types, same layout, invented strings). Fix, commit ("Read <what> in Forms XLSX exports"), and re-run Step 2.
+- [ ] **Step 4:** Report to the user: the reader works, plus the structural findings (column count, which login columns exist). No values. Keep the header list in the conversation for Task 7's suggestions and for Task 17.
+
 ### Task 3: Name normalisation, tiers and reference extraction
 
 **Files:**
@@ -201,11 +213,19 @@
   }
   export const DEFAULT_REMINDER: string; export const DEFAULT_COLLECTION: string;
   export function defaultTaxman(salesPoints: readonly SalesPoint[]): TaxmanSettings;
+  export function effectiveSalesPoint(tx: TaxmanSettings, salesPoints: readonly SalesPoint[]): { value: string; replaced: boolean };
+  export function salesPointNotice(tx: TaxmanSettings, salesPoints: readonly SalesPoint[]): string | null;
   export function parseTaxman(data: unknown, salesPoints: readonly SalesPoint[]): TaxmanSettings;
   export function validateTaxman(d: TaxmanSettings, salesPoints: readonly SalesPoint[]): { settings: TaxmanSettings | null; errors: Record<string, string> }; // keys 'tx:customerNameColumn', 'tx:paymentIdColumn'
   // Settings gains: readonly taxman: TaxmanSettings
   ```
-  - **Default sales point:** the first whose label lower-cased contains `tapahtum`, otherwise the first, otherwise `''`. A stored sales point that is no longer in the list falls back to the default without an error (this deviates from §7: `Valitse tapahtumamyynnin myyntipaikka.` is dropped, because the select always has a value).
+  - **Default sales point:** the first whose label lower-cased contains `tapahtum`, otherwise the first, otherwise `''`.
+  - **A stored sales point that is no longer in the list:**
+    - `parseTaxman` and `validateTaxman` keep the stored value as it is. They do not error and do not rewrite it, so the replacement stays visible.
+    - Every consumer (Tasks 12, 13, 16) uses `effectiveSalesPoint`, which returns the default with `replaced: true`.
+    - `salesPointNotice` returns, when replaced: `Tapahtumamyynnin myyntipaikkaa ei enää löydy myyntipaikoista, joten tilalle on valittu <label> (<number>). Tarkista valinta ja tallenna.` Otherwise it returns `null`. With no sales points at all it returns `Lisää myyntipaikka, niin The Taxman tietää, mistä tapahtumamaksut tulevat.`
+    - Saving from the form writes the selected value, which clears the notice.
+    - `Valitse tapahtumamyynnin myyntipaikka.` from §7 is dropped, because the select always has a value.
   - **Templates:** write `DEFAULT_REMINDER` and `DEFAULT_COLLECTION` from the drafts in §7, Finnish then `---` then English, with `[ {nimi}]` around the greeting name. A template equal to the default (trimmed) is stored as `null`, like `template` today.
 
 - [ ] **Step 1: Write the failing tests:**
@@ -214,7 +234,12 @@
     - non-string → default;
     - a template list entry without a name or with a non-object `roles` is dropped;
     - an unknown role → dropped;
-    - an unknown sales point → default.
+    - an unknown sales point is kept as stored.
+  - `effectiveSalesPoint`:
+    - stored `'34567'` with the sales points 12345 Tapahtumat and 23456 Kioski → `{ value: '12345', replaced: true }`;
+    - stored `'23456'` → `{ value: '23456', replaced: false }`.
+  - `salesPointNotice`: the exact replaced text with `Tapahtumat (12345)`, `null` when not replaced, and the no-sales-points text.
+  - `validateSettings` keeps an unknown stored sales point unchanged (no error).
   - `validateTaxman`: blank column names give `'Anna sarakkeen nimi.'`.
   - In `src/domain/settings.test.ts`:
     - `exports version 3 with taxman`;
@@ -409,7 +434,8 @@
 - [ ] **Step 2: Run** `npx vitest run src/domain/taxman/mapping.test.ts src/domain/taxman/registrations.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** the tests. Expected: PASS.
-- [ ] **Step 5: Commit:** "Map Forms columns to registrants with suggestions and templates".
+- [ ] **Step 5: Real headers (local):** extend the scratchpad script from Task 2b to print `suggestMapping`'s role per header and its notes, still without any cell values, and run it on the same real exports. An unrecognised real header gets an invented-data test with that header text and a fix. Header texts are form questions, so they may appear in tests only when they are generic (e.g. "Etunimet", "Jäsenyys"). Otherwise use an equivalent invented header.
+- [ ] **Step 6: Commit:** "Map Forms columns to registrants with suggestions and templates".
 
 ### Task 8: Stored decisions and mappings
 
@@ -688,6 +714,8 @@
   - `Raportissa on <N> riviä tuntematonta tyyppiä, joita ei tarkistettu.`
   - `<N> maksua kuuluu tapahtumiin, joita ei valittu.`
 
+  `eventSalesPoint` passed to `matchEvents` is `effectiveSalesPoint(taxman, settings.salesPoints).value`. `TaxmanInput` gains `readonly salesPoints: readonly SalesPoint[]`.
+
   An event without a registration file, or with a mapping that is not ready, gets `ready: false`. Its reason is `Lisää tapahtuman ilmoittautumiset.` or the mapping's reason. Its payments still go through matching, so they show as ❓ and keep their totals.
 
 - [ ] **Step 1: Write the failing tests** (end to end with fixtures):
@@ -709,7 +737,7 @@
 - Create: `src/ui/taxman/view.ts`
 
 **Interfaces:**
-- Consumes: `groupEvents`, `downloadRange`, `knownReferences`, `pruneState`, `setStatus`, `runTaxman`, the storage functions.
+- Consumes: `groupEvents`, `downloadRange`, `knownReferences`, `pruneState`, `setStatus`, `runTaxman`, `effectiveSalesPoint` (the download instructions name the effective event sales point), the storage functions.
 - Produces:
   ```ts
   export interface TaxmanView { open(): void; close(): void; }
@@ -827,14 +855,17 @@
   - fields: sales point `<select>` from the current sales points, the two column names, and two template textareas with placeholder chips for `MESSAGE_KEYS` (reuse the template editor's chip pattern);
   - issues from `findTemplateIssues(t, MESSAGE_KEYS, false)`;
   - the mapping-template list with "Poista";
-  - "Palauta oletukset" (`Oletukset palautettu – tallenna, jos haluat pitää ne.` is reused).
+  - "Palauta oletukset" (`Oletukset palautettu – tallenna, jos haluat pitää ne.` is reused);
+  - **the sales point notice:** the select shows `effectiveSalesPoint(...).value`. Under it, a `callout--warn` shows `salesPointNotice(...)` when it is not `null`.
+    - It is re-evaluated whenever the sales point rows in the same form change, so deleting the chosen sales point shows the notice before saving.
+    - When the notice is showing on open, the collapsed The Taxman panel opens, so the notice is not hidden.
 - **Guide** (§9 "Dokumentaatio"):
   - a new top-level section `## The Taxman` (slug `the-taxman`, which the view links to), written step by step: choose events, download, drop, map, read results, decide, copy, mark checked;
   - `### Link Generator` gains the start date and the status;
   - "Tietosuoja" says that decisions and mappings are stored until the event is checked, and that decisions are not exported;
   - every new message from Tasks 1, 5–8, 10, 12, 13, 15 and the settings panel goes into "Viestit ja niiden korjaaminen" under a new `### The Taxmanin viestit`.
 - **`docs.test.ts`:**
-  - add the fragments to `MESSAGES`: `ei voi olla eräpäivän jälkeen`, `eri tapahtumanimiä`, `eri eräpäiviä`, `Ei vakioviitettä`, `Ei eräpäivää`, `Eräpäivä ei ole vielä mennyt`, `jota The Taxman tarvitsee`, `Tiedoston rivit kattavat vain ajan`, `Ilmoittautumistiedostoa ei voitu lukea`, `Lomake ei vaadi kirjautumista`, `Käytetään pohjaa`, `ei ole annettu summaa`, `ei ole yksikään tapahtuman linkkien hinnoista`, `Ilmoittautuneella ei ole nimeä`, `Sama sähköposti on ilmoittautunut`, `Valitse sarakkeille roolit`, `Lisää tapahtuman ilmoittautumiset`, `Lisää MobilePayn raportti tai OP:n tiliote`, `Tilisiirtoja ei tarkistettu`, `MobilePay-maksuja ei tarkistettu`, `riviä tuntematonta tyyppiä`, `kuuluu tapahtumiin, joita ei valittu`, `Kaksi yhtä hyvää vaihtoehtoa`, `Maksussa on tapahtuman`, `puuttuu`, `Maksettu kahdesti`, `maksoiko useammasta lipusta`, `maksamattomalla ei ole sähköpostia`, `Kopioidaanko silti`, `Tapahtuman tallennetut päätökset`, `Poistetaanko tapahtuman`, `Kirjanpidon viitejaossa`, `Tämän päivän maksut voivat puuttua`;
+  - add the fragments to `MESSAGES`: `ei voi olla eräpäivän jälkeen`, `eri tapahtumanimiä`, `eri eräpäiviä`, `Ei vakioviitettä`, `Ei eräpäivää`, `Eräpäivä ei ole vielä mennyt`, `jota The Taxman tarvitsee`, `Tiedoston rivit kattavat vain ajan`, `Ilmoittautumistiedostoa ei voitu lukea`, `Lomake ei vaadi kirjautumista`, `Käytetään pohjaa`, `ei ole annettu summaa`, `ei ole yksikään tapahtuman linkkien hinnoista`, `Ilmoittautuneella ei ole nimeä`, `Sama sähköposti on ilmoittautunut`, `Valitse sarakkeille roolit`, `Lisää tapahtuman ilmoittautumiset`, `Lisää MobilePayn raportti tai OP:n tiliote`, `Tilisiirtoja ei tarkistettu`, `MobilePay-maksuja ei tarkistettu`, `riviä tuntematonta tyyppiä`, `kuuluu tapahtumiin, joita ei valittu`, `Kaksi yhtä hyvää vaihtoehtoa`, `Maksussa on tapahtuman`, `puuttuu`, `Maksettu kahdesti`, `maksoiko useammasta lipusta`, `maksamattomalla ei ole sähköpostia`, `Kopioidaanko silti`, `Tapahtuman tallennetut päätökset`, `Poistetaanko tapahtuman`, `Kirjanpidon viitejaossa`, `Tämän päivän maksut voivat puuttua`, `Tapahtumamyynnin myyntipaikkaa ei enää löydy`, `niin The Taxman tietää, mistä tapahtumamaksut tulevat`;
   - require the `the-taxman` section;
   - add `'Payment-Tracking'` to `WIKI_PAGES`.
 - **Wiki** (English):
@@ -854,12 +885,38 @@
 - [ ] **Step 5: Run** `npm run typecheck && npm test && npm run build`. Expected: PASS.
 - [ ] **Step 6: Commit:** "Document The Taxman in the guide and the wiki, with its settings panel".
 
-### Task 17: Verify with a real Forms export and the whole branch
+### Task 17: Acceptance test with real files, then the whole branch (local, nothing committed)
 
-**Files:** none committed. The script lives in the session scratchpad.
+**Files:** none committed. The script and every real file stay outside the repository. The script lives in the session scratchpad.
 
-- [ ] **Step 1:** Ask the user for the path of a real Forms export (`.xlsx`) outside the repository.
-- [ ] **Step 2:** Write a throwaway script in the scratchpad that imports `readXlsx`, `previewColumns` and `suggestMapping` from `src/domain/taxman/`. It prints **only the structure:** the number of columns, the header texts, the number of data rows, the suggested role per header, and whether the login columns and anonymous e-mails were detected. Never print values. Run it with `npx tsx <script> <path>`.
-- [ ] **Step 3:** If the reader fails or a header is unrecognised, fix it with a new invented-data test reproducing the structure (Tasks 2/7 style), commit that fix, and re-run Step 2.
-- [ ] **Step 4:** Update the spec's "Avoimet asiat" line on the Forms headers with the confirmed structure (header names only, no answers). Commit: "Record the confirmed Forms export structure".
-- [ ] **Step 5:** Run `npm run typecheck && npm test && npm run build`, `git diff --stat main -- src/domain/bookkeeping` (expect empty), and `git status` (expect clean, and no `.xlsx` anywhere in the tree: `git ls-files | grep -i xlsx` prints nothing).
+**Goal:** run 1–2 past events through the whole chain with the real files, and compare the result with the old payment form ("maksukilke"), which records who paid. Report **only counts**. The number of false "maksettu" must be **0**.
+
+- [ ] **Step 1: Ask the user for:**
+  - the paths of the real files: the MobilePay report(s), the OP statement (optional), the Forms registration export(s), and the maksukilke export(s);
+  - for each event: the reference, the price(s), the start date and the due date. These are typed into the script's arguments or a scratchpad JSON, never into the repo.
+- [ ] **Step 2: Write `acceptance.ts` in the scratchpad.**
+  - **Inputs:**
+    - build `SavedLink` objects from the event details;
+    - read every file into `InputFile`s;
+    - build the mapping with `suggestMapping`. When it is not ready, the script stops and prints which roles are missing (header names only), and the user tells which header gets which role.
+  - **Run:** `runTaxman` with `emptyState()`, `DEFAULT_BOOKKEEPING`, default Taxman settings with the event sales point given as an argument, and `today` = the run date.
+  - **Ground truth:** "paid according to maksukilke" = a registrant whose lower-cased e-mail appears in the maksukilke export, or, when the e-mail is missing, whose `nameWords` equals a maksukilke name's `nameWords`.
+  - **Counts per event:**
+    - **oikein kohdistetut:** status `paid` with `how: 'auto'`, and paid according to maksukilke;
+    - **ehdotukset:** the number of suggestions;
+    - **väärät "maksettu":** status `paid` (auto) but not paid according to maksukilke. Also counted here: an auto assignment whose payment's payer, by maksukilke, paid for a different registrant (same payer name in maksukilke linked to another e-mail);
+    - **maksamattomat:** status `unpaid`, with the sub-count "joista maksukilkkeen mukaan maksanut".
+  - **Privacy:** the script prints only those numbers per event, plus totals. No names, e-mails, amounts per person or messages. It writes nothing to disk.
+- [ ] **Step 3: Run** `npx tsx <scratchpad>/acceptance.ts <args>` and report the counts to the user.
+- [ ] **Step 4: If false "maksettu" > 0:**
+  - **Diagnose:** stop and ask the user for permission to inspect those rows locally. Print them to the terminal only, never to a file or the conversation summary beyond what the user allows.
+  - **Reproduce:** write an invented-data test (Task 3/9/10 style) that recreates the failure, for example a name pattern or a reference format.
+  - **Fix and commit:** apply the fix in the domain, commit it ("Do not auto-assign <case>"), and re-run Step 3.
+  - **Discrepancies:** a disagreement caused by maksukilke itself being wrong (the user confirms) is reported as such and not "fixed".
+  - **Repeat** until the count is 0.
+- [ ] **Step 5: Tune if needed:** if "joista maksukilkkeen mukaan maksanut" is large, look at the counts by cause (no name match, outside the window, only an OP transfer without the statement). Report them, and propose spec changes to the user rather than changing tier rules silently.
+- [ ] **Step 6:** Update the spec's "Avoimet asiat" lines on the Forms headers and PSP-viite with the confirmed structure (header names only, no answers or values). Commit: "Record the confirmed Forms export and report structure".
+- [ ] **Step 7: Run** `npm run typecheck && npm test && npm run build` and `git diff --stat main -- src/domain/bookkeeping` (expect empty).
+  - `git status` must be clean.
+  - `git ls-files | grep -iE 'xlsx|kilke|acceptance'` prints nothing.
+  - Delete the scratchpad scripts' outputs if any were made.

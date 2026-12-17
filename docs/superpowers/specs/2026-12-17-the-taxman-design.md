@@ -450,7 +450,7 @@ Asetussivulle tulee uusi osio **The Taxman**, joka on oletuksena suljettuna ja j
 | Mäppäyspohjat (lista: nimi, poista) | tyhjä |
 
 - Asetustiedoston versio nousee 3:een, ja mukaan tulee `taxman`-osio. Versiot 1 ja 2 tuodaan edelleen (v2-tiedosto, jossa on kirjanpito-osio mutta ei The Taxmania, toimii sellaisenaan, ja tästä tehdään testi), ja The Taxmanin osio saa silloin oletukset. Toleranssi noudattaa `parseBookkeeping`-funktion mallia kenttä kerrallaan.
-- Jos valittu myyntipaikka poistetaan asetuksista, arvoksi tulee oletus ilman virhettä. Valintalistassa on aina arvo, joten erillistä kenttävirhettä ei tarvita. *(Suunnitelmassa tarkennettu.)*
+- Jos tallennettua myyntipaikkaa ei enää löydy asetusten myyntipaikoista (poistettu tai tuotu toisesta asetustiedostosta), The Taxman käyttää oletusta. Asetuksissa näytetään silloin huomautus `Tapahtumamyynnin myyntipaikkaa ei enää löydy myyntipaikoista, joten tilalle on valittu <nimi> (<numero>). Tarkista valinta ja tallenna.` The Taxmanin osio avautuu, jotta huomautus näkyy. Tallennettu arvo säilyy, kunnes käyttäjä tallentaa valinnan, joten korvaus ei katoa huomaamatta. Ilman yhtään myyntipaikkaa: `Lisää myyntipaikka, niin The Taxman tietää, mistä tapahtumamaksut tulevat.` Erillistä kenttävirhettä ei tarvita, koska valintalistassa on aina arvo.
 
 **Muistutuspohjan oletus** (kaksikielinen kuten maksuohje):
 
@@ -553,7 +553,10 @@ Rahastonhoitaja hyväksyi specin 17.12.2026 näillä tarkennuksilla:
 
 1. **Tarkistetuksi merkitseminen poistaa viitteen kaikki päätökset vahvistuksen jälkeen** (kohta 6, elinkaaren kohta 2). Näin uudelleenkäytetty viite ei peri vanhoja päätöksiä, eikä henkilötietoja jää pysyvästi.
 2. **Asetustiedoston v2 tuodaan edelleen** (kohta 7). The Taxmanin osio saa silloin oletukset.
-3. **XLSX-lukija testataan oikealla Formsin viennillä** ennen kuin työ valmistuu. Tiedostoa ei commitoida eikä sen sisältöä kirjoiteta repoon, testeihin tai commit-viesteihin. Testi ajetaan paikallisesti tiedostolla, joka on repon ulkopuolella, ja siitä raportoidaan vain rakenne (sarakkeiden määrä, otsikot ilman vastauksia, rivimäärä).
+3. **XLSX-lukija testataan oikealla Formsin viennillä** heti lukijan valmistuttua, ennen mäppäystä. Tiedostoa ei commitoida eikä sen sisältöä kirjoiteta repoon, testeihin tai commit-viesteihin. Testi ajetaan paikallisesti tiedostolla, joka on repon ulkopuolella, ja siitä raportoidaan vain rakenne (sarakkeiden määrä, otsikot ilman vastauksia, rivimäärä).
+
+4. **Hyväksymistesti oikeilla tiedostoilla** tehdään toteutuksen lopuksi paikallisesti. 1–2 mennyttä tapahtumaa ajetaan koko ketjun läpi oikeilla tiedostoilla, ja tulosta verrataan vanhan maksulomakkeen ("maksukilke") tietoon. Raportoidaan vain määrät: oikein kohdistetut, ehdotukset, väärät "maksettu" ja maksamattomat (joista maksukilkkeen mukaan maksaneet). **Väärien "maksettu"-merkintöjen pitää olla nolla.** Mitään ei commitoida, ja skripti ei tulosta nimiä, sähköposteja eikä viestejä.
+5. **Asetuksissa näytetään huomautus, jos tapahtumamyynnin myyntipaikka on korvattu oletuksella** (kohta 7).
 
 ## Ratkaistut kysymykset
 
