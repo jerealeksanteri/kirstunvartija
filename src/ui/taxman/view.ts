@@ -74,6 +74,11 @@ function wireDrop(drop: HTMLElement, input: HTMLInputElement, pick: HTMLElement,
   });
 }
 
+/** Focusable controls of `box` in tab order (DOM order; none of them use a positive tabindex). */
+function tabbables(box: HTMLElement): HTMLElement[] {
+  return [...box.querySelectorAll<HTMLElement>('input:not([hidden]):not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex="0"]')];
+}
+
 export function createTaxmanView(deps: {
   getSettings(): Settings;
   getLinks(): readonly SavedLink[];
@@ -104,6 +109,8 @@ export function createTaxmanView(deps: {
   let pendingFocus: { ref: string; action: string } | null = null;
   /** Reference of the result card whose heading takes focus after the next render. */
   let resultFocus: string | null = null;
+  /** Tabbable index (within the registrations) of the control a Tab press is moving focus to. */
+  let tabTarget: number | null = null;
   /** Events whose per-row message button copies the collection text. */
   const collectionMode = new Set<string>();
 
@@ -141,8 +148,11 @@ export function createTaxmanView(deps: {
     let notes: readonly string[] = [];
     if (table.ok) {
       const suggestion = suggestMapping(table.sheet, event, deps.getSettings().taxman.mappingTemplates);
-      notes = suggestion.notes;
-      mapping = state.mappings[event.reference] ?? suggestion.mapping;
+      const stored = state.mappings[event.reference];
+      // The template note is true only when the template was applied, i.e. there is no stored mapping.
+      const templateNote = suggestion.templateName === null ? null : `Käytetään pohjaa "${suggestion.templateName}".`;
+      notes = stored ? suggestion.notes.filter((n) => n !== templateNote) : suggestion.notes;
+      mapping = stored ?? suggestion.mapping;
     }
     registrations = { ...registrations, [event.reference]: { fileName: file.name, table, mapping, notes } };
     render();
@@ -176,7 +186,9 @@ export function createTaxmanView(deps: {
     if (!active) return;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const explicit = pendingFocus !== null;
-    const keep = pendingFocus ?? (focused && (eventsBox.contains(focused) || regBox.contains(focused)) && focused.dataset.ref
+    const tabbed = tabTarget;
+    tabTarget = null;
+    const keep = tabbed !== null ? null : pendingFocus ?? (focused && (eventsBox.contains(focused) || regBox.contains(focused)) && focused.dataset.ref
       ? { ref: focused.dataset.ref, action: focused.dataset.action ?? '' }
       : null);
     pendingFocus = null;
@@ -197,6 +209,14 @@ export function createTaxmanView(deps: {
     if (keep) {
       if (explicit) restoreFocus(keep);
       else window.setTimeout(() => active && restoreFocus(keep), 0);
+    }
+    if (tabbed !== null) {
+      // A committed field is re-rendered while Tab moves focus, so focus fell to <body>: put it on the field tabbed to.
+      window.setTimeout(() => {
+        const now = document.activeElement;
+        if (!active || (now !== null && now !== document.body)) return;
+        tabbables(regBox)[tabbed]?.focus();
+      }, 0);
     }
     focusResult();
     clear.hidden = paymentFiles.length === 0 && Object.keys(registrations).length === 0;
@@ -328,9 +348,12 @@ export function createTaxmanView(deps: {
     );
   }
 
-  function removePayment(name: string): void {
+  function removePayment(name: string, index: number): void {
     paymentFiles = paymentFiles.filter((f) => f.name !== name);
     render();
+    // The removed row's button is gone: focus the next file's remove button, else the previous one, else the picker.
+    const buttons = [...list.querySelectorAll<HTMLElement>('.file-row__remove')];
+    (buttons[index] ?? buttons[index - 1] ?? pick).focus();
   }
 
   function renderFiles(run: TaxmanRun | null): void {
@@ -350,12 +373,12 @@ export function createTaxmanView(deps: {
           return { name: f.name, li };
         })
       : paymentFiles.map((f) => ({ name: f.name, li: el('li', { className: 'file-row' }, [el('div', { className: 'file-row__name', text: f.name })]) }));
-    for (const { name, li } of rows) {
+    for (const [index, { name, li }] of rows.entries()) {
       const remove = el('button', {
         className: 'btn btn--ghost btn--icon btn--danger file-row__remove',
         attrs: { type: 'button', 'aria-label': `Poista ${name}`, title: 'Poista' },
       }, [icon('trash')]);
-      remove.addEventListener('click', () => removePayment(name));
+      remove.addEventListener('click', () => removePayment(name, index));
       li.append(remove);
     }
     list.replaceChildren(...rows.map((r) => r.li));
@@ -467,6 +490,15 @@ export function createTaxmanView(deps: {
 
   /* ----------------------------------------------------------- Wiring */
 
+  regBox.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !(e.target instanceof HTMLElement)) return;
+    const order = tabbables(regBox);
+    const at = order.indexOf(e.target);
+    const to = at + (e.shiftKey ? -1 : 1);
+    tabTarget = at >= 0 && to >= 0 && to < order.length ? to : null;
+    // The change event of the leaving field fires within this task, before the timer.
+    window.setTimeout(() => (tabTarget = null), 0);
+  });
   wireDrop(drop, input, pick, (files) => void addPaymentFiles(files));
   clear.addEventListener('click', () => {
     clearFiles();

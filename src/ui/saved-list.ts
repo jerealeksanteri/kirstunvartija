@@ -75,7 +75,7 @@ export function createSavedList(handlers: SavedListHandlers): SavedListView {
           el('td', { className: s.reference ? 'is-tabular' : 'is-tabular is-muted', text: s.reference || '—', dataset: { label: 'Viite' } }),
           el('td', { className: s.start ? 'is-tabular' : 'is-tabular is-muted', text: formatDate(s.start) || '—', dataset: { label: 'Aloitus' } }),
           el('td', { className: s.due ? 'is-tabular' : 'is-tabular is-muted', text: formatDate(s.due) || '—', dataset: { label: 'Eräpäivä' } }),
-          el('td', { dataset: { label: 'Tila' } }, s.status === 'checked'
+          el('td', { className: s.status === 'checked' ? '' : 'is-empty', dataset: { label: 'Tila' } }, s.status === 'checked'
             ? [el('span', { className: 'status status--ok' }, [icon('check'), 'Tarkistettu'])]
             : []),
           el('td', { className: 'is-actions' }, [

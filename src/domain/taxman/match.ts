@@ -61,6 +61,8 @@ export interface EventResult {
   /** ❓ Paid without registering. */
   readonly unregistered: readonly TaxPayment[];
   readonly resolvedPayments: readonly { readonly payment: TaxPayment; readonly note: string }[];
+  /** Payments with a reject under this event that are in none of its lists and nowhere else (so Kumoa stays reachable). */
+  readonly rejected: readonly TaxPayment[];
   readonly totals: EventTotals;
 }
 
@@ -327,7 +329,13 @@ const channel = (ps: readonly TaxPayment[]): Channel => ({
   cents: ps.reduce((s, p) => s + p.amountCents, 0),
 });
 
-function assemble(work: EventWork, refs: ReadonlyMap<string, readonly string[]>): EventResult {
+function assemble(
+  work: EventWork,
+  refs: ReadonlyMap<string, readonly string[]>,
+  rejectedCandidates: readonly TaxPayment[],
+  handled: ReadonlySet<string>,
+  unmatchedNoRef: readonly TaxPayment[],
+): EventResult {
   const { event } = work;
   const registrants: RegistrantResult[] = work.registrants.map((registrant) => {
     const payments = [...(work.locked.get(registrant.id) ?? [])].sort((a, b) => byPaymentKey(a.payment, b.payment));
@@ -341,6 +349,16 @@ function assemble(work: EventWork, refs: ReadonlyMap<string, readonly string[]>)
   const suggestions = [...work.suggestions].sort((a, b) => byPaymentKey(a.payment, b.payment));
   const unregistered = [...work.unregistered].sort(byPaymentKey);
   const resolvedPayments = [...work.resolvedPayments].sort((a, b) => byPaymentKey(a.payment, b.payment));
+
+  const shown = new Set<string>([
+    ...registrants.flatMap((r) => r.payments.map((l) => l.payment.id)),
+    ...suggestions.map((x) => x.payment.id),
+    ...unregistered.map((p) => p.id),
+    ...resolvedPayments.map((x) => x.payment.id),
+    ...handled,
+    ...unmatchedNoRef.map((p) => p.id),
+  ]);
+  const rejected = rejectedCandidates.filter((p) => work.rejectedPayments.has(p.id) && !shown.has(p.id)).sort(byPaymentKey);
 
   const carriesRef = (p: TaxPayment) => (refs.get(p.id) ?? []).includes(event.reference);
   // R11: a payment with several references is listed in each named event but received in none (no double count).
@@ -371,7 +389,7 @@ function assemble(work: EventWork, refs: ReadonlyMap<string, readonly string[]>)
   };
 
   return {
-    event, ready: work.ready, notReadyReason: work.notReadyReason, registrants, suggestions, unregistered, resolvedPayments, totals,
+    event, ready: work.ready, notReadyReason: work.notReadyReason, registrants, suggestions, unregistered, resolvedPayments, rejected, totals,
   };
 }
 
@@ -458,5 +476,5 @@ export function matchEvents(input: MatchInput): MatchResult {
     }
   }
 
-  return { events: works.map((w) => assemble(w, refs)), unmatchedNoRef, otherEventPayments, multiRef };
+  return { events: works.map((w) => assemble(w, refs, payments, handled, unmatchedNoRef)), unmatchedNoRef, otherEventPayments, multiRef };
 }

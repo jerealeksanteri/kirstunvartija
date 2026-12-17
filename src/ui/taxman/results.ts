@@ -281,6 +281,27 @@ function suggestionsSection(r: EventResult, h: ResultHandlers, stored: CardConte
   return out;
 }
 
+/** Payments whose suggestion was rejected and that are in no other list; Kumoa brings them back. */
+function rejectedSection(r: EventResult, h: ResultHandlers, stored: CardContext['stored']): HTMLElement | null {
+  if (r.rejected.length === 0) return null;
+  const ref = r.event.reference;
+  const rows = r.rejected.map((p) => {
+    const note = rejectedNote(rejectsOf(stored, [ref], p.id), h, p.payerName);
+    return el('tr', {}, [
+      td('Päivä', formatDate(p.date), 'is-tabular'),
+      td('Summa', euros(p.amountCents), 'is-num'),
+      td('Kanava', CHANNEL[p.channel]),
+      td('Maksaja', priv(p.payerName || '—'), 'is-strong'),
+      td('Viesti', priv(p.texts.join(' ').trim() || '—')),
+      td('Toiminnot', note ?? '—', 'is-actions'),
+    ]);
+  });
+  return el('section', { className: 'tx-list' }, [
+    heading('info', 'Hylätyt ehdotukset', r.rejected.length),
+    table('Hylätyt ehdotukset', [{ text: 'Päivä' }, { text: 'Summa', num: true }, { text: 'Kanava' }, { text: 'Maksaja' }, { text: 'Viesti' }, { text: 'Toiminnot' }], rows),
+  ]);
+}
+
 /** Remaining amount rows: name, e-mail, expected, and the actions of an unpaid or short registrant. */
 function registrantRow(r: EventResult, rr: RegistrantResult, h: ResultHandlers, ctx: CardContext, opts: { message: boolean; status: boolean }): HTMLElement {
   const ref = r.event.reference;
@@ -497,7 +518,7 @@ export function renderEventCard(r: EventResult, h: ResultHandlers, ctx: CardCont
     if (resolved) body.append(resolved);
   } else {
     const parts = [
-      summary(r, h), suggestionsSection(r, h, ctx.stored), unpaidSection(r, h, ctx), unregisteredSection(r, h, ctx),
+      summary(r, h), suggestionsSection(r, h, ctx.stored), rejectedSection(r, h, ctx.stored), unpaidSection(r, h, ctx), unregisteredSection(r, h, ctx),
       deviationsSection(r, h, ctx), resolvedSection(r, h), paidSection(r, h),
     ];
     body.append(...parts.filter((p): p is HTMLElement => p !== null));

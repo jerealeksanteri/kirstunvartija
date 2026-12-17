@@ -573,6 +573,41 @@ describe('matchEvents, decisions', () => {
     expect(res.unmatchedNoRef).toEqual([mp]);
   });
 
+  it('a rejected OP transfer is listed in rejected, and returns as a suggestion when the reject is removed', () => {
+    const o = op({ id: 'op:1', amountCents: 2000, payerName: 'Liisa Virtanen' });
+    const reject: Decision = { type: 'reject', paymentId: o.id, registrantId: 'liisa' };
+    const before = matchEvents(two([], [liisa], [o], {}));
+    expect(before.events[1]!.suggestions.map((s) => s.payment)).toEqual([o]);
+    expect(before.events[1]!.rejected).toEqual([]);
+    const after = matchEvents(two([], [liisa], [o], { '1847': [reject] }));
+    expect(after.events[1]!.suggestions).toEqual([]);
+    expect(after.events[1]!.rejected).toEqual([o]);
+    expect(after.events[0]!.rejected).toEqual([]);
+  });
+
+  it('a rejected payment that lands in ❓ is not duplicated in rejected', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Jeremias Testinen', texts: ['1834'] });
+    const r = withDecisions([jere], [p], [{ type: 'reject', paymentId: p.id, registrantId: 'jere' }]);
+    expect(r.unregistered).toEqual([p]);
+    expect(r.rejected).toEqual([]);
+  });
+
+  it('a rejected payment in the unmatched list is not in rejected', () => {
+    const mp = payment({ id: 'mp:sale:1', salesPoint: '34567', payerName: 'Liisa Virtanen' });
+    const res = matchEvents(two([], [liisa], [mp], { '1847': [{ type: 'reject', paymentId: mp.id, registrantId: 'liisa' }] }));
+    expect(res.unmatchedNoRef).toEqual([mp]);
+    expect(res.events[1]!.rejected).toEqual([]);
+  });
+
+  it('rejected is sorted by date, amount and id', () => {
+    const a = op({ id: 'op:b', amountCents: 2000, payerName: 'Liisa Virtanen' });
+    const b = op({ id: 'op:a', amountCents: 2000, payerName: 'Liisa Virtanen' });
+    const c = op({ id: 'op:c', amountCents: 1000, payerName: 'Liisa Virtanen' });
+    const rej = (id: string): Decision => ({ type: 'reject', paymentId: id, registrantId: 'liisa' });
+    const res = matchEvents(two([], [liisa], [a, b, c], { '1847': [rej(a.id), rej(b.id), rej(c.id)] }));
+    expect(res.events[1]!.rejected.map((p) => p.id)).toEqual(['op:c', 'op:a', 'op:b']);
+  });
+
   it('a resolved registrant is not unpaid', () => {
     const liisaM = registrant({ id: 'liisaM', row: 3, displayName: 'Liisa Meikäläinen' });
     const p = payment({ id: 'mp:sale:1', payerName: 'Liisa Meikäläinen', texts: ['1834'] });

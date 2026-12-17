@@ -315,6 +315,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
   .table .is-actions { grid-column: 2; grid-row: 1 / span 5; align-self: start; padding: 0 0 0 8px; }
   .table .is-actions::before { display: none; }
   .table .row-actions { flex-direction: column; }
+  .table td.is-empty { display: none; }
 }
 
 /* ======================================================================
@@ -663,4 +664,10 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .tx-paid > summary .icon { width: 16px; height: 16px; }
 .tx-paid[open] > summary { margin-bottom: 10px; }
 .tx-table .is-actions { width: auto; white-space: normal; }
+@media (max-width: 680px) {
+  /* The actions cell is its own full-width row below the data, never beside it. */
+  .tx-table .is-actions { grid-column: 1; grid-row: auto; width: auto; padding: 8px 0 0; align-self: auto; }
+  .tx-table .is-actions .tx-actions, .tx-table .is-actions .tx-inline { justify-content: flex-start; }
+  .tx-table td { min-width: 0; flex-wrap: wrap; overflow-wrap: anywhere; }
+}
 .tx-payments { list-style: none; padding-left: 0; }
