@@ -1,6 +1,7 @@
 import { APP_NAME } from '../config';
 import { ACCENTS, DEFAULT_ACCENT_ID, accentById } from '../domain/accents';
 import { slugify, toIsoDate } from '../domain/format';
+import { defaultTaxman, type TaxmanSettings } from '../domain/taxman/settings';
 import { DEFAULT_BOOKKEEPING, type BookkeepingSettings, type MpColumns, type MpTypes, type OpColumns } from '../domain/bookkeeping/settings';
 import { formatIban } from '../domain/iban';
 import { buildInstructions } from '../domain/instructions';
@@ -277,6 +278,9 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
 
   /* -------------------------------------------------------- Read / fill */
 
+  /** The Taxman section has no form yet (Task 16); its value passes through unchanged. */
+  let taxman: TaxmanSettings = defaultTaxman([]);
+
   function readDraft(): SettingsDraft {
     return {
       organisation: { name: orgName.value, iban: orgIban.value, bic: orgBic.value },
@@ -288,10 +292,12 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       accent: selectedAccent(),
       template: tplInput.value,
       bookkeeping: readBookkeeping(),
+      taxman,
     };
   }
 
   function fill(d: SettingsDraft): void {
+    taxman = d.taxman;
     fillBookkeeping(d.bookkeeping);
     orgName.value = d.organisation.name;
     orgIban.value = d.organisation.iban;

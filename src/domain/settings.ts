@@ -2,6 +2,7 @@ import { DEFAULT_BOOKKEEPING, parseBookkeeping, validateBookkeeping, type Bookke
 import { ACCENTS, DEFAULT_ACCENT_ID } from './accents';
 import { formatIban, isValidBic, isValidIban, normaliseBic } from './iban';
 import { isValidPhone } from './payment';
+import { defaultTaxman, parseTaxman, validateTaxman, type TaxmanSettings } from './taxman/settings';
 import { DEFAULT_TEMPLATE } from './template';
 
 export interface Organisation {
@@ -26,12 +27,13 @@ export interface Settings {
   /** Custom payment-instruction template, or null for the built-in default. */
   readonly template: string | null;
   readonly bookkeeping: BookkeepingSettings;
+  readonly taxman: TaxmanSettings;
 }
 
 /** Same shape as Settings, but values are raw user input. */
 export type SettingsDraft = Settings;
 
-/** Field errors keyed by "name" | "iban" | "bic" | "sp:<id>:label" | "sp:<id>:number" | "bk:*" (see bookkeeping/settings). */
+/** Field errors keyed by "name" | "iban" | "bic" | "sp:<id>:label" | "sp:<id>:number" | "tx:*" | "bk:*" (see bookkeeping/settings). */
 export type SettingsErrors = Readonly<Record<string, string>>;
 
 export const SETTINGS_FILE_APP = 'mobilepay-helper';
@@ -47,6 +49,7 @@ export function emptySettings(): SettingsDraft {
     accent: DEFAULT_ACCENT_ID,
     template: null,
     bookkeeping: DEFAULT_BOOKKEEPING,
+    taxman: defaultTaxman([]),
   };
 }
 
@@ -78,7 +81,10 @@ export function validateSettings(d: SettingsDraft): { settings: Settings | null;
   const bk = validateBookkeeping(d.bookkeeping);
   Object.assign(errors, bk.errors);
 
-  if (Object.keys(errors).length || !bk.settings) return { settings: null, errors };
+  const tx = validateTaxman(d.taxman, salesPoints);
+  Object.assign(errors, tx.errors);
+
+  if (Object.keys(errors).length || !bk.settings || !tx.settings) return { settings: null, errors };
 
   const template = d.template?.trim() && d.template.trim() !== DEFAULT_TEMPLATE.trim() ? d.template : null;
   return {
@@ -88,6 +94,7 @@ export function validateSettings(d: SettingsDraft): { settings: Settings | null;
       accent: ACCENTS.some((a) => a.id === d.accent) ? d.accent : DEFAULT_ACCENT_ID,
       template,
       bookkeeping: bk.settings,
+      taxman: tx.settings,
     },
     errors,
   };
@@ -95,7 +102,7 @@ export function validateSettings(d: SettingsDraft): { settings: Settings | null;
 
 /** JSON written by "Vie asetukset". */
 export function toSettingsFile(s: Settings): object {
-  return { app: SETTINGS_FILE_APP, version: 2, ...s, salesPoints: s.salesPoints.map(({ label, number }) => ({ label, number })) };
+  return { app: SETTINGS_FILE_APP, version: 3, ...s, salesPoints: s.salesPoints.map(({ label, number }) => ({ label, number })) };
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
@@ -111,13 +118,15 @@ export function parseSettings(data: unknown): SettingsDraft | null {
   const org = o.organisation as Record<string, unknown> | undefined;
   if (!org || typeof org !== 'object') return null;
   const points = Array.isArray(o.salesPoints) ? o.salesPoints : [];
+  const salesPoints = points
+    .filter((p): p is Record<string, unknown> => !!p && typeof p === 'object')
+    .map((p) => ({ id: str(p.id) || newId(), label: str(p.label), number: str(p.number) }));
   return {
     organisation: { name: str(org.name), iban: str(org.iban), bic: str(org.bic) },
-    salesPoints: points
-      .filter((p): p is Record<string, unknown> => !!p && typeof p === 'object')
-      .map((p) => ({ id: str(p.id) || newId(), label: str(p.label), number: str(p.number) })),
+    salesPoints,
     accent: str(o.accent) || DEFAULT_ACCENT_ID,
     template: typeof o.template === 'string' ? o.template : null,
     bookkeeping: parseBookkeeping(o.bookkeeping),
+    taxman: parseTaxman(o.taxman, salesPoints),
   };
 }
