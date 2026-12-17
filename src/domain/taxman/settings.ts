@@ -100,6 +100,8 @@ export function defaultTaxman(salesPoints: readonly SalesPoint[]): TaxmanSetting
 /** The stored sales point, or the default when it is no longer in the list. */
 export function effectiveSalesPoint(tx: TaxmanSettings, salesPoints: readonly SalesPoint[]): { value: string; replaced: boolean } {
   if (salesPoints.some((p) => p.number === tx.salesPoint)) return { value: tx.salesPoint, replaced: false };
+  // '' means "never chosen" (e.g. first launch): the default applies, but nothing was replaced.
+  if (tx.salesPoint === '') return { value: defaultSalesPoint(salesPoints)?.number ?? '', replaced: false };
   return { value: defaultSalesPoint(salesPoints)?.number ?? '', replaced: true };
 }
 

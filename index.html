@@ -536,6 +536,61 @@
         </div>
       </details>
 
+      <details class="panel template-panel" id="taxman-panel">
+        <summary class="panel__head">
+          <div class="panel__titles">
+            <h2>The Taxman <span class="field__optional">valinnainen</span></h2>
+            <p class="panel__desc">Maksuseuranta: myyntipaikka, sarakkeet ja viestipohjat. Muuta vain tarvittaessa.</p>
+          </div>
+          <svg class="icon template-panel__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <div class="panel__body bk-form">
+          <div class="field">
+            <label class="field__label" for="tx-sales-point">Tapahtumamyynnin myyntipaikka</label>
+            <div class="select">
+              <select class="input" id="tx-sales-point" data-field="tx:salesPoint"></select>
+              <svg class="icon select__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="callout callout--warn callout--note" id="tx-sp-notice" role="status" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+              <p class="callout__text" id="tx-sp-notice-text"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="tx-customer-name">MobilePayn sarake: asiakkaan nimi</label>
+            <input class="input" id="tx-customer-name" type="text" autocomplete="off" data-field="tx:customerNameColumn">
+            <p class="field__msg field__msg--error" data-error="tx:customerNameColumn"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="tx-payment-id">MobilePayn sarake: maksun tunniste</label>
+            <input class="input" id="tx-payment-id" type="text" autocomplete="off" data-field="tx:paymentIdColumn">
+            <p class="field__msg field__msg--error" data-error="tx:paymentIdColumn"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="tx-reminder">Muistutuspohja</label>
+            <div class="chips" id="tx-reminder-chips" aria-label="Lisää kenttä muistutuspohjaan"></div>
+            <textarea class="textarea textarea--code" id="tx-reminder" rows="10" spellcheck="false" aria-describedby="tx-reminder-issues"></textarea>
+            <ul class="tpl-issues" id="tx-reminder-issues" aria-live="polite"></ul>
+          </div>
+          <div class="field">
+            <label class="field__label" for="tx-collection">Perintäpohja</label>
+            <div class="chips" id="tx-collection-chips" aria-label="Lisää kenttä perintäpohjaan"></div>
+            <textarea class="textarea textarea--code" id="tx-collection" rows="10" spellcheck="false" aria-describedby="tx-collection-issues"></textarea>
+            <ul class="tpl-issues" id="tx-collection-issues" aria-live="polite"></ul>
+          </div>
+          <fieldset class="bk-group">
+            <legend class="field__label">Mäppäyspohjat</legend>
+            <p class="sp-empty" id="tx-mt-empty">Ei tallennettuja pohjia.</p>
+            <ul class="tx-mt-list" id="tx-mt-list"></ul>
+          </fieldset>
+          <div>
+            <button type="button" class="btn btn--ghost btn--sm" id="tx-reset">
+              <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Palauta oletukset
+            </button>
+          </div>
+        </div>
+      </details>
+
       <section class="panel" aria-labelledby="h-backup">
         <header class="panel__head">
           <div class="panel__titles">

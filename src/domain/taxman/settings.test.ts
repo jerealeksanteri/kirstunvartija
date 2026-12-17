@@ -89,6 +89,11 @@ describe('effectiveSalesPoint and salesPointNotice', () => {
     expect(salesPointNotice(stored('23456'), points)).toBeNull();
   });
 
+  it('does not treat a never-chosen sales point as a replacement', () => {
+    expect(effectiveSalesPoint(stored(''), points)).toEqual({ value: '12345', replaced: false });
+    expect(salesPointNotice(stored(''), points)).toBeNull();
+  });
+
   it('asks for a sales point when there are none', () => {
     expect(salesPointNotice(defaultTaxman([]), [])).toBe('Lisää myyntipaikka, niin The Taxman tietää, mistä tapahtumamaksut tulevat.');
   });

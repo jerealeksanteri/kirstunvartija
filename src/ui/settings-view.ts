@@ -1,7 +1,7 @@
 import { APP_NAME } from '../config';
 import { ACCENTS, DEFAULT_ACCENT_ID, accentById } from '../domain/accents';
 import { slugify, toIsoDate } from '../domain/format';
-import { defaultTaxman, type TaxmanSettings } from '../domain/taxman/settings';
+import { DEFAULT_COLLECTION, DEFAULT_REMINDER, defaultTaxman, effectiveSalesPoint, salesPointNotice, type MappingTemplate, type TaxmanSettings } from '../domain/taxman/settings';
 import { DEFAULT_BOOKKEEPING, type BookkeepingSettings, type MpColumns, type MpTypes, type OpColumns } from '../domain/bookkeeping/settings';
 import { formatIban } from '../domain/iban';
 import { buildInstructions } from '../domain/instructions';
@@ -10,7 +10,7 @@ import {
   emptySettings, newId, parseSettings, toSettingsFile, validateSettings,
   type SalesPoint, type Settings, type SettingsDraft, type SettingsErrors,
 } from '../domain/settings';
-import { DEFAULT_TEMPLATE, PLACEHOLDER_CHIPS, findTemplateIssues } from '../domain/template';
+import { DEFAULT_TEMPLATE, MESSAGE_KEYS, PLACEHOLDER_CHIPS, findTemplateIssues } from '../domain/template';
 import { pickTextFile } from '../services/files';
 import { saveFile } from '../services/platform';
 import { byId, el, icon } from './dom';
@@ -69,6 +69,17 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   const bkSpaces = byId<HTMLInputElement>('bk-ignore-spaces');
   const bkZeros = byId<HTMLInputElement>('bk-ignore-zeros');
 
+  const txPanel = byId<HTMLDetailsElement>('taxman-panel');
+  const txSalesPoint = byId<HTMLSelectElement>('tx-sales-point');
+  const txNotice = byId('tx-sp-notice');
+  const txNoticeText = byId('tx-sp-notice-text');
+  const txCustomer = byId<HTMLInputElement>('tx-customer-name');
+  const txPaymentId = byId<HTMLInputElement>('tx-payment-id');
+  const txReminder = byId<HTMLTextAreaElement>('tx-reminder');
+  const txCollection = byId<HTMLTextAreaElement>('tx-collection');
+  const txMtList = byId('tx-mt-list');
+  const txMtEmpty = byId('tx-mt-empty');
+
   orgName.dataset.field = 'name';
   orgIban.dataset.field = 'iban';
   orgBic.dataset.field = 'bic';
@@ -120,6 +131,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       syncEmpty();
       (next ?? byId('sp-add')).focus();
       renderPreview();
+      refreshSalesPoints();
     });
     return row;
   }
@@ -183,7 +195,10 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     frame = requestAnimationFrame(renderPreview);
   };
   tplInput.addEventListener('input', schedulePreview);
-  form.addEventListener('input', (e) => { if (e.target !== tplInput) schedulePreview(); });
+  form.addEventListener('input', (e) => {
+    if (e.target !== tplInput) schedulePreview();
+    if (spList.contains(e.target as Node)) refreshSalesPoints();
+  });
 
   /** Renders the template with an example payment and the organisation as typed so far. */
   function renderPreview(): void {
@@ -276,10 +291,113 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     toast('Oletukset palautettu – tallenna, jos haluat pitää ne.', { tone: 'info' });
   });
 
+  /* ------------------------------------------------------ The Taxman */
+
+  let mappingTemplates: readonly MappingTemplate[] = [];
+  /** The chosen value (stored, or picked in the select); the select shows its effective value. */
+  let storedSalesPoint = '';
+
+  function draftSalesPoints(): SalesPoint[] {
+    return [...spList.querySelectorAll<HTMLElement>('.sp-row')]
+      .map((row) => ({
+        id: row.dataset.id ?? '',
+        label: (row.querySelector<HTMLInputElement>('[data-role="label"]')?.value ?? '').trim(),
+        number: (row.querySelector<HTMLInputElement>('[data-role="number"]')?.value ?? '').trim(),
+      }))
+      .filter((p) => p.number !== '');
+  }
+
+  /** Rebuilds the select from the sales point rows and re-evaluates the notice. */
+  function refreshSalesPoints(): void {
+    const points = draftSalesPoints();
+    const current = storedSalesPoint;
+    const tx = { ...defaultTaxman(points), salesPoint: current };
+    const eff = effectiveSalesPoint(tx, points).value;
+    txSalesPoint.replaceChildren(...points.map((p) => el('option', { text: p.label ? `${p.label} (${p.number})` : p.number, attrs: { value: p.number } })));
+    txSalesPoint.value = eff;
+    txSalesPoint.disabled = points.length === 0;
+    const notice = salesPointNotice(tx, points);
+    txNotice.hidden = notice === null;
+    txNoticeText.textContent = notice ?? '';
+  }
+
+  txSalesPoint.addEventListener('change', () => { storedSalesPoint = txSalesPoint.value; refreshSalesPoints(); });
+
+  function txChips(host: HTMLElement, input: HTMLTextAreaElement): void {
+    for (const key of ['tapahtuma', 'summa', 'erapaiva', 'viite', 'nimi', 'linkki', 'saaja', 'tilinumero', 'bic']) {
+      const insert = `{${key}}`;
+      const chip = el('button', { className: 'chip', text: insert, attrs: { type: 'button', title: `Lisää ${insert}` } });
+      chip.addEventListener('click', () => {
+        input.focus();
+        input.setRangeText(insert, input.selectionStart, input.selectionEnd, 'end');
+        renderTxIssues();
+      });
+      host.append(chip);
+    }
+  }
+  txChips(byId('tx-reminder-chips'), txReminder);
+  txChips(byId('tx-collection-chips'), txCollection);
+
+  function renderTxIssues(): void {
+    byId('tx-reminder-issues').replaceChildren(...findTemplateIssues(txReminder.value, MESSAGE_KEYS, false).map((t) => el('li', { text: t })));
+    byId('tx-collection-issues').replaceChildren(...findTemplateIssues(txCollection.value, MESSAGE_KEYS, false).map((t) => el('li', { text: t })));
+  }
+  txReminder.addEventListener('input', renderTxIssues);
+  txCollection.addEventListener('input', renderTxIssues);
+
+  function renderMappingTemplates(): void {
+    txMtEmpty.hidden = mappingTemplates.length > 0;
+    txMtList.replaceChildren(...mappingTemplates.map((t) => {
+      const remove = el('button', {
+        className: 'btn btn--ghost btn--sm btn--danger',
+        text: 'Poista',
+        attrs: { type: 'button', 'aria-label': `Poista pohja ${t.name}` },
+      });
+      remove.addEventListener('click', () => {
+        const list = [...txMtList.querySelectorAll('li')];
+        const i = list.findIndex((li) => li.contains(remove));
+        mappingTemplates = mappingTemplates.filter((_, k) => k !== i);
+        renderMappingTemplates();
+        (txMtList.querySelectorAll<HTMLButtonElement>('button')[Math.min(i, mappingTemplates.length - 1)] ?? byId('tx-reset')).focus();
+      });
+      return el('li', {}, [el('span', { className: 'tx-mt-list__name', text: t.name }), remove]);
+    }));
+  }
+
+  function readTaxman(): TaxmanSettings {
+    const points = draftSalesPoints();
+    const base = { ...defaultTaxman(points), salesPoint: storedSalesPoint };
+    return {
+      salesPoint: effectiveSalesPoint(base, points).value,
+      customerNameColumn: txCustomer.value,
+      paymentIdColumn: txPaymentId.value,
+      reminderTemplate: txReminder.value,
+      collectionTemplate: txCollection.value,
+      mappingTemplates,
+    };
+  }
+
+  function fillTaxman(t: TaxmanSettings): void {
+    storedSalesPoint = t.salesPoint;
+    mappingTemplates = t.mappingTemplates;
+    txCustomer.value = t.customerNameColumn;
+    txPaymentId.value = t.paymentIdColumn;
+    txReminder.value = t.reminderTemplate ?? DEFAULT_REMINDER;
+    txCollection.value = t.collectionTemplate ?? DEFAULT_COLLECTION;
+    txSalesPoint.replaceChildren();
+    refreshSalesPoints();
+    renderMappingTemplates();
+    renderTxIssues();
+  }
+
+  byId('tx-reset').addEventListener('click', () => {
+    fillTaxman({ ...defaultTaxman(draftSalesPoints()), mappingTemplates });
+    showErrors({});
+    toast('Oletukset palautettu – tallenna, jos haluat pitää ne.', { tone: 'info' });
+  });
+
   /* -------------------------------------------------------- Read / fill */
 
-  /** The Taxman section has no form yet (Task 16); its value passes through unchanged. */
-  let taxman: TaxmanSettings = defaultTaxman([]);
 
   function readDraft(): SettingsDraft {
     return {
@@ -292,17 +410,17 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       accent: selectedAccent(),
       template: tplInput.value,
       bookkeeping: readBookkeeping(),
-      taxman,
+      taxman: readTaxman(),
     };
   }
 
   function fill(d: SettingsDraft): void {
-    taxman = d.taxman;
     fillBookkeeping(d.bookkeeping);
     orgName.value = d.organisation.name;
     orgIban.value = d.organisation.iban;
     orgBic.value = d.organisation.bic;
     setSalesPoints(d.salesPoints);
+    fillTaxman(d.taxman);
     setAccent(d.accent);
     tplInput.value = d.template ?? DEFAULT_TEMPLATE;
     showErrors({});
@@ -324,6 +442,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     if (settings) return settings;
     const bad = form.querySelector<HTMLInputElement>('[aria-invalid="true"]');
     if (bad && bkPanel.contains(bad)) bkPanel.open = true;
+    if (bad && txPanel.contains(bad)) txPanel.open = true;
     bad?.focus();
     toast('Tarkista punaisella merkityt kentät.', { tone: 'error' });
     return null;
@@ -386,6 +505,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       document.title = `${setup ? 'Tervetuloa' : 'Asetukset'} · ${APP_NAME}`;
 
       fill(current ?? emptySettings());
+      txPanel.open = !setup && !txNotice.hidden;
 
       if (focusTemplate) {
         templatePanel.open = true;
