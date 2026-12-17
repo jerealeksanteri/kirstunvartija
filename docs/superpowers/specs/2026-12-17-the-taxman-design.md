@@ -450,7 +450,7 @@ Asetussivulle tulee uusi osio **The Taxman**, joka on oletuksena suljettuna ja j
 | Mäppäyspohjat (lista: nimi, poista) | tyhjä |
 
 - Asetustiedoston versio nousee 3:een, ja mukaan tulee `taxman`-osio. Versiot 1 ja 2 tuodaan edelleen (v2-tiedosto, jossa on kirjanpito-osio mutta ei The Taxmania, toimii sellaisenaan, ja tästä tehdään testi), ja The Taxmanin osio saa silloin oletukset. Toleranssi noudattaa `parseBookkeeping`-funktion mallia kenttä kerrallaan.
-- Jos valittu myyntipaikka poistetaan asetuksista, arvoksi tulee oletus. Kenttävirhe: `Valitse tapahtumamyynnin myyntipaikka.`
+- Jos valittu myyntipaikka poistetaan asetuksista, arvoksi tulee oletus ilman virhettä. Valintalistassa on aina arvo, joten erillistä kenttävirhettä ei tarvita. *(Suunnitelmassa tarkennettu.)*
 
 **Muistutuspohjan oletus** (kaksikielinen kuten maksuohje):
 
