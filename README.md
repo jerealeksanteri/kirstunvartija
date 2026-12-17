@@ -125,3 +125,7 @@ src-tauri/                 Desktop app (Tauri 2): window, bundle and icon config
 ```
 
 Data flows one way: any form change → `validateDraft()` → every view re-renders from the result.
+
+## License
+
+MIT © 2026 Jere Niemi. See [LICENSE](LICENSE). The software is provided "as is", without warranty of any kind: check the results before you book them, and the responsibility for the bookkeeping stays with the bookkeeper.
