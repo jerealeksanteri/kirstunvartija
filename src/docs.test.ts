@@ -157,7 +157,7 @@ const MESSAGES: readonly string[] = [
   'Selvitetyksi merkittyjä ilmoittautuneita',
   'summa jäi mäppäämättä',
   'Kirjanpidon viitejaossa',
-  'Viitteettömät MobilePay-maksut, joille ei löytynyt ilmoittautunutta',
+  'Viitteettömät maksut, joille ei löytynyt ilmoittautunutta',
   'Hylätyt ehdotukset',
   'Hylätty ehdotus',
   'Ei kuulu tälle',

@@ -27,7 +27,7 @@ flowchart LR
 ```
 
 1. [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/taxman/view.ts) groups the saved links into events ([`events.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/events.ts)) and shows the selection and the download range.
-2. Payment files go into one shared drop zone (`.csv` only); each selected event has its own registration drop target (`.xlsx` or `.csv`), so a file never has to be guessed to an event. A registration file is read once, when it is dropped, and its mapping is taken from storage or suggested.
+2. Payment files go into one shared drop zone; each selected event has its own registration drop target, so a file never has to be guessed to an event. The pickers offer `.csv` and `.xlsx`/`.csv`, but every dropped or picked file is passed to the readers, so a wrong file shows its message (`Tuntematon tiedosto. …` in the file list, or the unreadable-registration message) instead of vanishing. A registration file is read once, when it is dropped, and its mapping is taken from storage or suggested.
 3. On every change the view calls `runTaxman` in [`index.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/index.ts) with the selected events, the payment files, the registration tables and mappings, all saved links, the stored decisions, the settings and today's date. Nothing is cached between runs. When the payment files contained identical rows, the file list says `N päällekkäistä riviä ohitettu.` (`TaxmanRun.duplicates`).
 4. `runTaxman` reads the payment files, builds each event's registrants, calls `matchEvents` in [`match.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/match.ts) and collects the run-level notices.
 
@@ -37,7 +37,6 @@ interface TaxmanRun {
   files: PaymentFileStatus[];                        // kind, ok, rows, date range, error, coverage note
   duplicates: number;                                // payment rows dropped as duplicates (not shown in the UI)
   notices: string[];                                 // missing OP / MobilePay, unknown row types, unselected events
-  registrationWarnings: Record<string, string[]>;    // by reference
   match: MatchResult | null;                         // null without a usable payment file or selected event
 }
 ```
@@ -114,8 +113,8 @@ The row type is part of the MobilePay id because the Vipps MobilePay documentati
 [`registrations.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/registrations.ts) reads a registration file into a `Sheet` (`{ header, rows }`, all strings):
 
 - a zip file (`PK\x03\x04`) is read as XLSX;
-- a non-zip file named `.xls` or `.xlsx` is refused (the old binary format is not supported);
-- anything else is read with `readCsv`;
+- a non-zip file named `.csv` is read with `readCsv`;
+- any other non-zip file is refused: an old binary `.xls`, a renamed `.xlsx` that is not one, a PDF or anything else;
 - a header with no names, or any exception, gives `Ilmoittautumistiedostoa ei voitu lukea. Tallenna se Excel-muodossa (.xlsx) tai CSV:nä.`
 
 Duplicate header names get a suffix (`Nimi`, `Nimi (2)`), and blank rows are dropped.
@@ -137,7 +136,7 @@ The mapping (`FormMapping` in [`mapping.ts`](https://github.com/jerealeksanteri/
 |---|---|
 | `ignore` | Not used |
 | `email` | E-mail; with several columns the first non-blank value that is not `anonymous` is used |
-| `name1`, `name2`, `name3` | Name sources. Columns with the same source are joined (first names + surname); separate sources are alternative names, and matching uses the best |
+| `name1`, `name2`, `name3` | Name sources. Columns with the same source are joined (first names + surname); separate sources are alternative names, and matching uses the best. A value `anonymous` (any case, trimmed), which an anonymous Forms response has in the login name column, counts as empty, so it is never the display name or `{nimi}` |
 | `price` | Price class; the amounts of several price columns are added up |
 | `payerName` | A "payer, if different" field; compared with the payer's name only |
 | `id` | The Forms response number; the registrant id when there is no e-mail |
@@ -147,7 +146,7 @@ The mapping (`FormMapping` in [`mapping.ts`](https://github.com/jerealeksanteri/
 - **Login columns:** an exact `sähköposti`/`email` and `nimi`/`name`, preceded only by id and time columns, are Forms' login columns: e-mail and name source 1. The UI marks them "(kirjautuminen)".
 - Other headers by substring: `nimi`, `name`, `etunime`, `first`, `sukunime`, `last`, `surname` → name source 2; `sahkoposti`, `email`, `e-mail` → e-mail; exactly `id` or `tunnus` → id; `aloitusaika`, `start time`, `valmistumisaika`, `completion time`, `viimeksi muokattu`, `last modified` → ignore.
 - **Anonymous form:** when a login column is missing or more than half of the login e-mails are `anonymous`, the note `Lomake ei vaadi kirjautumista – nimet otetaan lomakkeen kentistä, eikä sähköpostia ole kaikilla.`
-- **Price columns** are never suggested from the header. With two or more event prices, an otherwise ignored, non-time column whose values contain an event price is suggested as a price column.
+- **Price columns** are never suggested from the header. With two or more event prices, an otherwise ignored, non-time column with at most 12 distinct non-empty values, one of which contains an event price, is suggested as a price column. The limit keeps a column of names or free text from being suggested (and its answers from being stored as price values).
 - **Price values** (`suggestPrices`): the first number followed by `€`, `e` or `eur`, else a value that is only a number, counts if it equals an event price (`Jäsen (15 €)` → 15,00 €). A blank value is 0 €. Anything else stays unset.
 
 **Readiness:** at least one name column, and a price column when the event has two or more prices. Otherwise the event is not ready.
@@ -158,7 +157,7 @@ The mapping (`FormMapping` in [`mapping.ts`](https://github.com/jerealeksanteri/
 
 **Storage and templates:**
 
-- The event's mapping is stored under its reference in `mph-taxman-v1` as soon as the user changes it, and is used as is the next time a file is dropped for that event.
+- The event's mapping is stored under its reference in `mph-taxman-v1` as soon as the user changes it. Of the price values, `setMapping` keeps only those with an amount (and the blank value), never every distinct answer. The next time a file is dropped for that event the stored mapping is used, completed by `completeMapping`: headers the stored mapping has no role for get the suggested role (and, for a price column, the suggested prices); stored roles and prices stay.
 - "Tallenna pohjaksi" saves a `MappingTemplate` to the settings: a name and the non-ignored roles by header, never prices or values (`templateFrom`). Saving a template with an existing name replaces it.
 - For an event without a stored mapping, the template whose headers are all in the file and that has the most headers is applied (the first one on a tie): `Käytetään pohjaa "…".` Its prices are suggested afresh from the event's prices.
 
@@ -211,7 +210,7 @@ A one-word name can never be certain: one word matches too many people. The app 
 
 `matchEvents` runs in three steps:
 
-1. **Decisions** (manual) are applied first, over all events sorted by reference. An `assign` locks the payment to the registrant (the first one wins, so when one payment is assigned in two events the smaller reference wins, whatever the UI order); a `reject` removes the pair and marks the payment as rejected in that event; a `resolveRegistrant` adds a note; then each `resolvePayment` moves a still free payment to the event's resolved list. Decisions override everything else: sales point, date window and references. Decisions naming a payment or registrant that is not in this run are ignored.
+1. **Decisions** (manual) are applied first, over all events sorted by reference (shorter first, then lexically, as the event list: `compareRefs`). An `assign` locks the payment to the registrant (the first one wins, so when one payment is assigned in two events the smaller reference wins, whatever the UI order); a `reject` removes the pair and marks the payment as rejected in that event; a `resolveRegistrant` adds a note; then each `resolvePayment` moves a still free payment to the event's resolved list. Decisions override everything else: sales point, date window and references. Decisions naming a payment or registrant that is not in this run are ignored.
 2. **Stage 1:** payments with exactly one selected reference, per event.
 3. **Stage 2:** payments without a known reference, against the registrants not yet covered.
 
@@ -237,8 +236,9 @@ Weak suggestions are shown in their own group in the UI.
 ### Stage 2: payments without a reference
 
 - **Window:** a payment without a reference is a candidate for an event only if its date is between the event's `start` (no limit if empty) and today. Payments with a reference are not limited by date, because the reference decides.
-- **MobilePay:** only payments of the event sales point. In each selected, ready event whose window contains the date, the payment is compared with the registrants not yet covered; at least weak gives a suggestion (with the same pick and tie rules). Several events can each get a suggestion; accepting it in one makes it a decision, which takes the payment out of the others. A payment with no suggestion anywhere but inside some window goes to the run-level list `Viitteettömät MobilePay-maksut, joille ei löytynyt ilmoittautunutta`, from which it can be linked to any ready event's registrant or resolved. Outside every window it is ignored.
-- **OP:** only payments (not refunds) whose amount is a positive multiple of one of the event's prices, and only as suggestions at weak or better. Other OP rows without a reference are shown nowhere: the account has plenty of unrelated income.
+- **MobilePay:** only payments of the event sales point. In each selected, ready event whose window contains the date, the payment is compared with the registrants not yet covered and not resolved; at least weak gives a suggestion (with the same pick and tie rules). Several events can each get a suggestion; accepting it in one makes it a decision, which takes the payment out of the others. Outside every window it is ignored.
+- **OP:** only payments (not refunds), and only in the events whose window contains the date and whose price the amount is a positive multiple of; there the same comparison applies. Other OP rows without a reference are shown nowhere: the account has plenty of unrelated income.
+- **Unmatched:** a candidate (MobilePay inside some window, OP inside the window of an event it is a price multiple of) with no suggestion anywhere goes to the run-level list `unmatchedNoRef`, shown as `Viitteettömät maksut, joille ei löytynyt ilmoittautunutta` with a Kanava column. From there either channel can be linked to any ready event's registrant or resolved. Without it, an unmatched transfer at a ticket price would vanish, which is the failure the spec warns about.
 
 Stage 2 is never automatic.
 
@@ -252,6 +252,7 @@ Cross-assignment ([ristikohdistus](Glossary.md#ristikohdistus)) handles a paymen
 
 | Status | Condition | Message |
 |---|---|---|
+| `paid` | Expected 0 and the sum 0, with or without payments (nothing to chase) | — |
 | `unpaid` | No payments, or the sum ≤ 0 | — |
 | `unchecked` | Expected amount unknown | — (UI: "Summa tarkistamatta") |
 | `paid` | Sum = expected | — |
@@ -272,7 +273,7 @@ Per event (`EventTotals`):
 - **channels:** received split into MobilePay with this event's reference, MobilePay without it (no reference, or another event's reference after a cross-assignment was accepted) and transfers, each with a count;
 - **counts:** paid, suggestions, unpaid, unregistered, and deviations (`short`, `double`, `multiple`, `over`, `unchecked`).
 
-`EventResult.rejected` lists the payments with a reject in the event that appear in no other list of the run (for example a rejected OP transfer without a reference), so that their "Kumoa" stays reachable.
+`EventResult.rejected` lists the payments with a reject in the event that are in none of this event's lists, not taken by a decision and not in the run-level unmatched list (for example a payment suggested in another event, or one that a rejected cross-assignment sent back to its own event), so that their "Kumoa" stays reachable on this card.
 
 ### Determinism
 
@@ -308,6 +309,8 @@ An automatically assigned payment can be corrected with "Ei kuulu tälle" next t
 
 "Kumoa" removes one decision (`removeDecision`); on a rejected payment it removes all of its rejects in the event at once. Each decision is stored at once and the run is recalculated.
 
+"Liitä ilmoittautuneeseen…" on a payment in an event's unregistered (❓) list or in the run-level unmatched list offers the registrants of every ready event, grouped by event; the `assign` is stored under the chosen registrant's event. A resolved registrant (`resolveRegistrant`) is no longer a stage 2 candidate, so payments without a reference are not suggested to them; stage 1 still treats them as candidates.
+
 ### Lifecycle
 
 1. A decision is stored as soon as it is made, so an interrupted check can continue later with the same files.
@@ -322,12 +325,12 @@ An automatically assigned payment can be corrected with "Ei kuulu tälle" next t
 | Data | Personal data? | Where | In the settings file? |
 |---|---|---|---|
 | Manual decisions: payment id, registrant id (e-mail, response number or normalised name), type, note | Yes | `localStorage` `mph-taxman-v1` | No |
-| Per-event mappings: headers, roles, price values and amounts | No (the values are the form's answer options) | `mph-taxman-v1` | No |
+| Per-event mappings: headers, roles, and the price values that have an amount | No (only answer options that were given a price) | `mph-taxman-v1` | No |
 | Mapping templates: name, headers and roles | No | Settings (`mph-settings-v1`) | Yes |
 | Message templates, event sales point, column names | No | Settings | Yes |
 | Links' `id`, `start`, `status` | No | Saved links (`mph-saved-links-v1`) | No (links are never exported) |
 
-`mph-taxman-v1` holds `{ version: 1, decisions: { <ref>: Decision[] }, mappings: { <ref>: FormMapping } }`. `parseState` is tolerant: an unknown version gives an empty state, and malformed decisions or roles are dropped one by one. Access goes through `loadTaxmanState`/`storeTaxmanState` in [`services/storage.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/services/storage.ts); when storing fails, the UI says `Päätöstä ei voitu tallentaa selaimeen.` or `Mäppäystä ei voitu tallentaa selaimeen.` and the in-memory state keeps working. The browser and the desktop app have separate storage, as for saved links.
+`mph-taxman-v1` holds `{ version: 1, decisions: { <ref>: Decision[] }, mappings: { <ref>: FormMapping } }`. `parseState` is tolerant: an unknown version gives an empty state, and malformed decisions or roles are dropped one by one. Access goes through `loadTaxmanState`/`storeTaxmanState` in [`services/storage.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/services/storage.ts); `writeJson` returns `false` when `localStorage` is missing or throws, `storeTaxmanState` passes that on, and the UI then says `Päätöstä ei voitu tallentaa selaimeen.` or `Mäppäystä ei voitu tallentaa selaimeen.` and the in-memory state keeps working. The browser and the desktop app have separate storage, as for saved links.
 
 Dropped files, registrant lists, payer names and results are never stored. Names, e-mails, messages, notes and mapping example values carry `.bk-private`, which [`print.css`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/styles/print.css) hides in print; nothing goes to the console.
 
