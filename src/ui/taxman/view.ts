@@ -1,0 +1,521 @@
+/**
+ * The Taxman view: event selection, download instructions and file intake. File contents and selections live in
+ * memory only; they are dropped when the route is left (except for the guide). Only the manual decisions and
+ * the per-event mappings are persisted, through services/storage.ts.
+ */
+import type { InputFile } from '../../domain/bookkeeping';
+import { formatCents } from '../../domain/bookkeeping/values';
+import { formatDate, toIsoDate } from '../../domain/format';
+import type { SavedLink } from '../../domain/saved-link';
+import { setStatus } from '../../domain/saved-link';
+import type { Settings } from '../../domain/settings';
+import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
+import { downloadRange, groupEvents, knownReferences, type TaxEvent } from '../../domain/taxman/events';
+import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
+import { readRegistrationTable } from '../../domain/taxman/registrations';
+import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/settings';
+import { DEFAULT_COLLECTION, DEFAULT_REMINDER } from '../../domain/taxman/settings';
+import { addDecision, clearDecisions, decisionCount, pruneState, removeDecision, setMapping, type Decision, type TaxmanState } from '../../domain/taxman/store';
+import { copyText } from '../../services/clipboard';
+import { loadTaxmanState, storeTaxmanState } from '../../services/storage';
+import { byId, el, icon, type IconName } from '../dom';
+import { toast } from '../toast';
+import { callout, clearInvalidPrices, renderMapping } from './mapping';
+import { renderConflict, renderEventCard, renderUnmatched, type ResultHandlers } from './results';
+
+export interface TaxmanView {
+  open(): void;
+  close(): void;
+}
+
+interface RegistrationEntry extends RegistrationInput {
+  readonly notes: readonly string[];
+}
+
+const KIND_LABELS = { statement: 'OP:n tiliote', report: 'MobilePay-raportti', unknown: 'Tuntematon' } as const;
+const PLACEHOLDER = 'Tulokset näkyvät tässä, kun maksutiedostot ja ilmoittautumiset on lisätty.';
+const TODAY_NOTE =
+  'Tämän päivän maksut voivat puuttua vielä, ja tilisiirrot näkyvät OP:lla yleensä seuraavana pankkipäivänä. ' +
+  'Jos odotat vielä maksuja, aja tarkistus uudelleen myöhemmin.';
+const EMPTY_MAPPING: FormMapping = { roles: {}, prices: {}, pricesConfirmed: false, suggested: {} };
+
+const euros = (cents: number) => `${formatCents(cents)} €`;
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const span = (from: string, to: string) => `${formatDate(from)}–${formatDate(to)}`;
+
+function pill(tone: 'ok' | 'error', iconName: IconName, text: string): HTMLElement {
+  return el('span', { className: `status status--${tone}` }, [icon(iconName), text]);
+}
+
+/** Wires a drop zone; `onFiles` gets the dropped or picked files. */
+function wireDrop(drop: HTMLElement, input: HTMLInputElement, pick: HTMLElement, onFiles: (files: File[]) => void): void {
+  pick.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    onFiles(files);
+  });
+  let depth = 0;
+  drop.addEventListener('dragenter', (e) => {
+    e.preventDefault();
+    depth++;
+    drop.classList.add('is-over');
+  });
+  drop.addEventListener('dragover', (e) => e.preventDefault());
+  drop.addEventListener('dragleave', () => {
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) drop.classList.remove('is-over');
+  });
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    depth = 0;
+    drop.classList.remove('is-over');
+    onFiles(Array.from(e.dataTransfer?.files ?? []));
+  });
+}
+
+/** Focusable controls of `box` in tab order (DOM order; none of them use a positive tabindex). */
+function tabbables(box: HTMLElement): HTMLElement[] {
+  return [...box.querySelectorAll<HTMLElement>('input:not([hidden]):not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex="0"]')];
+}
+
+export function createTaxmanView(deps: {
+  getSettings(): Settings;
+  getLinks(): readonly SavedLink[];
+  setLinks(next: SavedLink[]): void;
+  saveTemplate(t: MappingTemplate): void;
+}): TaxmanView {
+  const eventsBox = byId('tx-events');
+  const rangeBox = byId('tx-range');
+  const drop = byId('tx-drop');
+  const input = byId<HTMLInputElement>('tx-input');
+  const pick = byId<HTMLButtonElement>('tx-pick');
+  const list = byId('tx-files');
+  const clear = byId<HTMLButtonElement>('tx-clear');
+  const regBox = byId('tx-registrations');
+  const notices = byId('tx-notices');
+  const results = byId('tx-results');
+  const unmatched = byId('tx-unmatched');
+
+  let state: TaxmanState = loadTaxmanState();
+  let paymentFiles: InputFile[] = [];
+  let registrations: Record<string, RegistrationEntry> = {};
+  const selected = new Set<string>();
+  /** Bumped by every reset so a file read that finishes after leaving the page is ignored. */
+  let generation = 0;
+  let active = false;
+  let checkedOpen = false;
+  /** Where focus goes after the next render, when it cannot be read from the focused control. */
+  let pendingFocus: { ref: string; action: string } | null = null;
+  /** Reference of the result card whose heading takes focus after the next render. */
+  let resultFocus: string | null = null;
+  /** Tabbable index (within the registrations) of the control a Tab press is moving focus to. */
+  let tabTarget: number | null = null;
+  /** Events whose per-row message button copies the collection text. */
+  const collectionMode = new Set<string>();
+
+  const today = () => toIsoDate(new Date());
+
+  async function readBytes(f: File): Promise<Uint8Array | null> {
+    try {
+      return new Uint8Array(await f.arrayBuffer());
+    } catch {
+      toast(`Tiedostoa ${f.name} ei voitu lukea.`, { tone: 'error' });
+      return null;
+    }
+  }
+
+  async function addPaymentFiles(files: readonly File[]): Promise<void> {
+    const gen = generation;
+    const incoming: InputFile[] = [];
+    // Every file goes to the readers, so a wrong one shows its message in the file list instead of vanishing.
+    for (const f of files) {
+      const bytes = await readBytes(f);
+      if (bytes) incoming.push({ name: f.name, bytes });
+    }
+    if (gen !== generation || incoming.length === 0) return;
+    for (const f of incoming) paymentFiles = [...paymentFiles.filter((e) => e.name !== f.name), f];
+    render();
+  }
+
+  async function addRegistration(event: TaxEvent, files: readonly File[]): Promise<void> {
+    // Any file goes to the reader, so a wrong one (for example an old .xls) gets its message.
+    const file = files[0];
+    if (!file) return;
+    const gen = generation;
+    const bytes = await readBytes(file);
+    if (!bytes || gen !== generation) return;
+    const table = readRegistrationTable(file.name, bytes);
+    let mapping = state.mappings[event.reference] ?? EMPTY_MAPPING;
+    let notes: readonly string[] = [];
+    if (table.ok) {
+      const suggestion = suggestMapping(table.sheet, event, deps.getSettings().taxman.mappingTemplates);
+      const stored = state.mappings[event.reference];
+      // The template note is true only when the template was applied, i.e. there is no stored mapping.
+      const templateNote = suggestion.templateName === null ? null : `Käytetään pohjaa "${suggestion.templateName}".`;
+      notes = stored ? suggestion.notes.filter((n) => n !== templateNote) : suggestion.notes;
+      // Headers the stored mapping does not know (a changed form) get the suggested roles.
+      mapping = stored ? completeMapping(stored, suggestion.mapping, table.sheet.header) : suggestion.mapping;
+    }
+    registrations = { ...registrations, [event.reference]: { fileName: file.name, table, mapping, notes } };
+    render();
+  }
+
+  function clearFiles(): void {
+    generation++;
+    paymentFiles = [];
+    registrations = {};
+    clearInvalidPrices();
+    input.value = '';
+    drop.classList.remove('is-over');
+  }
+
+  function reset(): void {
+    clearFiles();
+    selected.clear();
+    active = false;
+    checkedOpen = false;
+    pendingFocus = null;
+    resultFocus = null;
+    collectionMode.clear();
+    for (const box of [eventsBox, rangeBox, list, regBox, notices, results, unmatched]) box.replaceChildren();
+    clear.hidden = true;
+  }
+
+  /* ------------------------------------------------------------ Render */
+
+  /** Re-renders everything; recalculates whenever at least one event is selected. */
+  function render(): void {
+    if (!active) return;
+    const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const explicit = pendingFocus !== null;
+    const tabbed = tabTarget;
+    tabTarget = null;
+    const keep = tabbed !== null ? null : pendingFocus ?? (focused && (eventsBox.contains(focused) || regBox.contains(focused)) && focused.dataset.ref
+      ? { ref: focused.dataset.ref, action: focused.dataset.action ?? '' }
+      : null);
+    pendingFocus = null;
+    const links = deps.getLinks();
+    const { events, ungrouped } = groupEvents(links, today());
+    for (const ref of [...selected]) {
+      if (!events.some((e) => e.reference === ref && e.selectable)) selected.delete(ref);
+    }
+    const chosen = events.filter((e) => selected.has(e.reference));
+
+    renderEvents(events, ungrouped);
+    renderRange(chosen);
+    const run = chosen.length > 0 ? runTaxman(inputFor(chosen, links)) : null;
+    renderFiles(run);
+    renderRegistrations(chosen);
+    renderResults(run);
+    // A blur-triggered re-render lets the browser finish moving focus first, so it never pulls focus back.
+    if (keep) {
+      if (explicit) restoreFocus(keep);
+      else window.setTimeout(() => active && restoreFocus(keep), 0);
+    }
+    if (tabbed !== null) {
+      // A committed field is re-rendered while Tab moves focus, so focus fell to <body>: put it on the field tabbed to.
+      window.setTimeout(() => {
+        const now = document.activeElement;
+        if (!active || (now !== null && now !== document.body)) return;
+        tabbables(regBox)[tabbed]?.focus();
+      }, 0);
+    }
+    focusResult();
+    clear.hidden = paymentFiles.length === 0 && Object.keys(registrations).length === 0;
+  }
+
+  function focusResult(): void {
+    if (resultFocus === null) return;
+    const card = [...results.querySelectorAll<HTMLElement>('[data-heading]')].find((n) => n.dataset.heading === resultFocus);
+    resultFocus = null;
+    (card ?? byId('tx-events-title')).focus();
+  }
+
+  function restoreFocus(target: { ref: string; action: string }): void {
+    const now = document.activeElement;
+    const inArea = now !== null && (eventsBox.contains(now) || regBox.contains(now));
+    if (now !== null && now !== document.body && !inArea) return;
+    const found = [...eventsBox.querySelectorAll<HTMLElement>('[data-ref]'), ...regBox.querySelectorAll<HTMLElement>('[data-ref]')].find(
+      (n) => n.dataset.ref === target.ref && n.dataset.action === target.action,
+    );
+    if (found && !(found instanceof HTMLInputElement && found.disabled)) found.focus();
+    else byId('tx-events-title').focus();
+  }
+
+  function inputFor(chosen: readonly TaxEvent[], links: readonly SavedLink[]) {
+    const s = deps.getSettings();
+    const regs: Record<string, RegistrationInput> = {};
+    for (const e of chosen) {
+      const r = registrations[e.reference];
+      if (r) regs[e.reference] = { fileName: r.fileName, table: r.table, mapping: r.mapping };
+    }
+    return {
+      selected: chosen,
+      paymentFiles,
+      registrations: regs,
+      links,
+      state,
+      bookkeeping: s.bookkeeping,
+      taxman: s.taxman,
+      salesPoints: s.salesPoints,
+      today: today(),
+    };
+  }
+
+  function eventDetails(e: TaxEvent): string {
+    const parts = [e.pricesCents.map(euros).join(' / ')];
+    if (e.start && e.due) parts.push(span(e.start, e.due));
+    else if (e.due) parts.push(`eräpäivä ${formatDate(e.due)}`);
+    return parts.filter((p) => p !== '').join(' · ');
+  }
+
+  function eventRow(e: TaxEvent): HTMLElement {
+    const title = `${e.name} (viite ${e.reference})`;
+    const desc = el('span', { className: 'check__desc', text: eventDetails(e) });
+    const box = el('input', { attrs: { type: 'checkbox' }, dataset: { ref: e.reference, action: 'select' } });
+    box.checked = selected.has(e.reference);
+    box.disabled = !e.selectable;
+    box.addEventListener('change', () => {
+      if (box.checked) selected.add(e.reference);
+      else selected.delete(e.reference);
+      render();
+    });
+    const text = el('span', {}, [el('span', { className: 'check__title', text: title }), desc]);
+    if (e.blockedReason) text.append(el('span', { className: 'check__desc', text: e.blockedReason }));
+    for (const w of e.warnings) text.append(el('span', { className: 'check__desc', text: w }));
+    return el('label', { className: `check tx-event${e.selectable ? '' : ' is-blocked'}` }, [box, text]);
+  }
+
+  function renderEvents(events: readonly TaxEvent[], ungrouped: readonly { name: string; reason: string }[]): void {
+    const open = events.filter((e) => e.status === 'unchecked');
+    const done = events.filter((e) => e.status === 'checked');
+    const out: HTMLElement[] = [el('h3', { className: 'tx-group', text: 'Tarkistamattomat' })];
+    if (open.length === 0 && ungrouped.length === 0) {
+      out.push(el('p', { className: 'sp-empty', text: 'Ei tarkistamattomia tapahtumia. Tallenna ensin maksulinkki viitteellä Link Generatorissa.' }));
+    }
+    out.push(...open.map(eventRow));
+    for (const u of ungrouped) {
+      out.push(el('div', { className: 'check tx-event is-blocked' }, [
+        el('span', {}, [el('span', { className: 'check__title', text: u.name }), el('span', { className: 'check__desc', text: u.reason })]),
+      ]));
+    }
+    if (done.length > 0) {
+      const rows = done.map((e) => {
+        const reopen = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button' }, dataset: { ref: e.reference, action: 'reopen' } }, [icon('rotate'), 'Avaa uudelleen']);
+        reopen.addEventListener('click', () => {
+          pendingFocus = { ref: e.reference, action: 'select' };
+          deps.setLinks(setStatus(deps.getLinks(), new Set(e.linkIds), 'unchecked'));
+          render();
+        });
+        const info = el('span', { className: 'check__title', text: `${e.name} (viite ${e.reference})` });
+        return el('div', { className: 'tx-event tx-event--done' }, [info, reopen]);
+      });
+      const details = el('details', { className: 'tx-checked' }, [
+        el('summary', { text: `Tarkistetut (${done.length})` }),
+        ...rows,
+      ]);
+      details.open = checkedOpen;
+      details.addEventListener('toggle', () => {
+        checkedOpen = details.open;
+      });
+      out.push(details);
+    }
+    eventsBox.replaceChildren(...out);
+  }
+
+  function renderRange(chosen: readonly TaxEvent[]): void {
+    if (chosen.length === 0) {
+      rangeBox.replaceChildren(el('p', { className: 'sp-empty', text: 'Valitse ensin vähintään yksi tapahtuma.' }));
+      return;
+    }
+    const s = deps.getSettings();
+    const { from, to } = downloadRange(chosen, today());
+    const label = (n: string) => {
+      const p = s.salesPoints.find((x) => x.number === n);
+      return p ? `${p.label} (${p.number})` : n;
+    };
+    const main = effectiveSalesPoint(s.taxman, s.salesPoints).value;
+    const others = [...new Set(chosen.flatMap((e) => e.salesPoints))].filter((n) => n !== '' && n !== main).sort();
+    const mp = [label(main), ...others.map(label)];
+    const mpText =
+      `MobilePay: lataa myyntipaikan ${mp[0]} raportti samalta ajalta ja valitse latauksessa Henkilökohtaiset tiedot.` +
+      mp.slice(1).map((m) => ` sekä ${m}`).join('');
+    rangeBox.replaceChildren(
+      el('p', { className: 'tx-range__title', text: `Lataa tiedostot ajalta ${span(from, to)}` }),
+      el('ol', { className: 'tx-steps' }, [
+        el('li', { text: `OP: lataa tilin tapahtumat CSV-tiedostona ajalta ${span(from, to)}. Tiliote on valinnainen, mutta ilman sitä tilisiirtoja ei tarkisteta.` }),
+        el('li', { text: mpText }),
+      ]),
+      el('p', { className: 'panel__desc', text: TODAY_NOTE }),
+    );
+  }
+
+  function removePayment(name: string, index: number): void {
+    paymentFiles = paymentFiles.filter((f) => f.name !== name);
+    render();
+    // The removed row's button is gone: focus the next file's remove button, else the previous one, else the picker.
+    const buttons = [...list.querySelectorAll<HTMLElement>('.file-row__remove')];
+    (buttons[index] ?? buttons[index - 1] ?? pick).focus();
+  }
+
+  function renderFiles(run: TaxmanRun | null): void {
+    const rows = run
+      ? run.files.map((f) => {
+          const meta = el('div', { className: 'file-row__meta' }, [
+            f.ok ? pill('ok', 'check', 'Luettu') : pill('error', 'alert', 'Ei käytössä'),
+            el('span', { text: KIND_LABELS[f.kind] }),
+          ]);
+          const li = el('li', { className: 'file-row' }, [el('div', { className: 'file-row__name', text: f.name }), meta]);
+          if (f.error) li.append(el('p', { className: 'file-row__error', text: f.error }));
+          else {
+            meta.append(el('span', { text: plural(f.rows, 'rivi', 'riviä') }));
+            if (f.from && f.to) meta.append(el('span', { text: span(f.from, f.to) }));
+            if (f.coverageNote) li.append(el('p', { className: 'file-row__error', text: f.coverageNote }));
+          }
+          return { name: f.name, li };
+        })
+      : paymentFiles.map((f) => ({ name: f.name, li: el('li', { className: 'file-row' }, [el('div', { className: 'file-row__name', text: f.name })]) }));
+    for (const [index, { name, li }] of rows.entries()) {
+      const remove = el('button', {
+        className: 'btn btn--ghost btn--icon btn--danger file-row__remove',
+        attrs: { type: 'button', 'aria-label': `Poista ${name}`, title: 'Poista' },
+      }, [icon('trash')]);
+      remove.addEventListener('click', () => removePayment(name, index));
+      li.append(remove);
+    }
+    list.replaceChildren(...rows.map((r) => r.li));
+    if (run && run.duplicates > 0) {
+      list.append(el('li', { className: 'bk-hint', text: `${plural(run.duplicates, 'päällekkäinen rivi', 'päällekkäistä riviä')} ohitettu.` }));
+    }
+  }
+
+  function changeMapping(event: TaxEvent, m: FormMapping): void {
+    const reg = registrations[event.reference];
+    if (!reg) return;
+    registrations = { ...registrations, [event.reference]: { ...reg, mapping: m } };
+    state = setMapping(state, event.reference, m);
+    if (!storeTaxmanState(state)) toast('Mäppäystä ei voitu tallentaa selaimeen.', { tone: 'error' });
+    render();
+  }
+
+  function renderRegistrations(chosen: readonly TaxEvent[]): void {
+    regBox.replaceChildren(...chosen.map((e) => {
+      const reg = registrations[e.reference];
+      const dropEl = el('div', { className: 'dropzone' });
+      const fileInput = el('input', {
+        attrs: { type: 'file', accept: '.xlsx,.csv', hidden: '', 'aria-label': `Valitse ilmoittautumistiedosto: ${e.name}` },
+      });
+      const btn = el('button', { className: 'btn btn--secondary', attrs: { type: 'button' }, text: reg ? 'Vaihda tiedosto' : 'Valitse tiedosto' });
+      dropEl.append(
+        icon('upload', 'icon dropzone__icon'),
+        el('p', { className: 'dropzone__title', text: `${e.name}: Ilmoittautumiset` }),
+        el('p', { className: 'dropzone__text', text: reg ? reg.fileName : 'Pudota Formsin vienti (.xlsx tai .csv)' }),
+        btn,
+        fileInput,
+      );
+      wireDrop(dropEl, fileInput, btn, (files) => void addRegistration(e, files));
+      const wrap = el('div', { className: 'tx-registration' }, [dropEl]);
+      if (reg && !reg.table.ok) wrap.append(callout('error', reg.table.error));
+      if (reg?.table.ok) {
+        const host = el('div', { className: 'tx-mapping' });
+        renderMapping(host, {
+          event: e,
+          sheet: reg.table.sheet,
+          mapping: reg.mapping,
+          notes: reg.notes,
+          onChange: (m) => changeMapping(e, m),
+          onSaveTemplate: (name) => {
+            deps.saveTemplate(templateFrom(name, reg.mapping));
+            render();
+          },
+        });
+        wrap.append(host);
+      }
+      return wrap;
+    }));
+  }
+
+  /* ---------------------------------------------------------- Results */
+
+  function persist(next: TaxmanState, focusRef: string | null): void {
+    state = next;
+    if (!storeTaxmanState(state)) toast('Päätöstä ei voitu tallentaa selaimeen.', { tone: 'error' });
+    resultFocus = focusRef;
+    render();
+  }
+
+  const handlers: ResultHandlers = {
+    decide: (ref, d) => persist(addDecision(state, ref, d), ref),
+    decideAll: (ref, ds: readonly Decision[]) => persist(ds.reduce((s, d) => addDecision(s, ref, d), state), ref),
+    undo: (ref, d) => persist(removeDecision(state, ref, d), ref),
+    undoMany: (items, focusRef) => persist(items.reduce((s, i) => removeDecision(s, i.ref, i.d), state), focusRef ?? items[0]?.ref ?? null),
+    clearDecisions: (ref) => persist(clearDecisions(state, ref), ref),
+    markChecked(r) {
+      const next = clearDecisions(state, r.event.reference);
+      deps.setLinks(setStatus(deps.getLinks(), new Set(r.event.linkIds), 'checked'));
+      persist(next, '');
+    },
+    copy(text, done) {
+      if (text.trim() === '') {
+        toast('Ei kopioitavaa.', { tone: 'info' });
+        return;
+      }
+      void copyText(text).then((ok) => (ok ? toast(done) : toast('Kopiointi ei onnistunut.', { tone: 'error' })));
+    },
+  };
+
+  function renderResults(run: TaxmanRun | null): void {
+    notices.replaceChildren(...(run ? run.notices.map((n) => callout('warn', n)) : []));
+    const match = run?.match ?? null;
+    if (!run || !match) {
+      unmatched.replaceChildren();
+      results.replaceChildren(run ? el('p', { className: 'panel__desc', text: PLACEHOLDER }) : '');
+      return;
+    }
+    const s = deps.getSettings();
+    const templates = {
+      reminder: s.taxman.reminderTemplate ?? DEFAULT_REMINDER,
+      collection: s.taxman.collectionTemplate ?? DEFAULT_COLLECTION,
+      org: s.organisation,
+    };
+    const multiRef = new Set(match.multiRef.map((p) => p.id));
+    const hasStatement = run.files.some((f) => f.kind === 'statement' && f.ok);
+    results.replaceChildren(
+      ...match.conflicts.map((c) => renderConflict(c, match.events, handlers, state.decisions)),
+      ...match.events.map((r) => renderEventCard(r, handlers, {
+        hasStatement, decisions: decisionCount(state, r.event.reference), multiRef, templates, collectionMode, stored: state.decisions, events: match.events,
+      })),
+    );
+    unmatched.replaceChildren(...(match.unmatchedNoRef.length > 0 ? [renderUnmatched(match.unmatchedNoRef, match.events, handlers, state.decisions)] : []));
+  }
+
+  /* ----------------------------------------------------------- Wiring */
+
+  regBox.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !(e.target instanceof HTMLElement)) return;
+    const order = tabbables(regBox);
+    const at = order.indexOf(e.target);
+    const to = at + (e.shiftKey ? -1 : 1);
+    tabTarget = at >= 0 && to >= 0 && to < order.length ? to : null;
+    // The change event of the leaving field fires within this task, before the timer.
+    window.setTimeout(() => (tabTarget = null), 0);
+  });
+  wireDrop(drop, input, pick, (files) => void addPaymentFiles(files));
+  clear.addEventListener('click', () => {
+    clearFiles();
+    render();
+  });
+
+  return {
+    open() {
+      active = true;
+      const pruned = pruneState(loadTaxmanState(), knownReferences(deps.getLinks()));
+      state = pruned;
+      // When storage is unavailable, the in-memory state still works.
+      if (JSON.stringify(pruned) !== JSON.stringify(loadTaxmanState())) storeTaxmanState(pruned);
+      render();
+    },
+    close: reset,
+  };
+}

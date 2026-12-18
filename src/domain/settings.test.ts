@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOOKKEEPING } from './bookkeeping/settings';
 import { parseSettings, toSettingsFile, validateSettings, type SettingsDraft } from './settings';
+import { defaultTaxman } from './taxman/settings';
 import { DEFAULT_TEMPLATE } from './template';
 
 const draft = (over: Partial<SettingsDraft> = {}): SettingsDraft => ({
@@ -9,6 +10,7 @@ const draft = (over: Partial<SettingsDraft> = {}): SettingsDraft => ({
   accent: 'violetti',
   template: null,
   bookkeeping: DEFAULT_BOOKKEEPING,
+  taxman: defaultTaxman([{ id: 'a', label: 'Tapahtumat', number: '12345' }]),
   ...over,
 });
 
@@ -64,11 +66,11 @@ describe('settings file', () => {
     expect(back?.template).toBe('Oma {linkki}');
   });
 
-  it('keeps bookkeeping settings and writes version 2', () => {
+  it('keeps bookkeeping settings and writes version 3', () => {
     const bookkeeping = { ...DEFAULT_BOOKKEEPING, statementExplanation: 'TILISIIRTO' };
     const { settings } = validateSettings(draft({ bookkeeping }));
     const file = JSON.parse(JSON.stringify(toSettingsFile(settings!))) as { version: number };
-    expect(file.version).toBe(2);
+    expect(file.version).toBe(3);
     expect(parseSettings(file)?.bookkeeping).toEqual(bookkeeping);
   });
 
@@ -96,5 +98,54 @@ describe('settings file', () => {
   it('rejects files that are not settings', () => {
     expect(parseSettings({ foo: 1 })).toBeNull();
     expect(parseSettings('text')).toBeNull();
+  });
+
+  it('exports version 3 with taxman', () => {
+    const { settings } = validateSettings(draft());
+    const file = JSON.parse(JSON.stringify(toSettingsFile(settings!))) as { version: number; taxman: unknown };
+    expect(file.version).toBe(3);
+    expect(file.taxman).toEqual(settings!.taxman);
+  });
+
+  it('imports a version 2 file with the default taxman section', () => {
+    const bookkeeping = { ...DEFAULT_BOOKKEEPING, statementExplanation: 'TILISIIRTO' };
+    const salesPoints = [{ label: 'Kioski', number: '23456' }, { label: 'Tapahtumat', number: '12345' }];
+    const parsed = parseSettings({
+      app: 'mobilepay-helper',
+      version: 2,
+      organisation: { name: 'Testi ry', iban: '', bic: '' },
+      salesPoints,
+      bookkeeping,
+    });
+    expect(parsed?.bookkeeping).toEqual(bookkeeping);
+    expect(parsed?.taxman).toEqual(defaultTaxman([{ id: 'x', ...salesPoints[0]! }, { id: 'y', ...salesPoints[1]! }]));
+    expect(parsed?.taxman.salesPoint).toBe('12345');
+  });
+
+  it('gives a version 1 file the default taxman section', () => {
+    const parsed = parseSettings({ app: 'mobilepay-helper', version: 1, organisation: { name: 'Testi ry', iban: '', bic: '' } });
+    expect(parsed?.taxman).toEqual(defaultTaxman([]));
+  });
+
+  it('round-trips mapping templates', () => {
+    const taxman = {
+      ...defaultTaxman([{ id: 'a', label: 'Tapahtumat', number: '12345' }]),
+      mappingTemplates: [{ name: 'Sitsit', roles: { Sähköposti: 'email' as const, Hinta: 'price' as const } }],
+    };
+    const { settings } = validateSettings(draft({ taxman }));
+    const file = JSON.parse(JSON.stringify(toSettingsFile(settings!)));
+    expect(parseSettings(file)?.taxman.mappingTemplates).toEqual(taxman.mappingTemplates);
+  });
+
+  it('keeps an unknown stored sales point unchanged without an error', () => {
+    const taxman = { ...defaultTaxman([]), salesPoint: '34567' };
+    const { settings, errors } = validateSettings(draft({ taxman }));
+    expect(errors).toEqual({});
+    expect(settings?.taxman.salesPoint).toBe('34567');
+  });
+
+  it('the settings file has no decisions', () => {
+    const { settings } = validateSettings(draft());
+    expect(JSON.stringify(toSettingsFile(settings!))).not.toContain('decisions');
   });
 });

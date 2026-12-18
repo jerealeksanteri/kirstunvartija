@@ -36,14 +36,15 @@ Kirjanpidollisia päätöksiä sovellus ei tee, eikä se tallenna mitään kirja
 
 ## Mikä MobilePay Helper on
 
-MobilePay Helperissä on kaksi työkalua. Ne käyttävät samoja asetuksia.
+MobilePay Helperissä on kolme työkalua. Ne käyttävät samoja asetuksia.
 
 - **[Link Generator](#link-generator)** tekee MobilePay-maksulinkin, QR-koodin ja maksuohjeen esimerkiksi tapahtuman ilmoittautuneille. Käytä sitä aina, kun pyydät maksuja.
 - **[Bookkeeper's Helper](#bookkeepers-helper)** muuttaa kuukauden OP:n tiliotteen ja MobilePayn raportit kirjanpitoon sopivaksi aineistoksi. Käytä sitä kerran kuussa, kun teet kirjanpidon.
+- **[The Taxman](#the-taxman)** vertaa tapahtuman ilmoittautuneita MobilePay-maksuihin ja tilisiirtoihin. Se kertoo, ketkä ovat maksaneet ja keneltä maksu pitää periä. Käytä sitä, kun tapahtuman eräpäivä on mennyt.
 
-Sovellus avautuu aloitusvalikkoon. Siinä on kortit Link Generator, Bookkeeper's Helper ja Käyttöohje.
+Sovellus avautuu aloitusvalikkoon. Siinä on kortit Link Generator, Bookkeeper's Helper, The Taxman ja Käyttöohje.
 
-![Aloitusvalikko, jossa kortit Link Generator, Bookkeeper's Helper ja Käyttöohje](../public/ohje/aloitusvalikko.png)
+![Aloitusvalikko, jossa kortit Link Generator, Bookkeeper's Helper, The Taxman ja Käyttöohje](../public/ohje/aloitusvalikko.png)
 
 Yläpalkissa on aina:
 
@@ -52,7 +53,7 @@ Yläpalkissa on aina:
 - **Käyttöohje**, joka avaa tämän ohjeen
 - **Asetukset**.
 
-Työkalujen sivuilla on lisäksi linkki **Ohje**, joka vie suoraan kyseisen työkalun ohjeeseen. Kun siirryt Bookkeeper's Helperistä ohjeeseen ja takaisin, pudottamasi tiedostot ja tulokset ovat yhä näkyvissä.
+Työkalujen sivuilla on lisäksi linkki **Ohje**, joka vie suoraan kyseisen työkalun ohjeeseen. Kun siirryt Bookkeeper's Helperistä tai The Taxmanista ohjeeseen ja takaisin, pudottamasi tiedostot ja tulokset ovat yhä näkyvissä.
 
 Ohjeen voi tulostaa tai tallentaa PDF:ksi selaimen tai käyttöjärjestelmän tulostustoiminnolla.
 
@@ -102,6 +103,19 @@ Osion kentät:
 
 **Palauta oletukset** palauttaa alkuperäiset arvot. Tallenna sen jälkeen.
 
+### The Taxman -osio
+
+The Taxman -osiossa ovat [The Taxmanin](#the-taxman) asetukset. Osio on valinnainen ja oletuksena suljettu. Oletukset sopivat useimmille.
+
+- **Tapahtumamyynnin myyntipaikka:** myyntipaikka, jolle tapahtumien maksut tulevat. Valitse se myyntipaikkojen listasta. Oletus on ensimmäinen myyntipaikka, jonka nimessä on ”tapahtum”, muuten ensimmäinen myyntipaikka. The Taxman vertaa viitteettömiä MobilePay-maksuja vain tämän myyntipaikan maksuihin.
+- **MobilePayn sarake: asiakkaan nimi** ja **MobilePayn sarake: maksun tunniste:** MobilePayn raportin sarakkeet, jotka The Taxman lukee Bookkeeper's Helperin sarakkeiden lisäksi. Oletukset ovat `Asiakkaan nimi` ja `PSP-viite`. Muuta niitä vain, jos MobilePay nimeää sarakkeet uudelleen.
+- **Muistutuspohja** ja **Perintäpohja:** viestit, jotka The Taxman täyttää tapahtuman tiedoilla (ks. [vaihe 7](#7-kopioi-sähköpostit-ja-viestit)). Lisää kenttiä tekstikentän yläpuolen painikkeilla.
+- **Mäppäyspohjat:** pohjat, jotka olet tallentanut The Taxmanissa ilmoittautumisten mäppäyksestä (ks. [vaihe 4](#4-mäppää-ilmoittautumisten-sarakkeet)). Poista tarpeeton pohja painikkeella **Poista**. Jos pohjia ei ole, lukee ”Ei tallennettuja pohjia.”
+
+**Palauta oletukset** palauttaa myyntipaikan, sarakkeet ja viestipohjat oletuksiin. Mäppäyspohjat säilyvät. Tallenna sen jälkeen.
+
+Jos poistat tai vaihdat tapahtumamyynnin myyntipaikan myyntipaikkojen listasta, osio avautuu ja näyttää huomautuksen. Katso [The Taxmanin asetukset](#the-taxmanin-asetukset).
+
 ### Asetusten vienti ja tuonti
 
 Asetukset tallentuvat vain tälle koneelle. Selainversiossa ne tallentuvat vain tähän selaimeen. Kohdassa **Varmuuskopio** on kaksi painiketta:
@@ -109,7 +123,9 @@ Asetukset tallentuvat vain tälle koneelle. Selainversiossa ne tallentuvat vain 
 - **Vie asetukset** tallentaa kaikki asetukset tiedostoon (esim. `mobilepay-asetukset-esimerkkiyhdistys-ry.json`).
 - **Tuo asetukset** lukee tällaisen tiedoston. Tarkista tuodut tiedot ja tallenna ne.
 
-**Kun rahastonhoitaja vaihtuu,** vie asetukset tiedostoon ja anna tiedosto seuraajalle. Seuraaja tuo sen omalla koneellaan. Tee sama, jos vaihdat konetta. Tallennetut maksulinkit eivät siirry asetustiedoston mukana.
+**Kun rahastonhoitaja vaihtuu,** vie asetukset tiedostoon ja anna tiedosto seuraajalle. Seuraaja tuo sen omalla koneellaan. Tee sama, jos vaihdat konetta.
+
+Asetustiedostoon tulevat myös The Taxmanin asetukset, viestipohjat ja mäppäyspohjat, koska niissä ei ole henkilötietoja. Tallennetut maksulinkit ja The Taxmanin päätökset eivät siirry asetustiedoston mukana.
 
 ## Link Generator
 
@@ -125,10 +141,13 @@ Täytä kohta **Maksun tiedot**:
 2. **Tapahtuma:** esimerkiksi Kevätjuhla. Nimi näkyy maksuohjeessa ja tallennettujen linkkien listassa.
 3. **Summa** euroina, esimerkiksi 15 tai 12,50.
 4. **Eräpäivä** (valinnainen).
-5. **Vakioviite** (valinnainen): kirjanpito-ohjelman (esim. Kitsas) vakioviite, joka kertoo, mihin tapahtumaan maksu kuuluu. Sovellus tarkistaa viitteen tarkistenumeron.
-6. **Lukitse viesti:** kun ruutu on valittu, maksaja ei voi muuttaa viitettä. Summaa lukitus ei koske.
+5. **Maksuohjeen aloituspäivä** (valinnainen): päivä, josta alkaen maksuja voi tulla, eli tavallisesti päivä, jona lähetät maksuohjeen. Tyhjä tarkoittaa tallennuspäivää. Aloituspäivä ei voi olla eräpäivän jälkeen. Se ei näy maksulinkissä eikä maksuohjeessa, vaan tallentuu tallennetun linkin tiedoksi. [The Taxman](#the-taxman) käyttää sitä latausohjeen aikavälin alkuna.
+6. **Vakioviite** (valinnainen): kirjanpito-ohjelman (esim. Kitsas) vakioviite, joka kertoo, mihin tapahtumaan maksu kuuluu. Sovellus tarkistaa viitteen tarkistenumeron.
+7. **Lukitse viesti:** kun ruutu on valittu, maksaja ei voi muuttaa viitettä. Summaa lukitus ei koske.
 
 **Käytä vakioviitettä aina, kun voit.** Viite kulkee maksun viestinä MobilePayn raporttiin, ja Bookkeeper's Helper jakaa myynnin sen perusteella tapahtumille. Maksut ilman viitettä jäävät riville ”Myynti ilman viitettä”, ja kohdistat ne itse. Jos myyntipaikan yhdessäkään maksussa ei ole viitettä, koko myynti on yhdellä rivillä ”Myynti”.
+
+**Jos aiot tarkistaa tapahtuman maksut The Taxmanilla,** anna linkille vakioviite ja eräpäivä ja tallenna linkki. The Taxman löytää tapahtumat tallennetuista linkeistä, ja kaikki saman vakioviitteen linkit ovat yksi tapahtuma. Jos tapahtumalla on kaksi hintaa (esimerkiksi jäsenet ja muut), tee kummallekin hinnalle oma linkki samalla viitteellä.
 
 Kun tiedot ovat valmiit, **Yhteenveto** näyttää tilan Valmis, maksulinkin ja QR-koodin. Painikkeet:
 
@@ -150,7 +169,15 @@ Valinnalla **Teksti** näet saman ohjeen pelkkänä tekstinä, esimerkiksi viest
 
 ### Linkin tallentaminen ja avaaminen uudelleen
 
-Tallennetut linkit näkyvät sivun alaosassa kohdassa **Tallennetut linkit**. Lista säilyy vain tällä koneella. Jokaisella rivillä on kolme painiketta:
+Tallennetut linkit näkyvät sivun alaosassa kohdassa **Tallennetut linkit**. Lista säilyy vain tällä koneella.
+
+Jos annoit aloituspäivän, joka on eräpäivän jälkeen, tallennus ei onnistu, ja kentän alla lukee ”Aloituspäivä ei voi olla eräpäivän jälkeen.” Korjaa jompikumpi päivä ja tallenna uudelleen.
+
+Listan sarakkeissa näkyvät muun muassa eräpäivä, **Aloitus** (maksuohjeen aloituspäivä) ja **Tila**. Tilassa lukee **Tarkistettu**, kun tapahtuma on merkitty tarkistetuksi The Taxmanissa. Muuten tila on tyhjä. Tilaa ei voi muuttaa täällä, vaan vain The Taxmanissa.
+
+Kun tallennat saman linkin uudelleen (sama linkki, tapahtuma ja eräpäivä), linkki siirtyy listan kärkeen ja sen tila säilyy. Aloituspäivä päivittyy lomakkeelta (tyhjä kenttä = tallennuspäivä).
+
+Jokaisella rivillä on kolme painiketta:
 
 - **Kopioi linkki**
 - **Avaa lomakkeelle**: täyttää lomakkeen linkin tiedoilla, niin voit tehdä samanlaisen linkin uudelleen tai muuttaa sitä
@@ -285,6 +312,245 @@ Näin teet kuukauden ilman sovellusta. Tee näin myös silloin, kun sovelluksen 
 5. **Kirjaa tosite** jokaisesta myyntipaikasta: pankki debet, palkkiot debet, myynti kredit.
 6. **Täsmäytä:** tositteiden pankkirivien summa = tiliotteelta poistettujen rivien summa. Lopuksi käyttötilin saldo = pankin saldo kuun lopussa.
 
+## The Taxman
+
+The Taxman tarkistaa, ketkä tapahtuman ilmoittautuneista ovat maksaneet. Se vertaa Formsin ilmoittautumisia MobilePay-maksuihin ja OP:n tilille tulleisiin tilisiirtoihin ja kertoo jokaisesta tapahtumasta:
+
+- ketkä ovat maksaneet
+- ketkä eivät ole maksaneet, ja heidän sähköpostinsa valmiina kopioitaviksi
+- mitkä maksut sinun pitää kuitata
+- ketkä ovat maksaneet ilmoittautumatta
+- kenen maksu on liian pieni tai liian suuri.
+
+Tarvitset:
+
+- tapahtuman **tallennetut maksulinkit** Link Generatorissa, vakioviitteellä ja eräpäivällä
+- **MobilePayn raportin** CSV-tiedostona
+- **OP:n tiliotteen** CSV-tiedostona (valinnainen, mutta ilman sitä tilisiirtoja ei tarkisteta)
+- tapahtuman **ilmoittautumiset** Formsista Excel-tiedostona (.xlsx) tai CSV-tiedostona.
+
+**The Taxman ei arvaa.** Se kohdistaa maksun ilmoittautuneelle itse vain, kun maksussa on tapahtuman viite ja maksajan nimi vastaa yksiselitteisesti yhtä ilmoittautunutta. Kaikki muu näytetään ehdotuksena tai listana, ja sinä päätät.
+
+Tiedostoja ei tallenneta. Sovellus unohtaa ne, kun poistut The Taxmanista. Käyttöohjeen avaaminen ei tyhjennä niitä. Sovellus muistaa vain käsin tekemäsi päätökset ja ilmoittautumisten mäppäyksen. Päätökset poistetaan, kun merkitset tapahtuman tarkistetuksi. Katso [Tietosuoja](#tietosuoja).
+
+Alla on työnkulku vaihe vaiheelta.
+
+### Tapahtuma on vakioviite
+
+The Taxman muodostaa tapahtumat Link Generatorin tallennetuista linkeistä. Kaikki linkit, joilla on sama vakioviite, ovat yksi tapahtuma:
+
+- **nimi** on linkkien yleisin tapahtuman nimi
+- **hinnat** ovat linkkien summat, esimerkiksi 15,00 € / 20,00 €
+- **aloitus** on linkkien aikaisin maksuohjeen aloituspäivä
+- **eräpäivä** on linkkien myöhäisin eräpäivä.
+
+Siksi jokaisella tapahtumalla pitää olla oma vakioviite, eikä viitettä käytetä myöhemmissä tapahtumissa uudelleen. Linkki ilman vakioviitettä tai eräpäivää näkyy listassa, mutta sitä ei voi valita.
+
+### 1. Valitse tapahtumat
+
+Avaa aloitusvalikosta The Taxman. Kohdassa **1. Valitse tapahtumat** tapahtumat ovat kahdessa ryhmässä:
+
+- **Tarkistamattomat:** eräpäivän mukaan, vanhin ensin. Jokaisen kohdalla näkyvät nimi, viite, hinnat ja aikaväli aloituksesta eräpäivään.
+- **Tarkistetut:** tapahtumat, jotka olet merkinnyt tarkistetuiksi. Ryhmä on oletuksena suljettu. Painike **Avaa uudelleen** palauttaa tapahtuman tarkistamattomiin.
+
+Valitse ruuduista tapahtumat, jotka haluat tarkistaa. Voit valita useita tapahtumia yhtä aikaa. Valita voi vain tapahtuman, jonka eräpäivä on mennyt. Muiden kohdalla lukee syy, esimerkiksi ”Eräpäivä ei ole vielä mennyt.”
+
+![The Taxman: kaksi tapahtumaa valittuna ja latausohje](../public/ohje/taxman-valinta.png)
+
+**Valitse samalla kertaa kaikki tapahtumat, joiden eräpäivä on mennyt.** Silloin maksu, jossa on väärän tapahtuman viite tai ei viitettä lainkaan, löytää oikean ilmoittautuneen. Katso [Miten The Taxman päättelee, kuka maksoi](#miten-the-taxman-päättelee-kuka-maksoi).
+
+### 2. Lataa tiedostot
+
+Kohta **2. Lataa tiedostot** kertoo, miltä ajalta tiedostot ladataan. Aikaväli alkaa valittujen tapahtumien aikaisimmasta aloituspäivästä ja päättyy tähän päivään.
+
+1. **MobilePay:** kirjaudu MobilePayn yritysportaaliin ja lataa ohjeessa mainittujen myyntipaikkojen raportti CSV-muodossa tältä aikaväliltä. **Valitse latauksessa Henkilökohtaiset tiedot.** Muuten raportista puuttuvat maksajan nimi ja viesti. Ohjeessa on tapahtumamyynnin myyntipaikka (ks. [The Taxman -osio](#the-taxman--osio)) ja lisäksi muut myyntipaikat, joille valittujen tapahtumien linkit on tehty.
+2. **OP:** lataa tilin tapahtumat CSV-tiedostona samalta aikaväliltä. Tiliote on valinnainen, mutta ilman sitä tilisiirtoja ei tarkisteta, ja tilisiirrolla maksaneet näkyvät maksamattomina.
+3. **Ilmoittautumiset:** avaa tapahtuman lomake Microsoft Formsissa ja lataa vastaukset Excel-tiedostona. Käytä tiedostoa sellaisenaan. CSV-tiedosto käy myös.
+
+Pidempi aikaväli ei haittaa, joten voit käyttää samoja raportteja ja tiliotteita kuin Bookkeeper's Helperissä, jos ne kattavat aikavälin. Älä avaa ja tallenna MobilePayn tai OP:n tiedostoja Excelissä.
+
+Ohjeen lopussa lukee: ”Tämän päivän maksut voivat puuttua vielä, ja tilisiirrot näkyvät OP:lla yleensä seuraavana pankkipäivänä. Jos odotat vielä maksuja, aja tarkistus uudelleen myöhemmin.”
+
+### 3. Pudota tiedostot
+
+Kohdassa **3. Pudota tiedostot** on kahdenlaisia pudotuskohtia:
+
+- **Pudota OP:n ja MobilePayn CSV-tiedostot tähän:** MobilePayn raportit ja OP:n tiliotteet. Sovellus tunnistaa tiedoston tyypin sen sarakkeista samalla tavalla kuin Bookkeeper's Helper. Toisin kuin Bookkeeper's Helperissä, tiliotteita ja raportteja saa olla useita. Päällekkäiset rivit lasketaan vain kerran.
+- **`<tapahtuma>`: Ilmoittautumiset:** jokaisella valitulla tapahtumalla on oma kohtansa. Pudota siihen sen tapahtuman Forms-vienti (.xlsx tai .csv). **Vaihda tiedosto** korvaa tiedoston.
+
+Tiedostolistassa näkyy jokaisesta maksutiedostosta **Luettu** tai **Ei käytössä**, tyyppi, rivimäärä ja kirjauspäivien aikaväli. Jos pudotat tiedoston, joka ei ole OP:n tiliote eikä MobilePayn raportti, se näkyy listassa tilassa Ei käytössä, ja sen alla kerrotaan syy, esimerkiksi ”Tuntematon tiedosto”. Väärä ilmoittautumistiedosto, esimerkiksi vanha .xls-tiedosto, saa viestin ”Ilmoittautumistiedostoa ei voitu lukea.” Jos tiedoston rivit kattavat selvästi lyhyemmän ajan kuin aikaväli, tiedoston alla on huomautus. Poista tiedosto roskakorikuvakkeella. **Tyhjennä** poistaa kaikki tiedostot mutta säilyttää valitut tapahtumat ja päätökset.
+
+Tulokset lasketaan uudelleen aina, kun lisäät tai poistat tiedoston tai muutat mäppäystä.
+
+### 4. Mäppää ilmoittautumisten sarakkeet
+
+Kun pudotat ilmoittautumistiedoston, sen alle tulee taulukko tiedoston sarakkeista. Jokaisesta sarakkeesta näkyvät otsikko, kolme ensimmäistä arvoa ja **Rooli**. Rooli kertoo, mitä sarakkeessa on:
+
+| Rooli | Mitä sarakkeessa on |
+|---|---|
+| Ohita | Tietoa, jota ei tarvita, esimerkiksi aloitus- ja valmistumisaika. |
+| Sähköposti | Ilmoittautuneen sähköposti. Sarakkeita voi olla useita. Niistä käytetään ensimmäistä täytettyä, ja arvo ”anonymous” ohitetaan. |
+| Nimi, lähde 1–3 | Ilmoittautuneen nimi. Samaan lähteeseen voi yhdistää useita sarakkeita, esimerkiksi etunimet ja sukunimen. Eri lähteet ovat saman ihmisen vaihtoehtoisia nimiä, esimerkiksi kirjautumisen nimi (lähde 1) ja itse kirjoitettu nimi (lähde 2). Täsmäytys käyttää niistä parasta osumaa. Arvo ”anonymous” (anonyymi vastaus) ohitetaan, joten nimeksi tulee itse kirjoitettu nimi. |
+| Hintaluokka | Vastaus, josta lipun hinta riippuu, esimerkiksi jäsenyys. |
+| Maksajan nimi | Kenttä, johon ilmoittautuja kirjoittaa maksajan nimen, jos joku muu maksaa hänen lippunsa. |
+| Tunnus | Formsin vastausnumero. Sitä käytetään ilmoittautuneen tunnisteena, jos sähköpostia ei ole. |
+
+Sovellus ehdottaa roolit sarakkeiden otsikoista. Hintaluokkaa se ehdottaa vain sarakkeelle, jonka vastauksissa on tapahtuman hinta ja jossa on enintään 12 eri vastausta. Formsin kirjautumissarakkeiden perässä lukee ”(kirjautuminen)”. Tarkista ehdotukset ja korjaa ne tarvittaessa.
+
+![Ilmoittautumisten mäppäys: sarakkeet, roolit, hinnat ja esikatselu](../public/ohje/taxman-mappays.png)
+
+**Hintaluokka:** jos tapahtumalla on useampi hinta, anna rooli Hintaluokka sarakkeelle, jonka vastaus ratkaisee hinnan. Sen alle tulee jokaisesta vastauksesta rivi, johon kirjoitat summan. Jos hintaluokkasarakkeita on useita, niiden summat lasketaan yhteen, esimerkiksi perushinta ja lisävalinta. Jos tapahtumalla on vain yksi hinta, hintaluokkaa ei tarvita, ja jokaiselta odotetaan sitä hintaa.
+
+- **Ehdotetut summat:** jos vastauksessa on tapahtuman hinta (esimerkiksi ”Jäsen (15 €)”), sovellus täyttää sen summaksi, ja summan vieressä lukee **ehdotus**. Ehdotus on vain arvaus vastauksen tekstistä.
+- **Vahvista summat:** tarkista summat ja valitse **Vahvista summat**. Ennen sitä tapahtuman maksuja ei tarkisteta, ja tapahtuman kortissa lukee ”Tarkista hintaluokkien summat ja vahvista ne, niin maksut tarkistetaan.” Vain painike vahvistaa summat. Kun kirjoitat tai muutat summan, se on oma summasi, ja sen rivin ehdotus-merkintä häviää, mutta muiden rivien ehdotukset jäävät odottamaan vahvistusta. Vahvistuksen jälkeen ehdotus-merkinnät häviävät. Kun jokaisella vastauksella on summa, hintojen alla lukee ”Summat vahvistettu.” Jos jokin summa puuttuu, sen kertoo esikatselun yläpuolella oleva huomautus. Jos annat jollekin sarakkeelle roolin Hintaluokka tai poistat sen, summat pitää vahvistaa uudelleen.
+- **Tyhjä vastaus:** tyhjällä vastauksella (rivi ”(tyhjä)”) ei ole oletussummaa. Jos esimerkiksi lisävalinnan jättäminen tyhjäksi tarkoittaa, ettei siitä makseta, kirjoita tyhjän vastauksen summaksi 0. Sovelluksen aiemmat versiot antoivat tyhjälle vastaukselle automaattisesti 0 €. Sellainen tallennettu 0 € poistetaan, joten kirjoita 0 uudelleen, jos se on oikein.
+- **Summa puuttuu:** jos vastaukselle ei ole summaa, näiden ilmoittautuneiden summaa ei tarkisteta (Summa tarkistamatta), ja esikatselun yläpuolella on huomautus ”Hintaluokalle "`<arvo>`" ei ole annettu summaa.” Sovellus ei koskaan oleta puuttuvaa summaa nollaksi.
+
+**Esikatselu** näyttää ilmoittautuneet nimineen, sähköposteineen ja odotettuine summineen (50 ensimmäistä). Sen yläpuolella ovat mahdolliset huomautukset, esimerkiksi ilmoittautunut ilman nimeä. Ne on selitetty kohdassa [Ilmoittautumiset ja mäppäys](#ilmoittautumiset-ja-mäppäys).
+
+Maksut tarkistetaan, kun vähintään yhdellä sarakkeella on nimirooli ja, jos tapahtumalla on useampi hinta, yhdellä sarakkeella on rooli Hintaluokka ja hintaluokkien summat on vahvistettu.
+
+**Mäppäys tallentuu tapahtumalle,** kun muutat sitä. Kun pudotat saman tapahtuman tiedoston myöhemmin uudelleen, roolit, summat ja vahvistus ovat valmiina. Jos tiedostossa on uusia sarakkeita, sovellus ehdottaa niille roolit. Hintaluokan vastauksista tallentuvat vain ne, joille on annettu summa, joten muut vastaukset (esimerkiksi nimet väärin valitussa sarakkeessa) eivät jää talteen.
+
+**Tallenna pohjaksi:** jos käytät samaa lomaketta muissakin tapahtumissa, kirjoita kohtaan **Pohjan nimi** nimi ja valitse **Tallenna**. Pohjaan tallentuvat vain sarakkeiden otsikot ja roolit, ei summia eikä vastauksia, koska hinnat vaihtelevat tapahtumittain. Kun pudotat uuden tapahtuman lomakkeen, jossa ovat kaikki pohjan sarakkeet, sovellus käyttää pohjaa ja kertoo siitä. Pohjat ovat asetuksissa ja siirtyvät asetustiedoston mukana.
+
+### 5. Lue tulokset
+
+Kun maksutiedosto ja tapahtuman ilmoittautumiset on lisätty ja roolit valittu, jokainen valittu tapahtuma saa oman korttinsa. Korttien yläpuolella ovat koko ajon huomautukset, esimerkiksi jos OP:n tiliote puuttuu, sekä varoitus, jos sama maksu on päätetty useammassa tapahtumassa (katso [vaihe 6](#6-tee-päätökset)).
+
+![Tapahtuman kortti: yhteenveto, ehdotukset ja maksamattomat](../public/ohje/taxman-tulokset.png)
+
+**Yhteenveto** on kortin ylälaidassa:
+
+- **Odotettu:** ilmoittautuneiden odotettujen summien summa ja ilmoittautuneiden määrä. Selvitetyiksi merkityt ilmoittautuneet eivät ole mukana summassa.
+- **Saatu:** ilmoittautuneille kohdistettujen maksujen summa sekä Maksaneet ilman ilmoittautumista -listan maksujen summa, kun maksussa on tämän tapahtuman viite.
+  Saatu on eritelty riveille **MobilePay viitteellä**, **MobilePay ilman viitettä** ja **Tilisiirto** kappalemäärineen. MobilePay ilman viitettä tarkoittaa maksuja, joissa ei ole tämän tapahtuman viitettä.
+  Niiden alla näkyvät tarvittaessa maksut, jotka eivät ole mukana saadussa summassa: ”Lisäksi usean tapahtuman viitteellä: `<määrä>` kpl, `<summa>` €” ja ”Lisäksi selvitetyiksi merkittyjä maksuja: `<määrä>` kpl, `<summa>` €”.
+- Kappalemäärät: maksettu, kuitattavaa, maksamatta, ilman ilmoittautumista ja summapoikkeamaa.
+
+**Saatu ei sisällä** näitä (kahden jälkimmäisen määrä ja summa näkyvät Lisäksi-riveillä):
+
+- **ehdotuksia, joita et ole vielä hyväksynyt**
+- **maksuja, joissa on useamman tapahtuman viite.** Ne näkyvät jokaisen mainitun tapahtuman Maksaneet ilman ilmoittautumista -listassa, mutta niitä ei lasketa minkään tapahtuman saatuun summaan, jotta sama raha ei näy kahdesti
+- **selvitetyiksi merkittyjä maksuja.** Ne näkyvät Selvitetyt-listassa. Jos olet merkinnyt selvitetyksi ilmoittautuneen, hänelle kohdistetut maksut sen sijaan lasketaan mukaan.
+
+Ota nämä huomioon, kun vertaat saatua summaa kirjanpidossa tapahtumaprojektin myyntiin. Kortissa lukee lisäksi: ”Kirjanpidon viitejaossa MobilePay-maksut, joiden viestissä on muutakin kuin viite, ovat ilman viitettä -rivillä.” The Taxman löytää viitteen myös viestistä, jossa on muuta tekstiä (esimerkiksi ”1834 Matti Meikäläinen”). Bookkeeper's Helper taas jakaa myynnin viitteelle vain, kun koko viesti on viite. Siksi Bookkeeper's Helperin viitejaossa saman viitteen summa voi olla pienempi, ja erotus on kirjanpidossa rivillä Myynti ilman viitettä.
+
+Jokaisen summan vieressä on kopiointipainike. Se kopioi luvun muodossa `1234,50`.
+
+Yhteenvedon alla ovat listat:
+
+| Lista | Mitä siinä on |
+|---|---|
+| Kuitattavat ehdotukset | Maksut, jotka sovellus ehdottaa jollekulle mutta ei kohdista itse: taso (Varma tai Todennäköinen, heikot omana ryhmänään Heikot ehdotukset), maksaja, ehdotettu ilmoittautunut, viesti, summa, päivä, kanava ja syy. |
+| Hylätyt ehdotukset | Maksut, joiden ehdotuksen hylkäsit tässä tapahtumassa ja jotka eivät näy kortin muissa listoissa eivätkä viitteettömien listassa, esimerkiksi koska ne ovat ehdotuksena toisessa tapahtumassa. |
+| Maksamatta | Ilmoittautuneet, joille ei ole kohdistettu yhtään maksua: nimi, sähköposti ja odotettu summa. |
+| Maksaneet ilman ilmoittautumista | Maksut, joissa on tapahtuman viite, mutta maksajan nimi ei vastaa ketään ilmoittautunutta, esimerkiksi myyty lippu. |
+| Summapoikkeamat | Ilmoittautuneet, joiden maksut eivät vastaa odotettua summaa: Vajaa, Tuplamaksu, Useampi lippu?, Liian suuri tai Summa tarkistamatta. |
+| Selvitetyt | Maksut ja ilmoittautuneet, jotka olet merkinnyt selvitetyiksi, huomautuksineen. |
+| Maksettu | Ilmoittautuneet, joiden maksut vastaavat odotettua summaa. Lista on oletuksena suljettu. Jokaisen maksun kohdalla lukee, kohdistuiko se automaattisesti vai päätöksellä. Automaattisen maksun vieressä on **Ei kuulu tälle**. |
+
+Korttien alla voi olla vielä lista **Viitteettömät maksut, joille ei löytynyt ilmoittautunutta**. Siinä ovat maksut, joissa ei ole minkään tallennetun linkin viitettä ja joille sovellus ei löytänyt ilmoittautunutta mistään valitusta tapahtumasta:
+
+- tapahtumamyynnin myyntipaikan MobilePay-maksut tapahtumien aikaväliltä
+- tilisiirrot, joiden summa on jonkin valitun tapahtuman hinta tai sen monikerta ja jotka on tehty sen tapahtuman aikavälillä.
+
+Sarakkeessa **Kanava** lukee MobilePay tai Tilisiirto. Kummankin kanavan maksun voi liittää ilmoittautuneeseen tai merkitä selvitetyksi samalla tavalla.
+
+### Miten The Taxman päättelee, kuka maksoi
+
+**Viite.** Sovellus etsii vakioviitettä MobilePay-maksun viestistä sekä tilisiirron viitteestä ja viestistä. Viestissä saa olla muutakin tekstiä: ”1834”, ”18 34”, ”1834 Matti Meikäläinen” ja ”Pikkujoulut 1834” löytävät kaikki viitteen 1834. Viitteeksi kelpaavat vain tallennettujen linkkien viitteet, joten esimerkiksi puhelinnumero tai summa ei näytä viitteeltä.
+
+**Nimi.** Sovellus vertaa ilmoittautuneen nimeä erikseen maksajan nimeen ja maksun viestissä olevaan nimeen, ja parempi osuma ratkaisee. Jos mäppäyksessä on Maksajan nimi -sarake, sitä verrataan maksajan nimeen. Isot ja pienet kirjaimet, ä- ja ö-kirjaimet, sanojen järjestys ja maksajan ylimääräiset sanat eivät haittaa: ”Matti Meikäläinen”, ”MEIKÄLÄINEN MATTI” ja ”Matti Olavi Meikalainen” ovat sama nimi. Osumalla on taso:
+
+| Taso | Milloin |
+|---|---|
+| Varma | Ilmoittautuneen nimessä on vähintään kaksi sanaa, ja jokainen niistä löytyy maksajan nimestä. |
+| Todennäköinen | Kaikki sanat paitsi yksi löytyvät, ja se yksi eroaa yhdellä kirjaimella tai on lyhennetty (esimerkiksi Jere ja Jeremias). |
+| Heikko | Vain osa nimestä täsmää, esimerkiksi sukunimi. |
+
+**Sovellus kohdistaa maksun itse** vain, kun kaikki nämä pätevät:
+
+- maksussa on tämän tapahtuman viite eikä muiden tapahtumien viitteitä
+- taso on Varma
+- vain yksi ilmoittautunut on Varma-tasolla, kun ne, jotka ovat jo maksaneet koko summansa, jätetään pois. Jos kaikki parhaalla tasolla olevat ovat jo maksaneet täyden summan, yksittäinen osuma kohdistetaan silti itse, ja se näkyy Summapoikkeamissa tilassa Tuplamaksu.
+- maksu ei ole hyvitys
+- et ole hylännyt tämän maksun ehdotusta tässä tapahtumassa.
+
+Kaikki muu on **ehdotus**, jonka hyväksyt tai hylkäät:
+
+- Todennäköinen ja Heikko ovat aina ehdotuksia.
+- Jos kaksi ilmoittautunutta osuu yhtä hyvin (esimerkiksi sisarukset), ehdotuksessa ovat molemmat ja syy ”Kaksi yhtä hyvää vaihtoehtoa.” Jos maksun summa sopii vain toisen puuttuvaan summaan, ehdotuksessa on vain hän, mutta sinun pitää silti hyväksyä se.
+- Kun olet hylännyt maksun ehdotuksen, sovellus ei enää kohdista maksua itse siinä tapahtumassa.
+
+**Maksut ilman viitettä** ovat aina ehdotuksia:
+
+- **MobilePay:** tapahtumamyynnin myyntipaikan maksua ilman viitettä verrataan valittujen tapahtumien niihin ilmoittautuneisiin, jotka eivät ole vielä maksaneet koko summaansa ja joita ei ole merkitty selvitetyiksi. Maksu otetaan mukaan vain, jos se on tehty tapahtuman aloituspäivän ja tämän päivän välillä. Jos sopivaa ilmoittautunutta ei löydy, maksu on listalla Viitteettömät maksut, joille ei löytynyt ilmoittautunutta. Jos maksu sopii useamman tapahtuman ilmoittautuneelle, se näkyy ehdotuksena kaikissa. Kun hyväksyt sen yhdessä, se poistuu muista.
+- **Tilisiirto:** tilisiirto ilman viitettä otetaan mukaan vain, jos sen summa on tapahtuman hinta tai sen monikerta ja se on tehty tapahtuman aloituspäivän ja tämän päivän välillä. Jos maksajan nimi osuu ilmoittautuneeseen, se on ehdotus. Muuten se on listalla Viitteettömät maksut, joille ei löytynyt ilmoittautunutta. Muita tilisiirtoja ei näytetä, koska tilille tulee paljon muitakin maksuja.
+
+**Väärä viite.** Jos maksussa on tapahtuman A viite, mutta maksajan nimi ei osu kehenkään A:n ilmoittautuneeseen ja osuu samalla kertaa valitun tapahtuman B ilmoittautuneeseen (vähintään Todennäköinen), maksu ehdotetaan B:lle syyllä ”Maksussa on tapahtuman A viite.” Jos hylkäät ehdotuksen, maksu palaa A:n Maksaneet ilman ilmoittautumista -listaan.
+
+**Valitsematta jääneet tapahtumat.** MobilePay-maksut, joissa on sellaisen tapahtuman viite, jota et valinnut, ohitetaan. Niiden määrä kerrotaan tulosten yläpuolella.
+
+**Summa.** Ilmoittautuneelle kohdistettujen maksujen yhteissummaa verrataan odotettuun summaan. Yhdellä ilmoittautuneella voi olla useita maksuja. Jos odotettu summa on 0 €, ilmoittautunut näkyy maksaneena. Poikkeamat näkyvät Summapoikkeamat-listassa ([Tulokset ja summat](#tulokset-ja-summat)). Hyvityksiä ei kohdisteta itse. Jos liität hyvityksen ilmoittautuneeseen, se vähentää maksettua summaa.
+
+### 6. Tee päätökset
+
+Käy listat läpi ylhäältä alas:
+
+| Painike | Missä | Mitä tapahtuu |
+|---|---|---|
+| Hyväksy | Kuitattavat ehdotukset | Maksu kohdistuu ehdotettuun ilmoittautuneeseen. Jos vaihtoehtoja on useita, valitse oikea painikkeesta **Hyväksy: `<nimi>`**. |
+| Hylkää | Kuitattavat ehdotukset | Ehdotus hylätään. Maksu, jossa on tapahtuman viite, palaa Maksaneet ilman ilmoittautumista -listaan ja viitteetön maksu (MobilePay tai tilisiirto) viitteettömien listaan, ellei sitä ehdoteta toisessa tapahtumassa. Jos maksu ei näy tämän kortin muissa listoissa eikä viitteettömien listassa, se näkyy listassa Hylätyt ehdotukset. |
+| Liitä ilmoittautuneeseen… | Maksaneet ilman ilmoittautumista ja viitteettömien lista | Valitse ilmoittautunut ja **Liitä**. Maksu kohdistuu hänelle, esimerkiksi kun joku on maksanut toisen ilmoittautuneen lipun. Valikossa ovat kaikkien valittujen tapahtumien ilmoittautuneet tapahtumittain, joten voit liittää maksun myös toisen tapahtuman ilmoittautuneeseen. Päätös tallentuu sen tapahtuman päätöksiin. |
+| Merkitse selvitetyksi… (maksu) | Maksaneet ilman ilmoittautumista ja viitteettömien lista | Kirjoita huomautus ja **Tallenna** (tai Enter). Maksu siirtyy Selvitetyt-listaan. |
+| Merkitse selvitetyksi… (ilmoittautunut) | Maksamatta ja Summapoikkeamat | Kirjoita huomautus, esimerkiksi ”maksoi Matin kanssa”. Ilmoittautunut poistuu maksamattomista ja sähköpostilistalta, eikä häneltä odotettua summaa lasketa mukaan. Hänelle ei enää ehdoteta maksuja, joissa ei ole viitettä. |
+| Ei kuulu tälle | Maksettu ja Summapoikkeamat (automaattisesti kohdistettu maksu) | Sovellus ei enää kohdista maksua itse tässä tapahtumassa. Maksu muuttuu ehdotukseksi toiselle ilmoittautuneelle tai, jos muita ei ole, siirtyy listalle Maksaneet ilman ilmoittautumista tai Hylätyt ehdotukset. Maksu poistuu ilmoittautuneen maksuista. Voit perua painikkeella **Kumoa** kohdassa ”Hylätty ehdotus”. |
+| Kumoa | Maksettu ja Summapoikkeamat (päätöksellä kohdistettu maksu), Selvitetyt, hylätyn ehdotuksen merkintä ”Hylätty ehdotus” | Peruu päätöksen. |
+
+Jokainen päätös tallentuu heti, ja tulokset lasketaan uudelleen. Voit siis keskeyttää tarkistuksen ja jatkaa myöhemmin: pudota tiedostot uudelleen, niin päätökset ovat voimassa. Päätös koskee tiettyä maksua ja ilmoittautunutta, joten se pysyy voimassa, vaikka lataisit tiedostot eri aikaväliltä.
+
+**Ryhmämaksu:** jos yksi on maksanut usean lipun, kohdista maksu hänelle ja merkitse muut selvitetyiksi huomautuksella. Maksajan kohdalla lukee silloin ”Useampi lippu?”, mikä on oikein.
+
+Kortin yläreunan **Poista tallennetut päätökset** poistaa tapahtuman kaikki päätökset vahvistuksen jälkeen. **Tyhjennä** ei poista päätöksiä.
+
+**Sama maksu kahdessa tapahtumassa:** maksu voi kuulua vain yhteen tapahtumaan. Kun liität maksun tai merkitset sen selvitetyksi, sovellus poistaa saman maksun aiemman liitoksen tai selvityksen muista tapahtumista. Jos tallennetuissa päätöksissä on silti sama maksu useammassa tapahtumassa, korttien yläpuolella on varoitus ”Sama maksu on päätetty useammassa tapahtumassa (`<tapahtumat>`). Se lasketaan tapahtumaan `<tapahtuma>`. Poista ylimääräinen päätös.” Varoituksessa näkyvät myös maksaja, summa, päivä ja kanava.
+
+- Jos maksu kuuluu tapahtumaan, johon se lasketaan, valitse varoituksen painike **Poista ylimääräinen päätös**. Sovellus kysyy ensin ”Poistetaanko maksun päätös tapahtumista `<tapahtumat>`? Maksu lasketaan sen jälkeen vain tapahtumaan `<tapahtuma>`.” Jos jokin niistä tapahtumista ei ole valittuna, kysymyksen perässä lukee ”Tapahtumaa `<viite>` ei ole valittu, joten et näe sen päätöstä nyt.” Kun valitset OK, saman maksun päätökset poistetaan muista tapahtumista, myös valitsematta jääneistä. Jos et ole varma, peruuta, valitse myös se tapahtuma ja katso tilanne uudelleen.
+- Jos maksu kuuluu toiseen tapahtumaan, valitse **Kumoa** maksun kohdalla siinä tapahtumassa, johon se nyt lasketaan. Silloin toisen tapahtuman päätös tulee voimaan.
+
+### 7. Kopioi sähköpostit ja viestit
+
+Maksamatta-listan yläpuolella ovat painikkeet:
+
+- **Kopioi sähköpostit (BCC):** kopioi maksamattomien sähköpostit puolipisteellä erotettuina. Liitä ne sähköpostin piilokopiokenttään (BCC). Jos joltakulta puuttuu sähköposti, painikkeen alla lukee, keneltä.
+- **Kopioi muistutusviesti** ja **Kopioi perintäviesti:** kopioivat viestipohjan tapahtuman tiedoilla täytettynä: tapahtuma, hinta, eräpäivä, viite, saaja ja tilinumero, ja jos tapahtumalla on yksi hinta, myös MobilePay-linkki. Viesti on sama kaikille, joten siinä ei ole nimeä.
+- **Rivien viesti: Muistutus / Perintä** valitsee, kumman viestin rivien **Kopioi viesti** -painike kopioi. Rivin viestissä on lisäksi ilmoittautuneen nimi ja hänen puuttuva summansa.
+
+Summapoikkeamat-listassa on vastaava **Kopioi vajaasti maksaneiden sähköpostit (BCC)**, ja vajaasti maksaneen rivillä on **Kopioi viesti**. Jos kukaan ei ole maksamatta mutta joku on maksanut vajaasti, muistutus- ja perintäviestin painikkeet ovat tässä listassa.
+
+Maksaneet ilman ilmoittautumista -listan **Kopioi lista** kopioi nimen, summan, päivän, kanavan ja viestin sarkaimilla eroteltuina, joten voit liittää ne suoraan taulukkoon.
+
+Jos OP:n tiliotetta ei ole lisätty, sovellus kysyy ennen maksamattomien sähköpostien kopiointia, koska tilisiirrolla maksaneet ovat silloin listalla.
+
+Viestipohjia voi muokata asetuksissa ([The Taxman -osio](#the-taxman--osio)). Oletuspohjat ovat suomeksi ja englanniksi. Muistutus pyytää maksamaan ja kertomaan, jos on jo maksanut. Perintäviesti muistuttaa, että ilmoittautuja hyväksyi ilmoittautuessaan lipun maksamisen joka tapauksessa.
+
+Sovellus ei lähetä viestejä. Lähetä ne omasta sähköpostistasi.
+
+### 8. Merkitse tapahtuma tarkistetuksi
+
+Kun kaikki maksut on selvitetty, valitse kortin yläreunasta **Merkitse tarkistetuksi**. Sovellus kysyy: ”Merkitäänkö `<tapahtuma>` tarkistetuksi? Tapahtuman tallennetut päätökset (`<määrä>` kpl) poistetaan.”
+
+Kun vahvistat:
+
+- tapahtuman kaikkien linkkien tilaksi tulee Tarkistettu, ja se näkyy myös Link Generatorin tallennettujen linkkien listassa
+- tapahtuman päätökset poistetaan, jotta henkilötietoja ei jää koneelle
+- tapahtuma siirtyy ryhmään Tarkistetut.
+
+Mäppäys säilyy, koska siinä ei ole henkilötietoja.
+
+Merkitse tapahtuma tarkistetuksi vasta, kun et enää odota maksuja. Jos tarvitset tapahtumaa myöhemmin, valitse Tarkistetut-ryhmästä **Avaa uudelleen**. Tarkistus alkaa silloin ilman vanhoja päätöksiä.
+
 ## Viestit ja niiden korjaaminen
 
 Tässä ovat kaikki sovelluksen viestit. Lainausmerkeissä on teksti sellaisena kuin sovellus sen näyttää. Kohdat kuten `<myyntipaikka>` vaihtelevat. Useimmissa viesteissä myyntipaikka näkyy nimenä ja numerona, esimerkiksi ”Tapahtumat (12345)”, kun nimi on tiedossa. Osa viesteistä ja täsmäytystaulukko näyttävät vain numeron, ja ”ei ole vielä tilitetty” -viesti vain nimen.
@@ -294,6 +560,8 @@ Viestejä on kolmenlaisia:
 - **Estot** (punainen): puhdistettua tiliotetta, tositerivejä ja liitteitä ei voi ladata, ennen kuin korjaat syyn.
 - **Varoitukset** (keltainen): lataus onnistuu, mutta tarkista asia ennen kirjausta.
 - **Huomautukset** (harmaa): tietoa, ei vaadi toimia.
+
+Estot koskevat vain Bookkeeper's Helperiä. The Taxmanin viestit ovat kohdassa [The Taxmanin viestit](#the-taxmanin-viestit).
 
 ### Tiedostolistan viestit
 
@@ -575,6 +843,8 @@ Nämä eivät estä latausta.
 | ”Tiedosto ei ole MobilePay Helperin asetustiedosto.” | Valittu tiedosto ei ole asetustiedosto. | Valitse tiedosto, jonka nimi on esim. `mobilepay-asetukset-….json`. |
 | ”Asetuksia ei voitu tallentaa tiedostoon.” | Asetusten vienti epäonnistui. | Yritä uudelleen ja valitse toinen tallennuspaikka. |
 
+The Taxman -osion viestit on selitetty kohdassa [The Taxmanin asetukset](#the-taxmanin-asetukset).
+
 ### Link Generatorin viestit
 
 | Viesti | Mitä se tarkoittaa | Mitä teet |
@@ -592,6 +862,105 @@ Nämä eivät estä latausta.
 | ”QR-koodia ei voitu luoda.” | Linkistä ei voitu tehdä QR-koodia. | Tarkista tiedot ja yritä uudelleen. Voit jakaa myös pelkän linkin. |
 | ”Tuntematon kenttä `<kenttä>` – se näkyy viestissä sellaisenaan.” (pohjan muokkaus) | Pohjassa on aaltosulkeissa nimi, jota sovellus ei tunne. | Korjaa kentän nimi tai lisää kenttä painikkeilla. |
 | ”Pohjassa ei ole maksulinkkiä: lisää {painike: …} tai {linkki}.” (pohjan muokkaus) | Maksuohjeessa ei olisi maksulinkkiä. | Lisää Maksupainike tai Maksulinkki. |
+| ”Aloituspäivä ei voi olla eräpäivän jälkeen.” (tallennus) | Maksuohjeen aloituspäivä on myöhemmin kuin eräpäivä, joten linkkiä ei tallennettu. | Korjaa aloituspäivä tai eräpäivä ja tallenna uudelleen. Tyhjä aloituspäivä tarkoittaa tallennuspäivää. |
+
+### The Taxmanin viestit
+
+The Taxman ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, jotka kertovat, mitä tarkistaa ennen kuin lähetät muistutuksia tai merkitset tapahtuman tarkistetuksi.
+
+#### Tapahtumien valinta
+
+| Viesti | Mitä se tarkoittaa | Mitä teet |
+|---|---|---|
+| ”Ei vakioviitettä – ei voi tarkistaa.” | Tallennetulla linkillä ei ole vakioviitettä, joten sovellus ei tiedä, mihin tapahtumaan maksut kuuluvat. | Tee Link Generatorissa tapahtumalle linkki vakioviitteellä ja tallenna se. Vanhan linkin voi poistaa. |
+| ”Ei eräpäivää – lisää eräpäivä Link Generatorissa.” | Tapahtuman linkeillä on viite mutta ei eräpäivää. Tapahtumaa ei voi valita. | Avaa linkki Link Generatorissa painikkeella **Avaa lomakkeelle**, lisää eräpäivä ja tallenna. |
+| ”Eräpäivä ei ole vielä mennyt.” | Tapahtuman eräpäivä on tänään tai myöhemmin. | Odota eräpäivän jälkeiseen päivään. |
+| ”Saman viitteen linkeillä on eri tapahtumanimiä: `<nimet>`.” | Samalla vakioviitteellä on tallennettu linkkejä eri tapahtumanimillä. Tapahtuman nimeksi tulee yleisin. | Tarkista viite. Jos linkit kuuluvat eri tapahtumiin, niillä pitää olla eri viitteet. Jos nimi on vain kirjoitettu eri tavalla, ei tarvitse tehdä mitään. |
+| ”Saman viitteen linkeillä on eri eräpäiviä – käytetään myöhäisintä.” | Saman tapahtuman linkeillä on eri eräpäivät. Tapahtuman eräpäivä on niistä myöhäisin. | Tarkista eräpäivät. Jos myöhäisin on oikea, ei tarvitse tehdä mitään. |
+| ”Ei tarkistamattomia tapahtumia. Tallenna ensin maksulinkki viitteellä Link Generatorissa.” | Yhtään tarkistamatonta tapahtumaa ei ole. | Tee ja tallenna tapahtuman maksulinkki vakioviitteellä ja eräpäivällä. |
+| ”Valitse ensin vähintään yksi tapahtuma.” | Latausohje näkyy vasta, kun tapahtuma on valittu. | Valitse tapahtuma kohdassa 1. Valitse tapahtumat. |
+| ”Tämän päivän maksut voivat puuttua vielä, ja tilisiirrot näkyvät OP:lla yleensä seuraavana pankkipäivänä. Jos odotat vielä maksuja, aja tarkistus uudelleen myöhemmin.” | Raportissa ja tiliotteella ei ole vielä aivan viimeisimpiä maksuja. | Jos joku kertoo maksaneensa juuri, tarkista uudelleen parin päivän päästä, ennen kuin lähetät hänelle muistutuksen. |
+
+#### Maksutiedostot
+
+| Viesti | Mitä se tarkoittaa | Mitä teet |
+|---|---|---|
+| Bookkeeper's Helperin tiedostoviestit, esimerkiksi ”Tuntematon tiedosto. …”, ”Tiedostoa ei voitu lukea CSV-tiedostona.”, ”Raportista puuttuu Viesti-sarake, …” tai ”… ei voi lukea summaksi …” | The Taxman lukee OP:n ja MobilePayn tiedostot samalla tavalla kuin Bookkeeper's Helper. | Katso [Tiedostolistan viestit](#tiedostolistan-viestit). |
+| ”Raportista puuttuu sarake `<sarake>`, jota The Taxman tarvitsee. Lataa raportti uudelleen ja valitse latauksessa Henkilökohtaiset tiedot.” | Raportista puuttuu asiakkaan nimi tai maksun tunniste (PSP-viite). Tiedostoa ei käytetä. | Lataa raportti uudelleen MobilePayn portaalista ja valitse latauksessa **Henkilökohtaiset tiedot**. Jos MobilePay on nimennyt sarakkeen uudelleen, korjaa nimi kohdassa Asetukset → The Taxman. |
+| ”Tiedoston rivit kattavat vain ajan `<päivä>`–`<päivä>` – tarkista, että latasit koko aikavälin.” | Tiedoston ensimmäinen rivi on yli viikon latausohjeen aikavälin alun jälkeen, tai viimeinen rivi on yli viikon ennen tätä päivää. Hiljaisina viikkoina maksuja ei ehkä ole, joten tämä voi olla normaalia. | Tarkista, että latasit tiedoston koko aikaväliltä. Jos latasit, ei tarvitse tehdä mitään. |
+| ”Lisää MobilePayn raportti tai OP:n tiliote.” | Yhtään käytettävää maksutiedostoa ei ole, joten tuloksia ei lasketa. | Pudota MobilePayn raportti, OP:n tiliote tai molemmat. |
+| ”Tilisiirtoja ei tarkistettu, koska OP:n tiliotetta ei ole lisätty. Tilisiirrolla maksaneet näkyvät maksamattomina.” | Tarkistus tehtiin pelkillä MobilePay-maksuilla. | Lisää tiliote, jos joku on voinut maksaa tilisiirrolla. Älä lähetä muistutuksia ennen sitä. |
+| ”MobilePay-maksuja ei tarkistettu, koska MobilePayn raporttia ei ole lisätty.” | Tarkistus tehtiin pelkillä tilisiirroilla. MobilePaylla maksaneet näkyvät maksamattomina. | Lisää MobilePayn raportti. |
+| ”Raportissa on `<määrä>` riviä tuntematonta tyyppiä, joita ei tarkistettu.” | Raportissa on rivityyppi, jota sovellus ei tunne. Niitä ei käsitellä maksuina. | Katso [Tuntematon rivityyppi](#tuntematon-rivityyppi). Jos MobilePay on nimennyt maksun tai hyvityksen rivityypin uudelleen, korjaa nimi kohdassa Asetukset → Kirjanpito → Rivityypit. |
+| ”`<määrä>` päällekkäistä riviä ohitettu.” | Samat rivit ovat useammassa maksutiedostossa, koska aikavälit menevät päällekkäin. Teksti näkyy tiedostolistan alla, ja sovellus laskee jokaisen rivin vain kerran. | Ei mitään. |
+| ”`<määrä>` maksua kuuluu tapahtumiin, joita ei valittu.” | Raportissa on MobilePay-maksuja, joissa on sellaisen tapahtuman viite, jota et valinnut. Ne ohitetaan. | Ei mitään. Jos haluat tarkistaa nekin, valitse niiden tapahtumat. |
+| ”Tulokset näkyvät tässä, kun maksutiedostot ja ilmoittautumiset on lisätty.” | Tuloksia ei vielä ole. | Pudota maksutiedostot ja tapahtuman ilmoittautumiset. |
+
+#### Ilmoittautumiset ja mäppäys
+
+| Viesti | Mitä se tarkoittaa | Mitä teet |
+|---|---|---|
+| ”Ilmoittautumistiedostoa ei voitu lukea. Tallenna se Excel-muodossa (.xlsx) tai CSV:nä.” | Tiedosto ei ole .xlsx- tai CSV-tiedosto, se on vanhaa .xls-muotoa, tai siitä puuttuu otsikkorivi. | Lataa vastaukset Formsista uudelleen tai tallenna tiedosto Excelissä .xlsx-muodossa. |
+| ”Lisää tapahtuman ilmoittautumiset.” | Tapahtumalle ei ole vielä pudotettu ilmoittautumistiedostoa, joten sen kortissa ei ole tuloksia. | Pudota Formsin vienti tapahtuman kohtaan **`<tapahtuma>`: Ilmoittautumiset**. |
+| ”Valitse sarakkeille roolit, niin maksut tarkistetaan.” | Yhdelläkään sarakkeella ei ole nimiroolia, tai tapahtumalla on useampi hinta eikä yhdelläkään sarakkeella ole roolia Hintaluokka. | Anna nimisarakkeelle rooli Nimi ja tarvittaessa hintasarakkeelle rooli Hintaluokka. |
+| ”Lomake ei vaadi kirjautumista – nimet otetaan lomakkeen kentistä, eikä sähköpostia ole kaikilla.” | Formsin kirjautumissarakkeet (sähköposti ja nimi) puuttuvat, tai yli puolet sähköposteista on ”anonymous”. | Tarkista, että lomakkeen omilla nimi- ja sähköpostikentillä on oikeat roolit. Ilmoittautuneet ilman sähköpostia luetellaan sähköpostien kopiointipainikkeen alla. |
+| ”Käytetään pohjaa "`<nimi>`".” | Sovellus täytti roolit tallennetusta mäppäyspohjasta, koska tiedostossa ovat kaikki pohjan sarakkeet. | Tarkista roolit ja anna hintaluokille summat. |
+| ”Ilmoittautuneella ei ole nimeä. (rivi `<rivi>`)” | Rivin nimisarakkeet ovat tyhjät. Ilmoittautunut on mukana, mutta hänen maksuaan ei voi tunnistaa nimestä. | Tarkista rivi Formsissa. Jos nimi on toisessa sarakkeessa, anna sillekin nimirooli. |
+| ”Sama sähköposti on ilmoittautunut useammin kuin kerran. (`<sähköposti>`)” | Samalla sähköpostilla on useampi ilmoittautuminen. Kaikki ovat mukana, ja jokaiselta odotetaan maksua. | Jos ilmoittautuminen on vahingossa tehty kahdesti, merkitse ylimääräinen selvitetyksi tuloksissa (**Merkitse selvitetyksi…**). |
+| ”Hintaluokalle "`<arvo>`" ei ole annettu summaa.” | Hintaluokan vastaukselle ei ole summaa, joten näiden ilmoittautuneiden summaa ei tarkisteta (Summa tarkistamatta). Tyhjästä vastauksesta viesti on ”Hintaluokalle "(tyhjä)" ei ole annettu summaa.”, koska tyhjällä vastauksella ei ole oletussummaa. | Kirjoita summa vastauksen kohdalle. Jos tyhjästä vastauksesta ei makseta mitään, kirjoita 0. |
+| ”Tarkista hintaluokkien summat ja vahvista ne, niin maksut tarkistetaan.” | Tapahtumalla on useampi hinta, eikä hintaluokkien summia ole vielä vahvistettu. Ehdotetut summat ovat vain arvauksia vastausten tekstistä. Viesti näkyy mäppäyksessä ja tapahtuman kortissa. | Tarkista summat ja valitse **Vahvista summat**, tai korjaa summa, joka on väärin. |
+| ”ehdotus” (merkintä summan vieressä) | Sovellus täytti summan vastauksen tekstistä, eikä summia ole vielä vahvistettu. Merkintä häviää riviltä, kun kirjoitat summan itse, ja kaikilta riveiltä, kun valitset **Vahvista summat**. | Tarkista summa ja valitse **Vahvista summat**. Summan kirjoittaminen ei yksin vahvista summia. |
+| ”Summat vahvistettu.” | Hintaluokkien summat on vahvistettu, ja jokaisella vastauksella on summa, joten maksut tarkistetaan. | Ei mitään. Jos muutat Hintaluokka-rooleja, vahvista summat uudelleen. |
+| ”Odotettu summa `<summa>` € ei ole yksikään tapahtuman linkkien hinnoista.” | Hintaluokista laskettu summa ei ole minkään tallennetun linkin hinta. Se voi olla oikein, kun summat lasketaan yhteen useasta sarakkeesta. | Tarkista hintaluokkien summat. Jos summa on oikein, ei tarvitse tehdä mitään. |
+| ”Anna pohjalle nimi.” | Mäppäyspohjaa ei voi tallentaa ilman nimeä. | Kirjoita nimi kohtaan **Pohjan nimi** ja tallenna. |
+| ”Pohja tallennettu.” | Mäppäyspohja tallentui asetuksiin. Samanniminen vanha pohja korvautui. | Ei mitään. |
+| ”Pohjaa ei voitu tallentaa.” | Tallennetut asetukset eivät kelpaa, joten pohjaa ei voitu lisätä niihin. | Avaa Asetukset, korjaa punaiset kentät, tallenna ja yritä uudelleen. |
+| ”Mäppäystä ei voitu tallentaa selaimeen.” | Mäppäyksen tallennus epäonnistui, esimerkiksi koska selain estää tallennuksen (yksityinen ikkuna). Mäppäys toimii, kunnes poistut sivulta. | Käytä tavallista selainikkunaa tai työpöytäsovellusta. |
+
+#### Tulokset ja summat
+
+| Viesti | Mitä se tarkoittaa | Mitä teet |
+|---|---|---|
+| Vajaa: ”Maksettu `<summa>` € / odotettu `<summa>` € – puuttuu `<summa>` €.” | Ilmoittautuneen maksut ovat yhteensä pienemmät kuin odotettu summa. | Kopioi rivin viesti. Siinä on puuttuva summa. |
+| Tuplamaksu: ”Maksettu kahdesti – palauta ylimääräinen maksu.” | Ilmoittautuneelle on kohdistettu ainakin kaksi maksua, ja niiden summa on odotetun monikerta. | Palauta ylimääräinen maksu. Jos maksu kohdistettiin päätöksellä väärälle, valitse **Kumoa**. |
+| Useampi lippu?: ”Maksu on `<summa>` € – maksoiko useammasta lipusta?” | Yksi maksu on tapahtuman hinnan monikerta, esimerkiksi kaksi lippua. | Selvitä, kenen liput maksaja maksoi, ja merkitse muut selvitetyiksi huomautuksella. |
+| Liian suuri: ”Maksettu `<summa>` €, odotettu `<summa>` €.” | Maksut ovat suuremmat kuin odotettu summa. | Tarkista hintaluokka ja palauta tarvittaessa ylimääräinen osa. |
+| Summa tarkistamatta | Ilmoittautuneen odotettua summaa ei ole, koska hänen hintaluokalleen ei ole annettu summaa. | Anna summa mäppäyksessä. |
+| ”`<määrä>` ilmoittautuneen summa jäi mäppäämättä, joten sitä ei tarkistettu.” | Joidenkin ilmoittautuneiden hintaluokalle ei ole summaa. He eivät ole mukana odotetussa summassa. | Anna summat mäppäyksessä. |
+| ”Selvitetyksi merkittyjä ilmoittautuneita `<määrä>` (ei mukana odotetussa summassa).” | Tieto yhteenvedossa. | Ei mitään. |
+| ”Lisäksi usean tapahtuman viitteellä: `<määrä>` kpl, `<summa>` €” | Tapahtuman listassa Maksaneet ilman ilmoittautumista on maksuja, joissa on usean tapahtuman viite. Niitä ei lasketa saatuun summaan. | Selvitä, mitä maksu koskee, ja liitä se oikeaan ilmoittautuneeseen tai merkitse selvitetyksi. |
+| ”Lisäksi selvitetyiksi merkittyjä maksuja: `<määrä>` kpl, `<summa>` €” | Tapahtumassa on selvitetyiksi merkittyjä maksuja. Niitä ei lasketa saatuun summaan. | Ota ne huomioon, kun vertaat saatua summaa kirjanpitoon. |
+| ”Sama maksu on päätetty useammassa tapahtumassa (`<tapahtumat>`). Se lasketaan tapahtumaan `<tapahtuma>`. Poista ylimääräinen päätös.” | Samalla maksulla on liitos tai selvitys useammassa tapahtumassa. Maksu lasketaan vain yhteen tapahtumaan. Valitsematta jääneestä tapahtumasta näkyy nimen sijaan ”viite `<viite>`”. | Valitse **Poista ylimääräinen päätös**, jos maksu kuuluu tapahtumaan, johon se lasketaan. Muuten valitse siinä tapahtumassa maksun kohdalla **Kumoa**. Katso [vaihe 6](#6-tee-päätökset). |
+| ”Poistetaanko maksun päätös tapahtumista `<tapahtumat>`? Maksu lasketaan sen jälkeen vain tapahtumaan `<tapahtuma>`.” (ja tarvittaessa ”Tapahtumaa `<viite>` ei ole valittu, joten et näe sen päätöstä nyt.”) | Vahvistus ennen kuin painike **Poista ylimääräinen päätös** poistaa saman maksun päätökset muista tapahtumista. Valitsematta jääneen tapahtuman päätös ei näy nyt, ja jos valitsisit senkin tapahtuman, sen päätös voisi tulla voimaan. | Valitse OK vain, jos maksu kuuluu tapahtumaan, johon se nyt lasketaan. Muuten peruuta ja valitse tarvittaessa myös toinen tapahtuma. |
+| ”Kaksi yhtä hyvää vaihtoehtoa.” | Maksu sopii yhtä hyvin useammalle ilmoittautuneelle, esimerkiksi sisaruksille. | Valitse oikea painikkeesta **Hyväksy: `<nimi>`** tai hylkää ehdotus. |
+| ”Maksussa on tapahtuman `<tapahtuma>` viite.” | Maksussa on toisen valitun tapahtuman viite, mutta maksaja osuu tämän tapahtuman ilmoittautuneeseen. Katso [Väärä viite](#miten-the-taxman-päättelee-kuka-maksoi). | Hyväksy, jos maksu kuuluu tähän tapahtumaan. Jos hylkäät, maksu palaa toisen tapahtuman listaan Maksaneet ilman ilmoittautumista. |
+| ”Maksussa on useamman tapahtuman viite.” | Maksussa on usean tapahtuman viite. Se näkyy jokaisen mainitun tapahtuman listassa Maksaneet ilman ilmoittautumista, mutta sitä ei lasketa minkään tapahtuman saatuun summaan. | Selvitä maksajalta, mitä maksu koskee. Liitä se oikeaan ilmoittautuneeseen tai merkitse selvitetyksi. |
+| ”Kirjanpidon viitejaossa MobilePay-maksut, joiden viestissä on muutakin kuin viite, ovat ilman viitettä -rivillä.” | The Taxman löytää viitteen myös pidemmästä viestistä, Bookkeeper's Helper vain viestistä, joka on pelkkä viite. | Ota tämä huomioon, kun vertaat saatua summaa kirjanpitoon. Katso [vaihe 5](#5-lue-tulokset). |
+| ”Viitteettömät maksut, joille ei löytynyt ilmoittautunutta” (lista korttien alla) | Maksuja ilman viitettä, joille ei löytynyt ilmoittautunutta mistään valitusta tapahtumasta: tapahtumamyynnin myyntipaikan MobilePay-maksuja ja tilisiirtoja, joiden summa on tapahtuman hinta tai sen monikerta. Sarake Kanava kertoo, kumpi maksu on. | Selvitä maksaja. Liitä maksu oikeaan ilmoittautuneeseen tai merkitse se selvitetyksi, jos se ei kuulu tapahtumiin. |
+| ”Hylätyt ehdotukset” (lista) ja ”Hylätty ehdotus” (merkintä rivillä) | Olet hylännyt maksun ehdotuksen. Jos maksu ei näy tämän tapahtuman muissa listoissa eikä viitteettömien maksujen listassa (esimerkiksi koska se on ehdotus toisessa tapahtumassa), se on tämän kortin listassa Hylätyt ehdotukset. | Jos hylkäsit vahingossa, valitse **Kumoa**. Ehdotus palaa. |
+
+#### Päätökset ja kopiointi
+
+| Viesti | Mitä se tarkoittaa | Mitä teet |
+|---|---|---|
+| ”`<määrä>` maksamattomalla ei ole sähköpostia: `<nimet>`” tai ”`<määrä>` vajaasti maksaneella ei ole sähköpostia: `<nimet>`” | Näiden ilmoittautuneiden sähköposti puuttuu, joten he eivät ole kopioitavassa listassa. Nimet eivät näy tulosteessa. | Ota heihin yhteyttä muuta kautta. |
+| ”OP:n tiliotetta ei ole lisätty, joten tilisiirrolla maksaneet ovat listalla. Kopioidaanko silti?” | Ilman tiliotetta tilisiirrolla maksaneet näkyvät maksamattomina. | Valitse Peruuta ja lisää tiliote. Jatka vain, jos kukaan ei ole voinut maksaa tilisiirrolla. |
+| ”Sähköpostit kopioitu”, ”Lista kopioitu”, ”Viesti kopioitu” tai ”Kopioitu” | Kopiointi onnistui: sähköpostit, Maksaneet ilman ilmoittautumista -lista, muistutus- tai perintäviesti tai summa on nyt leikepöydällä. | Liitä teksti haluamaasi paikkaan. |
+| ”Ei kopioitavaa.” | Listalla ei ole yhtään sähköpostia tai rivejä. | Ei mitään. |
+| ”Kopiointi ei onnistunut.” | Kopiointi leikepöydälle ei onnistunut. | Yritä uudelleen. |
+| ”Merkitäänkö `<tapahtuma>` tarkistetuksi? Tapahtuman tallennetut päätökset (`<määrä>` kpl) poistetaan.” | Vahvistus ennen kuin tapahtuma merkitään tarkistetuksi ja sen päätökset poistetaan. | Vahvista vain, jos tarkistus on valmis. Katso [vaihe 8](#8-merkitse-tapahtuma-tarkistetuksi). |
+| ”Poistetaanko tapahtuman `<tapahtuma>` tallennetut päätökset (`<määrä>` kpl)?” | Vahvistus ennen kaikkien päätösten poistoa. Tapahtuma jää tarkistamattomaksi. | Vahvista, jos haluat aloittaa tarkistuksen alusta. |
+| ”Päätöstä ei voitu tallentaa selaimeen.” | Päätöksen tallennus epäonnistui, esimerkiksi koska selain estää tallennuksen (yksityinen ikkuna). Päätös on voimassa, kunnes poistut sivulta. | Käytä tavallista selainikkunaa tai työpöytäsovellusta ja tee päätös uudelleen. |
+
+#### The Taxmanin asetukset
+
+| Viesti | Mitä se tarkoittaa | Mitä teet |
+|---|---|---|
+| ”Tapahtumamyynnin myyntipaikkaa ei enää löydy myyntipaikoista, joten tilalle on valittu `<nimi>` (`<numero>`). Tarkista valinta ja tallenna.” | Tallennettu tapahtumamyynnin myyntipaikka on poistettu listasta, tai asetukset on tuotu toisesta tiedostosta. The Taxman käyttää sillä välin oletusta. The Taxman -osio avautuu, jotta näet viestin. | Valitse oikea myyntipaikka ja tallenna asetukset. |
+| ”Lisää myyntipaikka, niin The Taxman tietää, mistä tapahtumamaksut tulevat.” | Myyntipaikkoja ei ole. | Lisää myyntipaikka kohdassa MobilePay-myyntipaikat ja tallenna. |
+| ”Ei tallennettuja pohjia.” | Mäppäyspohjia ei ole vielä tallennettu. | Ei mitään. Pohja tallennetaan The Taxmanissa kohdassa **Tallenna pohjaksi**. |
+| ”Anna sarakkeen nimi.” | MobilePayn sarakkeen nimi on tyhjä. | Kirjoita nimi tai valitse Palauta oletukset. |
+| ”Tuntematon kenttä `<kenttä>` – se näkyy viestissä sellaisenaan.” (viestipohja) | Viestipohjassa on aaltosulkeissa nimi, jota sovellus ei tunne. Viestipohjissa käytössä ovat {tapahtuma}, {summa}, {erapaiva}, {viite}, {nimi}, {linkki}, {saaja}, {tilinumero} ja {bic}. | Korjaa kentän nimi tai lisää kenttä painikkeilla. Maksulinkkiä viestipohjassa ei tarvita. |
 
 ## Tammikuu: edellisen vuoden myynnit
 
@@ -624,25 +993,35 @@ Muista ladata tammikuussa raportti, joka alkaa jo joulukuun puolelta. Katso [vai
 **Mitä sovellus käsittelee:**
 
 - OP:n tiliotteen, jossa ovat kaikki tilin tapahtumat maksajien ja saajien nimineen
-- MobilePayn raportit, joissa ovat maksajien nimet, puhelinnumeroiden osat ja maksujen viestit.
+- MobilePayn raportit, joissa ovat maksajien nimet, puhelinnumeroiden osat ja maksujen viestit
+- The Taxmanissa Formsin ilmoittautumisviennit, joissa ovat ilmoittautuneiden nimet, sähköpostit ja vastaukset.
 
-Laskenta käyttää raportista vain summia, päivämääriä, rivityyppejä, viitteitä ja viestejä. Nimiä ja puhelinnumeroita sovellus ei lue laskentaan eikä näytä niitä.
+Bookkeeper's Helper käyttää raportista vain summia, päivämääriä, rivityyppejä, viitteitä ja viestejä. Nimiä ja puhelinnumeroita se ei lue laskentaan eikä näytä niitä. The Taxman lukee lisäksi maksajan nimen ja maksun tunnisteen, koska se vertaa maksajia ilmoittautuneisiin. Puhelinnumeroita sekään ei lue.
 
 **Mitä sovellus tallentaa:** vain tälle koneelle (selainversiossa tähän selaimeen)
 
-- asetukset
+- asetukset, myös The Taxmanin asetukset, viestipohjat ja mäppäyspohjat (pohjissa on vain sarakkeiden otsikot ja roolit)
 - teeman (järjestelmän mukaan, vaalea tai tumma)
-- tallennetut maksulinkit.
+- tallennetut maksulinkit aloituspäivineen ja tiloineen
+- **The Taxmanin päätökset:** jokaisesta käsin tekemästäsi päätöksestä maksun tunniste, ilmoittautuneen tunniste (sähköposti, Formsin vastausnumero tai nimi), päätöksen tyyppi ja kirjoittamasi huomautus. Nämä ovat henkilötietoja.
+- **The Taxmanin mäppäykset tapahtumittain:** sarakkeiden otsikot, roolit sekä ne hintaluokkien vastaukset, joille on annettu summa, summineen.
+
+**Kuinka kauan The Taxmanin tiedot säilyvät:**
+
+- Päätökset säilyvät, kunnes merkitset tapahtuman tarkistetuksi tai poistat ne painikkeella Poista tallennetut päätökset. Ne poistuvat myös, jos poistat tapahtuman kaikki linkit Link Generatorissa (seuraavan kerran, kun avaat The Taxmanin). Tyhjennä ei poista niitä.
+- Mäppäys säilyy myös tarkistuksen jälkeen, koska siinä ei ole henkilötietoja. Se poistuu, kun tapahtuman kaikki linkit poistetaan.
+
+**Asetustiedostoon ei viedä** päätöksiä, mäppäyksiä eikä tallennettuja linkkejä. Asetustiedostossa ei ole ilmoittautuneiden eikä maksajien tietoja, joten sen voi antaa seuraavalle rahastonhoitajalle.
 
 **Mitä sovellus ei tallenna:**
 
-- Pudottamiasi tiedostoja eikä tuloksia. Ne ovat vain muistissa ja unohtuvat, kun poistut Bookkeeper's Helperistä tai valitset Tyhjennä (ohjeessa käynti ei tyhjennä niitä).
-- Henkilötietoja.
-- Sovellus ei lähetä mitään verkkoon. Linkit avautuvat selaimessa vain, kun itse valitset ne.
+- Pudottamiasi tiedostoja, ilmoittautuneiden listoja eikä tuloksia. Ne ovat vain muistissa ja unohtuvat, kun poistut Bookkeeper's Helperistä tai The Taxmanista tai valitset Tyhjennä. Käyttöohjeen avaaminen ei tyhjennä niitä.
+- Muita henkilötietoja kuin The Taxmanin päätökset.
+- Sovellus ei lähetä mitään verkkoon. Linkit avautuvat selaimessa vain, kun itse valitset ne. Sovellus ei myöskään lähetä sähköpostia: kopioit osoitteet ja viestit itse.
 
 **Tositteen liite** sisältää raportin alkuperäiset rivit, myös maksajien nimet ja puhelinnumeroiden osat. Se tallentuu vain, kun itse valitset Lataa tositteen liite. Säilytä se kirjanpidon liitteenä äläkä jaa sitä muualle.
 
-**Tulosteessa** ei näy maksajien nimiä eikä maksujen viestejä.
+**Tulosteessa** ei näy maksajien nimiä eikä maksujen viestejä. The Taxmanin tulosteessa ei näy myöskään ilmoittautuneiden nimiä ja sähköposteja, huomautuksia eikä mäppäyksen esimerkkiarvoja. Summat, määrät ja tilat tulostuvat.
 
 ## Usein kysyttyä ja vianmääritys
 
@@ -704,10 +1083,22 @@ Jos MobilePay tai OP muuttaa tiedostonsa sarakkeita, tiedostolista näyttää �
 
 Jos sarakkeita on poistunut tai muoto on muuttunut muuten, älä yritä korjata sitä asetuksilla. Tee kuukausi [käsin](#kirjanpito-käsin) ja kerro muutoksesta [Issues-sivulla](https://github.com/jerealeksanteri/mobilepay-helper/issues).
 
+### The Taxmanin saatu summa ei täsmää kirjanpitoon
+
+The Taxmanin Saatu-summa ei ole sama luku kuin kirjanpidon tapahtumaprojektin myynti. Erotus syntyy yleensä näistä:
+
+- Saatu ei sisällä ehdotuksia, joita et ole hyväksynyt, maksuja, joissa on useamman tapahtuman viite, eikä selvitetyiksi merkittyjä maksuja. Kahden jälkimmäisen määrät ja summat näkyvät yhteenvedon Lisäksi-riveillä. Katso [vaihe 5](#5-lue-tulokset).
+- Bookkeeper's Helper jakaa myynnin viitteelle vain, kun koko viesti on viite. Maksu, jonka viesti on esimerkiksi ”1834 Matti Meikäläinen”, on The Taxmanissa tapahtuman maksu mutta kirjanpidossa rivillä Myynti ilman viitettä.
+- Aikaväli: The Taxman katsoo maksuja aloituspäivästä tähän päivään, kirjanpito kuukausittain.
+
+### The Taxmanin päätökset katosivat
+
+Päätökset ovat vain sillä koneella ja siinä selaimessa, jossa ne tehtiin, eivätkä ne siirry asetustiedoston mukana. Selainversion ja työpöytäsovelluksen päätökset ovat erillään. Päätökset poistuvat myös, kun merkitset tapahtuman tarkistetuksi. Katso [Tietosuoja](#tietosuoja).
+
 ### Mihin tiedostoni tallentuivat?
 
 Sovellus ei tallenna pudotettuja tiedostoja. Puhdistettu tiliote ja liitteet tallentuvat sinne, minne ne tallennat. Selainversiossa ne menevät selaimen latauskansioon.
 
 ### Tallennetut linkit tai asetukset katosivat
 
-Asetukset ja tallennetut linkit ovat vain sillä koneella ja siinä selaimessa, jossa ne tehtiin. Jos vaihdoit konetta tai selainta, tuo asetukset tiedostosta (ks. [Asetusten vienti ja tuonti](#asetusten-vienti-ja-tuonti)).
+Asetukset ja tallennetut linkit ovat vain sillä koneella ja siinä selaimessa, jossa ne tehtiin. Jos vaihdoit konetta tai selainta, tuo asetukset tiedostosta (ks. [Asetusten vienti ja tuonti](#asetusten-vienti-ja-tuonti)). Tallennetut linkit ja The Taxmanin päätökset eivät siirry asetustiedoston mukana.

@@ -1,5 +1,5 @@
 import { formatDate, formatEuro } from '../domain/format';
-import type { SavedLink } from '../services/storage';
+import type { SavedLink } from '../domain/saved-link';
 import { byId, el, icon, type IconName } from './dom';
 
 export interface SavedListHandlers {
@@ -59,7 +59,9 @@ export function createSavedList(handlers: SavedListHandlers): SavedListView {
           el('th', { text: 'Numero', attrs: { scope: 'col' } }),
           el('th', { className: 'is-num', text: 'Summa', attrs: { scope: 'col' } }),
           el('th', { text: 'Viite', attrs: { scope: 'col' } }),
+          el('th', { text: 'Aloitus', attrs: { scope: 'col' } }),
           el('th', { text: 'Eräpäivä', attrs: { scope: 'col' } }),
+          el('th', { text: 'Tila', attrs: { scope: 'col' } }),
           el('th', { className: 'is-actions', attrs: { scope: 'col' } }, [el('span', { className: 'sr-only', text: 'Toiminnot' })]),
         ]),
       ]);
@@ -71,7 +73,11 @@ export function createSavedList(handlers: SavedListHandlers): SavedListView {
           el('td', { className: 'is-tabular', text: s.phone, dataset: { label: 'Numero' } }),
           el('td', { className: 'is-num is-strong', text: formatEuro(s.amount), dataset: { label: 'Summa' } }),
           el('td', { className: s.reference ? 'is-tabular' : 'is-tabular is-muted', text: s.reference || '—', dataset: { label: 'Viite' } }),
+          el('td', { className: s.start ? 'is-tabular' : 'is-tabular is-muted', text: formatDate(s.start) || '—', dataset: { label: 'Aloitus' } }),
           el('td', { className: s.due ? 'is-tabular' : 'is-tabular is-muted', text: formatDate(s.due) || '—', dataset: { label: 'Eräpäivä' } }),
+          el('td', { className: s.status === 'checked' ? '' : 'is-empty', dataset: { label: 'Tila' } }, s.status === 'checked'
+            ? [el('span', { className: 'status status--ok' }, [icon('check'), 'Tarkistettu'])]
+            : []),
           el('td', { className: 'is-actions' }, [
             el('div', { className: 'row-actions' }, [
               actionButton('copy', i, 'copy', `Kopioi linkki: ${name}`),

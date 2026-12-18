@@ -20,6 +20,13 @@
   #bk-results > .panel { break-inside: auto; }
 }
 
+/* The Taxman: results on paper without buttons or personal data. */
+@media print {
+  #taxman-view .bk-noprint, #taxman-view .btn, #taxman-view .bk-private { display: none !important; }
+  #taxman-view .table-wrap { overflow: visible; }
+  #taxman-view .tx-card { break-inside: auto; }
+}
+
 /* User guide: the text only, no navigation. */
 @media print {
   #help-view .help__toc { display: none !important; }

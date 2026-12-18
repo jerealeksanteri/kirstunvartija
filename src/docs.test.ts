@@ -112,6 +112,82 @@ const MESSAGES: readonly string[] = [
   'QR-koodia ei voitu luoda',
   'Tuntematon kenttä',
   'Pohjassa ei ole maksulinkkiä',
+  'ei voi olla eräpäivän jälkeen',
+  // The Taxman: events (src/domain/taxman/events.ts, src/ui/taxman/view.ts)
+  'eri tapahtumanimiä',
+  'eri eräpäiviä',
+  'Ei vakioviitettä',
+  'Ei eräpäivää',
+  'Eräpäivä ei ole vielä mennyt',
+  'Ei tarkistamattomia tapahtumia',
+  'Valitse ensin vähintään yksi tapahtuma',
+  'Tämän päivän maksut voivat puuttua',
+  // The Taxman: files (src/domain/taxman/payments.ts, registrations.ts, index.ts)
+  'jota The Taxman tarvitsee',
+  'Tiedoston rivit kattavat vain ajan',
+  'Ilmoittautumistiedostoa ei voitu lukea',
+  'Lisää tapahtuman ilmoittautumiset',
+  'Lisää MobilePayn raportti tai OP:n tiliote',
+  'Tilisiirtoja ei tarkistettu',
+  'MobilePay-maksuja ei tarkistettu',
+  'riviä tuntematonta tyyppiä',
+  'kuuluu tapahtumiin, joita ei valittu',
+  'Tulokset näkyvät tässä',
+  // The Taxman: mapping (src/domain/taxman/mapping.ts, registrations.ts; src/ui/taxman/mapping.ts, src/main.ts)
+  'Lomake ei vaadi kirjautumista',
+  'Käytetään pohjaa',
+  'ei ole annettu summaa',
+  'ei ole yksikään tapahtuman linkkien hinnoista',
+  'Ilmoittautuneella ei ole nimeä',
+  'Sama sähköposti on ilmoittautunut',
+  'Valitse sarakkeille roolit',
+  'Anna pohjalle nimi',
+  'Pohja tallennettu',
+  'Pohjaa ei voitu tallentaa',
+  'Mäppäystä ei voitu tallentaa',
+  'Hintaluokalle "(tyhjä)"',
+  'Tarkista hintaluokkien summat ja vahvista ne',
+  '”ehdotus”',
+  'Vahvista summat',
+  'Summat vahvistettu',
+  // The Taxman: results (src/domain/taxman/match.ts; src/ui/taxman/results.ts)
+  'Kaksi yhtä hyvää vaihtoehtoa',
+  'Maksussa on tapahtuman',
+  'Maksussa on useamman tapahtuman viite',
+  'puuttuu',
+  '€ / odotettu',
+  '€, odotettu',
+  'Maksettu kahdesti',
+  'maksoiko useammasta lipusta',
+  'Selvitetyksi merkittyjä ilmoittautuneita',
+  'summa jäi mäppäämättä',
+  'Kirjanpidon viitejaossa',
+  'Viitteettömät maksut, joille ei löytynyt ilmoittautunutta',
+  'Hylätyt ehdotukset',
+  'Hylätty ehdotus',
+  'Ei kuulu tälle',
+  'päällekkäistä riviä ohitettu',
+  'Lisäksi usean tapahtuman viitteellä',
+  'Lisäksi selvitetyiksi merkittyjä maksuja',
+  'Sama maksu on päätetty useammassa tapahtumassa',
+  'Poista ylimääräinen päätös',
+  'Poistetaanko maksun päätös tapahtumista',
+  'ei ole valittu, joten et näe sen päätöstä nyt',
+  // The Taxman: copying and decisions (src/ui/taxman/results.ts, view.ts)
+  'maksamattomalla ei ole sähköpostia',
+  'vajaasti maksaneella ei ole sähköpostia',
+  'Kopioidaanko silti',
+  'Ei kopioitavaa',
+  'Tapahtuman tallennetut päätökset',
+  'Poistetaanko tapahtuman',
+  'Päätöstä ei voitu tallentaa',
+  'Sähköpostit kopioitu',
+  'Lista kopioitu',
+  'Viesti kopioitu',
+  // The Taxman: settings (src/domain/taxman/settings.ts, src/ui/settings-view.ts)
+  'Tapahtumamyynnin myyntipaikkaa ei enää löydy',
+  'niin The Taxman tietää, mistä tapahtumamaksut tulevat',
+  'Ei tallennettuja pohjia',
 ];
 
 /** Text outside fenced code blocks. */
@@ -148,6 +224,7 @@ describe('docs/kayttoohje.md', () => {
     const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
     expect(ids).toContain('link-generator');
     expect(ids).toContain('bookkeepers-helper');
+    expect(ids).toContain('the-taxman');
 
     const links = [...prose(guide).matchAll(/\]\(#([^)\s]+)\)/g)].map((m) => m[1]!);
     expect(links.length).toBeGreaterThan(0);
@@ -170,7 +247,7 @@ describe('docs/kayttoohje.md', () => {
  */
 const WIKI_PAGES = [
   'Architecture', 'Build-and-Release', 'Byte-Exact-Outputs', 'Development', 'Download-Gate', 'File-Formats', 'Glossary',
-  'Home', 'Recognition-Rules', 'Settings', 'Settlements-and-Reconciliation', 'Testing', 'When-Formats-Change', '_Sidebar',
+  'Home', 'Payment-Tracking', 'Recognition-Rules', 'Settings', 'Settlements-and-Reconciliation', 'Testing', 'When-Formats-Change', '_Sidebar',
 ];
 const WIKI_WARNING =
   'This wiki is generated from `docs/wiki/` in the repository. Edits made in the browser are overwritten on the next ' +

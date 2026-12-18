@@ -1,6 +1,7 @@
 import { STORAGE_KEYS } from '../config';
-import type { Payment } from '../domain/payment';
-import { parseSettings, validateSettings, type Settings } from '../domain/settings';
+import { isSameLink, normaliseSavedLink, type SavedLink } from '../domain/saved-link';
+import { emptyState, parseState, type TaxmanState } from '../domain/taxman/store';
+import { newId, parseSettings, validateSettings, type Settings } from '../domain/settings';
 
 /**
  * localStorage can be missing or throw (private mode, blocked site data),
@@ -15,11 +16,13 @@ export function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-export function writeJson(key: string, value: unknown): void {
+/** True when the value was stored; false when storage is unavailable (the app keeps working for this session). */
+export function writeJson(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    /* storage unavailable: the app keeps working for this session */
+    return false;
   }
 }
 
@@ -52,38 +55,33 @@ export function storeMode(mode: ThemeMode): void {
 
 /* ------------------------------------------------------------- Saved links */
 
-export interface SavedLink extends Payment {
-  readonly savedAt: number;
-}
-
-/** Drops entries that are not well-formed (e.g. edited by hand), filling optional fields. */
-function normalise(item: unknown): SavedLink | null {
-  if (!item || typeof item !== 'object') return null;
-  const o = item as Partial<SavedLink>;
-  if (typeof o.url !== 'string' || typeof o.phone !== 'string' || typeof o.amount !== 'number') return null;
-  return {
-    url: o.url,
-    phone: o.phone,
-    amount: o.amount,
-    reference: o.reference ?? '',
-    event: o.event ?? '',
-    due: o.due ?? '',
-    lock: o.lock ?? o.url.includes('lock=1'),
-    savedAt: o.savedAt ?? 0,
-  };
-}
+export type { SavedLink };
+export { isSameLink };
 
 export function loadSavedLinks(): SavedLink[] {
   const raw = readJson<unknown>(STORAGE_KEYS.saved, []);
   if (!Array.isArray(raw)) return [];
-  return raw.map(normalise).filter((x): x is SavedLink => x !== null);
+  const items = raw.map((x) => normaliseSavedLink(x, newId)).filter((x): x is NonNullable<typeof x> => x !== null);
+  const links = items.map((x) => x.link);
+  if (items.some((x) => x.migrated)) storeSavedLinks(links);
+  return links;
 }
 
 export function storeSavedLinks(list: readonly SavedLink[]): void {
   writeJson(STORAGE_KEYS.saved, list);
 }
 
-/** Same link for the same event and due date counts as a duplicate. */
-export function isSameLink(a: Payment, b: Payment): boolean {
-  return a.url === b.url && a.event === b.event && a.due === b.due;
+/* --------------------------------------------------------------- The Taxman */
+
+export function loadTaxmanState(): TaxmanState {
+  try {
+    return parseState(readJson<unknown>(STORAGE_KEYS.taxman, null));
+  } catch {
+    return emptyState();
+  }
+}
+
+/** False when the state could not be stored; the UI then says so. */
+export function storeTaxmanState(s: TaxmanState): boolean {
+  return writeJson(STORAGE_KEYS.taxman, s);
 }

@@ -1,0 +1,182 @@
+/** Test fixtures for The Taxman: Forms exports, OP statements and domain objects. Fake data only. */
+import { strToU8, zipSync } from 'fflate';
+import type { TaxEvent } from './events';
+import { nameWords } from './names';
+import type { TaxPayment } from './payments';
+import type { Registrant } from './registrations';
+
+export interface FormsXlsxOptions {
+  inlineStrings?: boolean;
+  richText?: boolean;
+  /** Cell reference (e.g. "B2") to a number written as a numeric cell. */
+  numbers?: Record<string, number>;
+  emptyTrailingRows?: number;
+  sheetPath?: string;
+}
+
+function esc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function colLetters(i: number): string {
+  let n = i + 1;
+  let s = '';
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+/** Text as <t> directly, or as runs with a formatting run and a phonetic run that must be ignored. */
+function textXml(s: string, rich: boolean): string {
+  if (!rich) return `<t xml:space="preserve">${esc(s)}</t>`;
+  const mid = Math.ceil(s.length / 2);
+  return (
+    `<r><t xml:space="preserve">${esc(s.slice(0, mid))}</t></r>` +
+    `<r><rPr><b/></rPr><t xml:space="preserve">${esc(s.slice(mid))}</t></r>` +
+    `<rPh sb="0" eb="1"><t>PHONETIC</t></rPh>`
+  );
+}
+
+export function formsXlsx(header: string[], rows: string[][], opts: FormsXlsxOptions = {}): Uint8Array {
+  const sheetPath = opts.sheetPath ?? 'xl/worksheets/sheet1.xml';
+  const shared: string[] = [];
+  const all: string[][] = [header, ...rows];
+  for (let i = 0; i < (opts.emptyTrailingRows ?? 0); i++) all.push(header.map(() => ''));
+  const rich = opts.richText ?? false;
+
+  const rowXml = all.map((row, r) => {
+    const cells = row.map((value, c) => {
+      const ref = `${colLetters(c)}${r + 1}`;
+      const num = opts.numbers?.[ref];
+      if (num !== undefined) return `<c r="${ref}"><v>${num}</v></c>`;
+      if (value === '') return `<c r="${ref}"/>`;
+      if (opts.inlineStrings) return `<c r="${ref}" t="inlineStr"><is>${textXml(value, rich)}</is></c>`;
+      shared.push(value);
+      return `<c r="${ref}" t="s"><v>${shared.length - 1}</v></c>`;
+    });
+    return `<row r="${r + 1}">${cells.join('')}</row>`;
+  });
+
+  const sheet =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rowXml.join('')}</sheetData></worksheet>`;
+  const sst =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${shared.length}" uniqueCount="${shared.length}">` +
+    shared.map((s) => `<si>${textXml(s, rich)}</si>`).join('') +
+    `</sst>`;
+  const workbook =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
+    `<sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const target = sheetPath.replace(/^xl\//, '');
+  const rels =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="${target}"/>` +
+    `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>` +
+    `</Relationships>`;
+  const types =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>`;
+
+  return zipSync({
+    '[Content_Types].xml': strToU8(types),
+    'xl/workbook.xml': strToU8(workbook),
+    'xl/_rels/workbook.xml.rels': strToU8(rels),
+    'xl/sharedStrings.xml': strToU8(sst),
+    [sheetPath]: strToU8(sheet),
+  });
+}
+
+export interface TaxOpRow {
+  date: string;
+  amount: string;
+  payer?: string;
+  ref?: string;
+  message?: string;
+  archive: string;
+  explanation?: string;
+}
+
+const TAX_OP_HEADER = [
+  'Kirjauspäivä', 'Arvopäivä', 'Määrä EUROA', 'Laji', 'Selitys', 'Saaja/Maksaja',
+  'Saajan tilinumero ja pankin BIC', 'Viite', 'Viesti', 'Arkistointitunnus',
+];
+
+const quoteCell = (v: string) => (/[";\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/** An OP statement like Bookkeeper's Helper's `opCsv`, but the caller sets the archive id. */
+export function taxOpCsv(rows: TaxOpRow[]): Uint8Array {
+  const lines = rows.map((r) =>
+    [
+      r.date, r.date, r.amount, 'Tilisiirto', r.explanation ?? 'TILISIIRTO', r.payer ?? '', '',
+      r.ref ?? '', r.message ?? '', r.archive,
+    ].map(quoteCell).join(';'),
+  );
+  return new TextEncoder().encode([TAX_OP_HEADER.join(';'), ...lines].join('\n') + '\n');
+}
+
+export interface FormsCsvOptions {
+  encoding?: 'utf-8' | 'windows-1252';
+  delimiter?: ';' | ',';
+}
+
+/** A Forms-style CSV export. windows-1252 maps characters below U+0100 to single bytes and € to 0x80. */
+export function formsCsv(header: string[], rows: string[][], opts: FormsCsvOptions = {}): Uint8Array {
+  const delimiter = opts.delimiter ?? ';';
+  const q = (v: string) => (/["\r\n;,]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const text = [header, ...rows].map((r) => r.map(q).join(delimiter)).join('\n') + '\n';
+  if ((opts.encoding ?? 'utf-8') === 'utf-8') return new TextEncoder().encode(text);
+  return Uint8Array.from(text, (ch) => (ch === '€' ? 0x80 : ch.charCodeAt(0) & 0xff));
+}
+
+/** A registrant; name sources default to the display name and the id to its `nimi:` form. */
+export function registrant(partial: Partial<Registrant> & { readonly displayName: string }): Registrant {
+  const words = nameWords(partial.displayName);
+  return {
+    id: `nimi:${words.join(' ')}`,
+    row: 2,
+    email: '',
+    nameSources: [words],
+    payerSources: [],
+    expectedCents: 1500,
+    ...partial,
+  };
+}
+
+/** A MobilePay sale by default. */
+export function payment(partial: Partial<TaxPayment> & { readonly id: string }): TaxPayment {
+  return {
+    channel: 'mobilepay',
+    kind: 'payment',
+    date: '2026-11-20',
+    amountCents: 1500,
+    payerName: '',
+    texts: [''],
+    salesPoint: '12345',
+    ...partial,
+  };
+}
+
+/** A selectable event with reference 1834 and price 15,00 € by default. */
+export function taxEvent(partial: Partial<TaxEvent> = {}): TaxEvent {
+  return {
+    reference: '1834',
+    name: 'Pikkujoulut',
+    pricesCents: [1500],
+    start: '2026-11-01',
+    due: '2026-12-01',
+    salesPoints: ['12345'],
+    linkIds: ['link-1'],
+    linkUrl: null,
+    status: 'unchecked',
+    warnings: [],
+    selectable: true,
+    blockedReason: null,
+    ...partial,
+  };
+}

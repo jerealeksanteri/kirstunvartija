@@ -1,8 +1,8 @@
 # MobilePay Helper
 
-MobilePay Helper bundles two tools for associations (yhdistykset): a payment-link tool (MobilePay payment links, QR codes and e-mail-ready payment instructions) and a bookkeeping aid that turns MobilePay reports and a bank statement into settlement summaries. Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
+MobilePay Helper bundles three tools for associations (yhdistykset): a payment-link tool (MobilePay payment links, QR codes and e-mail-ready payment instructions), a bookkeeping aid that turns MobilePay reports and a bank statement into settlement summaries, and a payment tracker that checks which event registrants have paid. Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
 
-Everything (settings and saved links) is stored in the browser's localStorage only. Nothing is sent anywhere. Files dropped into the Bookkeeper's Helper are handled only in memory (see below).
+Everything (settings, saved links and The Taxman's manual decisions) is stored in the browser's localStorage only. Nothing is sent anywhere. Files dropped into the Bookkeeper's Helper and The Taxman are handled only in memory (see below).
 
 ## Features
 
@@ -12,6 +12,7 @@ Everything (settings and saved links) is stored in the browser's localStorage on
 - **Custom instruction template (optional):** placeholders, simple formatting, and a live preview. Edit under *Asetukset → Maksuohjepohja*.
 - **Themes:** seven accent colour packs, plus light/dark mode (top bar).
 - **Bookkeeper's Helper:** cleans the monthly bank statement and settles MobilePay reports (see below).
+- **The Taxman:** checks which of an event's registrants have paid (see below).
 - **Backup:** export/import settings as a JSON file, e.g. to hand over to the next treasurer.
 
 ## Bookkeeper's Helper
@@ -34,6 +35,21 @@ Downloads stay blocked until every removed statement row has a matching voucher 
 **Privacy:** files are processed only in memory and forgotten when you leave the page. Nothing is uploaded. The voucher attachment you can download contains payers' names and phone-number fragments, so store it only as part of the bookkeeping records.
 
 The recognition rules and column names live under *Asetukset → Kirjanpito*. Change them only if OP or MobilePay change their file formats.
+
+## The Taxman
+
+A third tool for checking event payments. An event is the group of saved links that share a vakioviite. Drop in the MS Forms registration export (XLSX), the MobilePay report and the OP statement for the period shown, and it lists per event:
+
+- who has paid, with only certain name matches assigned automatically;
+- suggestions for the treasurer to accept or reject;
+- who has not paid, and payments without a registration;
+- amount deviations (too little, double, several times, too much).
+
+It gives copyable BCC lists and reminder and collection messages from editable templates. When an event is done, mark it checked.
+
+**Privacy:** files are processed only in memory. The treasurer's manual decisions contain names, so they are stored locally until the event is marked checked, and then deleted. They are never included in the settings file.
+
+See the user guide (*Ohje → The Taxman*) and the wiki page [Payment tracking](https://github.com/jerealeksanteri/mobilepay-helper/wiki/Payment-Tracking).
 
 ## Download
 

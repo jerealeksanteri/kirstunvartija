@@ -72,18 +72,23 @@ const PLACEHOLDER = /\{\s*([\p{L}_]+)\s*(?::([^}]*))?\}/gu;
 const BUTTON_LINE = /^\{\s*painike\s*(?::([^}]*))?\}$/iu;
 const DEFAULT_BUTTON_LABEL = 'Maksa MobilePaylla';
 
-const isKey = (k: string): k is PlaceholderKey => (PLACEHOLDER_KEYS as readonly string[]).includes(k);
+/** Placeholders of The Taxman's messages: the payment keys plus the recipient's name. */
+export const MESSAGE_KEYS: readonly string[] = [...PLACEHOLDER_KEYS, 'nimi'];
+
+type Values = Readonly<Record<string, string>>;
+
+const isKey = (k: string, keys: readonly string[] = PLACEHOLDER_KEYS): boolean => keys.includes(k);
 
 /** Value for a placeholder; undefined for unknown names (those are left as literal text). */
-function lookup(name: string, v: TemplateValues): string | undefined {
+function lookup(name: string, v: Values, keys: readonly string[] = PLACEHOLDER_KEYS): string | undefined {
   const k = name.toLowerCase();
-  if (k === 'painike') return v.linkki;
-  return isKey(k) ? v[k] : undefined;
+  if (k === 'painike') return v['linkki'];
+  return isKey(k, keys) ? v[k] : undefined;
 }
 
-function hasEmptyPlaceholder(text: string, v: TemplateValues): boolean {
+function hasEmptyPlaceholder(text: string, v: Values, keys: readonly string[]): boolean {
   for (const m of text.matchAll(PLACEHOLDER)) {
-    const value = lookup(m[1]!, v);
+    const value = lookup(m[1]!, v, keys);
     if (value !== undefined && value.trim() === '') return true;
   }
   return false;
@@ -98,15 +103,15 @@ type Block =
   | { readonly kind: 'row'; readonly label: string; readonly value: string }
   | { readonly kind: 'button'; readonly label: string };
 
-function parse(template: string, v: TemplateValues): Block[] {
+function parse(template: string, v: Values, keys: readonly string[] = PLACEHOLDER_KEYS): Block[] {
   const blocks: Block[] = [];
   for (const raw of template.replace(/\r\n?/g, '\n').split('\n')) {
     if (raw.trim() === '') {
       blocks.push({ kind: 'blank' });
       continue;
     }
-    const line = raw.replace(/\[([^[\]]*)\]/g, (_, inner: string) => (hasEmptyPlaceholder(inner, v) ? '' : inner)).trim();
-    if (hasEmptyPlaceholder(line, v)) continue;
+    const line = raw.replace(/\[([^[\]]*)\]/g, (_, inner: string) => (hasEmptyPlaceholder(inner, v, keys) ? '' : inner)).trim();
+    if (hasEmptyPlaceholder(line, v, keys)) continue;
 
     let m: RegExpExecArray | null;
     if (/^-{3,}$/.test(line)) blocks.push({ kind: 'divider' });
@@ -122,22 +127,27 @@ function parse(template: string, v: TemplateValues): Block[] {
 
 /* --------------------------------------------------------------- Plain text */
 
-function inlinePlain(text: string, v: TemplateValues): string {
+function inlinePlain(text: string, v: Values, keys: readonly string[]): string {
   return text
     .replace(PLACEHOLDER, (whole, name: string, arg?: string) =>
-      name.toLowerCase() === 'painike' ? `${arg?.trim() || DEFAULT_BUTTON_LABEL}: ${v.linkki}` : (lookup(name, v) ?? whole))
+      name.toLowerCase() === 'painike' ? `${arg?.trim() || DEFAULT_BUTTON_LABEL}: ${v['linkki']}` : (lookup(name, v, keys) ?? whole))
     .replace(/\*\*(.+?)\*\*/g, '$1');
 }
 
 export function renderPlain(template: string, v: TemplateValues): string {
-  return parse(template, v)
+  return renderPlainWith(template, v, PLACEHOLDER_KEYS);
+}
+
+/** Like renderPlain, over any key set; unknown keys stay literal. */
+export function renderPlainWith(template: string, v: Values, keys: readonly string[]): string {
+  return parse(template, v, keys)
     .map((b) => {
       switch (b.kind) {
         case 'blank': return '';
         case 'divider': return '—';
-        case 'row': return `${inlinePlain(b.label, v)}: ${inlinePlain(b.value, v)}`;
-        case 'button': return `${b.label}: ${v.linkki}`;
-        default: return inlinePlain(b.text, v);
+        case 'row': return `${inlinePlain(b.label, v, keys)}: ${inlinePlain(b.value, v, keys)}`;
+        case 'button': return `${b.label}: ${v['linkki']}`;
+        default: return inlinePlain(b.text, v, keys);
       }
     })
     .join('\n')
@@ -249,16 +259,16 @@ export function renderHtml(template: string, v: TemplateValues, { accent }: Html
 /* ------------------------------------------------------------------- Checks */
 
 /** Problems worth showing in the editor. None of them block saving. */
-export function findTemplateIssues(template: string): string[] {
+export function findTemplateIssues(template: string, keys: readonly string[] = PLACEHOLDER_KEYS, requireLink = true): string[] {
   const issues: string[] = [];
   const unknown = new Set<string>();
   let hasLink = false;
   for (const m of template.matchAll(PLACEHOLDER)) {
     const k = m[1]!.toLowerCase();
     if (k === 'painike' || k === 'linkki') hasLink = true;
-    else if (!isKey(k)) unknown.add(m[0]);
+    else if (!isKey(k, keys)) unknown.add(m[0]);
   }
   for (const u of unknown) issues.push(`Tuntematon kenttä ${u} – se näkyy viestissä sellaisenaan.`);
-  if (!hasLink) issues.push('Pohjassa ei ole maksulinkkiä: lisää {painike: …} tai {linkki}.');
+  if (requireLink && !hasLink) issues.push('Pohjassa ei ole maksulinkkiä: lisää {painike: …} tai {linkki}.');
   return issues;
 }

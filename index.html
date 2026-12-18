@@ -84,7 +84,7 @@
   <main id="menu-view" class="container page" tabindex="-1" aria-labelledby="menu-title">
     <div class="page-head">
       <h1 id="menu-title">Mitä haluat tehdä?</h1>
-      <p>Valitse työkalu. Asetukset ovat yhteiset molemmille.</p>
+      <p>Valitse työkalu. Asetukset ovat yhteiset kaikille työkaluille.</p>
     </div>
     <div class="menu">
       <a class="menu-card" href="#/linkit">
@@ -100,6 +100,14 @@
         <span class="menu-card__text">
           <span class="menu-card__title">Bookkeeper's Helper</span>
           <span class="menu-card__desc">Muuta MobilePay-raportit kirjanpitoon tuotavaksi aineistoksi.</span>
+        </span>
+        <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+      </a>
+      <a class="menu-card" href="#/perinta">
+        <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+        <span class="menu-card__text">
+          <span class="menu-card__title">The Taxman</span>
+          <span class="menu-card__desc">Tarkista, ketkä ilmoittautuneista ovat maksaneet, ja kopioi muistutukset.</span>
         </span>
         <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
       </a>
@@ -174,6 +182,13 @@
           <div class="field">
             <label class="field__label" for="due">Eräpäivä <span class="field__optional">valinnainen</span></label>
             <input class="input input--num" id="due" type="date">
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="start">Maksuohjeen aloituspäivä <span class="field__optional">valinnainen</span></label>
+            <input class="input input--num" id="start" type="date" aria-describedby="start-hint start-error">
+            <p class="field__hint" id="start-hint">Tyhjä = tallennuspäivä</p>
+            <p class="field__msg field__msg--error" id="start-error" aria-live="polite"></p>
           </div>
 
           <div class="field span-2">
@@ -314,6 +329,54 @@
     </section>
 
     <div id="bk-results"></div>
+  </main>
+
+  <!-- The Taxman; filled in by its own view module -->
+  <main id="taxman-view" class="container page" tabindex="-1" hidden aria-labelledby="taxman-title">
+    <div class="page-head">
+      <h1 id="taxman-title">The Taxman</h1>
+      <p>Valitse tapahtumat, joiden eräpäivä on mennyt, ja pudota maksut ja ilmoittautumiset. Sovellus kertoo, ketkä ovat maksaneet ja keneltä maksu pitää periä.</p>
+      <p class="page-head__privacy">Tiedostoja ei tallenneta. Ne unohdetaan, kun poistut tältä sivulta. Vain käsin tekemäsi päätökset muistetaan, kunnes merkitset tapahtuman tarkistetuksi.</p>
+      <a class="page-head__help" href="#/ohje/the-taxman"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+    </div>
+
+    <section class="panel" aria-labelledby="tx-events-title">
+      <div class="panel__head">
+        <h2 id="tx-events-title" tabindex="-1">1. Valitse tapahtumat</h2>
+      </div>
+      <div class="panel__body" id="tx-events"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="tx-range-title">
+      <div class="panel__head">
+        <h2 id="tx-range-title">2. Lataa tiedostot</h2>
+      </div>
+      <div class="panel__body" id="tx-range"></div>
+    </section>
+
+    <section class="panel bk-noprint" aria-labelledby="tx-intake-title">
+      <div class="panel__head">
+        <h2 id="tx-intake-title">3. Pudota tiedostot</h2>
+        <button class="btn btn--ghost btn--sm" type="button" id="tx-clear" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Tyhjennä
+        </button>
+      </div>
+      <div class="panel__body bk-intake">
+        <div class="dropzone" id="tx-drop">
+          <svg class="icon dropzone__icon" aria-hidden="true"><use href="#i-upload"/></svg>
+          <p class="dropzone__title">Pudota OP:n ja MobilePayn CSV-tiedostot tähän</p>
+          <p class="dropzone__text">tai valitse ne koneelta</p>
+          <button class="btn btn--secondary" type="button" id="tx-pick">Valitse tiedostot</button>
+          <input type="file" id="tx-input" multiple accept=".csv,text/csv" hidden aria-label="Valitse CSV-tiedostot">
+        </div>
+        <ul class="file-list" id="tx-files" aria-label="Lisätyt tiedostot"></ul>
+        <div class="tx-registrations" id="tx-registrations"></div>
+      </div>
+    </section>
+
+    <div id="tx-notices" aria-live="polite"></div>
+    <div id="tx-results"></div>
+    <div id="tx-unmatched"></div>
   </main>
 
   <!-- Settings; also the first-launch setup -->
@@ -467,6 +530,61 @@
           <fieldset class="bk-group"><legend class="field__label">MobilePayn raportti</legend><div class="bk-grid" id="bk-mp"></div></fieldset>
           <div>
             <button type="button" class="btn btn--ghost btn--sm" id="bk-reset">
+              <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Palauta oletukset
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <details class="panel template-panel" id="taxman-panel">
+        <summary class="panel__head">
+          <div class="panel__titles">
+            <h2>The Taxman <span class="field__optional">valinnainen</span></h2>
+            <p class="panel__desc">Maksuseuranta: myyntipaikka, sarakkeet ja viestipohjat. Muuta vain tarvittaessa.</p>
+          </div>
+          <svg class="icon template-panel__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <div class="panel__body bk-form">
+          <div class="field">
+            <label class="field__label" for="tx-sales-point">Tapahtumamyynnin myyntipaikka</label>
+            <div class="select">
+              <select class="input" id="tx-sales-point" data-field="tx:salesPoint"></select>
+              <svg class="icon select__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="callout callout--warn callout--note" id="tx-sp-notice" role="status" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+              <p class="callout__text" id="tx-sp-notice-text"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="tx-customer-name">MobilePayn sarake: asiakkaan nimi</label>
+            <input class="input" id="tx-customer-name" type="text" autocomplete="off" data-field="tx:customerNameColumn">
+            <p class="field__msg field__msg--error" data-error="tx:customerNameColumn"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="tx-payment-id">MobilePayn sarake: maksun tunniste</label>
+            <input class="input" id="tx-payment-id" type="text" autocomplete="off" data-field="tx:paymentIdColumn">
+            <p class="field__msg field__msg--error" data-error="tx:paymentIdColumn"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="tx-reminder">Muistutuspohja</label>
+            <div class="chips" id="tx-reminder-chips" aria-label="Lisää kenttä muistutuspohjaan"></div>
+            <textarea class="textarea textarea--code" id="tx-reminder" rows="10" spellcheck="false" aria-describedby="tx-reminder-issues"></textarea>
+            <ul class="tpl-issues" id="tx-reminder-issues" aria-live="polite"></ul>
+          </div>
+          <div class="field">
+            <label class="field__label" for="tx-collection">Perintäpohja</label>
+            <div class="chips" id="tx-collection-chips" aria-label="Lisää kenttä perintäpohjaan"></div>
+            <textarea class="textarea textarea--code" id="tx-collection" rows="10" spellcheck="false" aria-describedby="tx-collection-issues"></textarea>
+            <ul class="tpl-issues" id="tx-collection-issues" aria-live="polite"></ul>
+          </div>
+          <fieldset class="bk-group">
+            <legend class="field__label">Mäppäyspohjat</legend>
+            <p class="sp-empty" id="tx-mt-empty">Ei tallennettuja pohjia.</p>
+            <ul class="tx-mt-list" id="tx-mt-list"></ul>
+          </fieldset>
+          <div>
+            <button type="button" class="btn btn--ghost btn--sm" id="tx-reset">
               <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Palauta oletukset
             </button>
           </div>

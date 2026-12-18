@@ -6,10 +6,13 @@ import { byId } from './dom';
 
 export interface PaymentFormView {
   read(): PaymentDraft;
+  /** The optional start date ('' when empty). */
+  readStart(): string;
+  showStartError(message: string): void;
   /** Rebuilds the sales-point list (after settings change), keeping the selection when possible. */
   setSalesPoints(points: readonly SalesPoint[]): void;
   /** Fills the form from a saved payment. */
-  load(p: Payment): void;
+  load(p: Payment & { readonly start?: string }): void;
   reset(): void;
   showValidation(v: DraftValidation): void;
   focusAmount(): void;
@@ -26,6 +29,8 @@ export function createPaymentForm(onChange: () => void): PaymentFormView {
   const amount = byId<HTMLInputElement>('amount');
   const amountError = byId('amount-error');
   const due = byId<HTMLInputElement>('due');
+  const start = byId<HTMLInputElement>('start');
+  const startError = byId('start-error');
   const reference = byId<HTMLInputElement>('reference');
   const referenceError = byId('reference-error');
   const lock = byId<HTMLInputElement>('lock');
@@ -45,6 +50,9 @@ export function createPaymentForm(onChange: () => void): PaymentFormView {
     onChange();
   });
   lock.addEventListener('change', onChange);
+  const clearStartError = () => setError(start, startError, undefined);
+  start.addEventListener('input', clearStartError);
+  due.addEventListener('input', clearStartError);
 
   const setError = (input: HTMLInputElement, msgEl: HTMLElement, msg: string | undefined) => {
     msgEl.textContent = msg ?? '';
@@ -63,6 +71,14 @@ export function createPaymentForm(onChange: () => void): PaymentFormView {
         reference: reference.value,
         lock: lock.checked,
       };
+    },
+
+    readStart() {
+      return start.value;
+    },
+
+    showStartError(msg) {
+      setError(start, startError, msg);
     },
 
     setSalesPoints(next) {
@@ -84,6 +100,8 @@ export function createPaymentForm(onChange: () => void): PaymentFormView {
       amount.value = String(p.amount).replace('.', ',');
       event.value = p.event;
       due.value = p.due;
+      start.value = p.start ?? '';
+      setError(start, startError, undefined);
       reference.value = p.reference;
       lock.checked = p.lock;
     },
@@ -92,6 +110,7 @@ export function createPaymentForm(onChange: () => void): PaymentFormView {
       form.reset();
       salesPoint.value = salesPoint.options[0]!.value;
       syncCustomField();
+      setError(start, startError, undefined);
     },
 
     showValidation(v) {

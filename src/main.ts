@@ -6,10 +6,12 @@ import './styles/index.css';
 
 import { APP_NAME } from './config';
 import { DEFAULT_ACCENT_ID, accentById } from './domain/accents';
-import { formatEuro, slugify } from './domain/format';
+import { formatEuro, slugify, toIsoDate } from './domain/format';
 import type { InstructionContext } from './domain/instructions';
 import { validateDraft, type Payment } from './domain/payment';
-import type { Settings } from './domain/settings';
+import { checkStart, withSaved } from './domain/saved-link';
+import { newId, validateSettings, type Settings } from './domain/settings';
+import type { MappingTemplate } from './domain/taxman/settings';
 import { copyRich, copyText } from './services/clipboard';
 import { dataUrlToBytes, isDesktop, openExternal, saveFile } from './services/platform';
 import { qrPngDataUrl } from './services/qr';
@@ -22,6 +24,7 @@ import { byId } from './ui/dom';
 import { createInstructions } from './ui/instructions';
 import { createPaymentForm } from './ui/payment-form';
 import { createBookkeepingView } from './ui/bookkeeping/view';
+import { createTaxmanView } from './ui/taxman/view';
 import { createHelpView } from './ui/help/view';
 import { createSavedList } from './ui/saved-list';
 import { createSettingsView } from './ui/settings-view';
@@ -37,9 +40,10 @@ let saved: SavedLink[] = loadSavedLinks();
 const menuMain = byId('menu-view');
 const appMain = byId('main');
 const bookkeepingMain = byId('bookkeeping-view');
+const taxmanMain = byId('taxman-view');
 const settingsMain = byId('settings-view');
 const helpMain = byId('help-view');
-const views = [menuMain, appMain, bookkeepingMain, settingsMain, helpMain];
+const views = [menuMain, appMain, bookkeepingMain, taxmanMain, settingsMain, helpMain];
 let visibleView: HTMLElement = menuMain;
 const settingsLink = byId('settings-link');
 const helpLink = byId('help-link');
@@ -58,6 +62,15 @@ const savedList = createSavedList({
   onDelete: deleteSaved,
 });
 const bookkeepingView = createBookkeepingView({ getSettings: () => settings! });
+const taxmanView = createTaxmanView({
+  getSettings: () => settings!,
+  getLinks: () => saved,
+  setLinks: (next) => {
+    saved = next;
+    persist();
+  },
+  saveTemplate,
+});
 const helpView = createHelpView();
 const settingsView = createSettingsView({ onSave: saveSettings, onAccentPreview: applyAccent });
 
@@ -86,7 +99,7 @@ function applySettings(s: Settings): void {
 }
 
 /* ---------- Routing: see routing.ts for the hash → view map ---------- */
-type ViewId = 'menu-view' | 'main' | 'bookkeeping-view' | 'settings-view' | 'help-view';
+type ViewId = 'menu-view' | 'main' | 'bookkeeping-view' | 'taxman-view' | 'settings-view' | 'help-view';
 
 /** Unhides exactly one <main>. */
 function showView(id: ViewId): HTMLElement {
@@ -99,14 +112,15 @@ function showView(id: ViewId): HTMLElement {
   return visibleView;
 }
 
-const TOOL_NAMES = { links: 'Link Generator', bookkeeping: "Bookkeeper's Helper" } as const;
+const TOOL_NAMES = { links: 'Link Generator', bookkeeping: "Bookkeeper's Helper", taxman: 'The Taxman' } as const;
 
 function route(): void {
   const r = parseRoute(location.hash);
-  // The guide keeps Bookkeeper's Helper's files and results, so you can read it mid-task and come back.
+  // The guide keeps Bookkeeper's Helper's and The Taxman's files and results, so you can read it mid-task and come back.
   if ((r.view !== 'bookkeeping' && r.view !== 'help') || !settings) bookkeepingView.close();
+  if ((r.view !== 'taxman' && r.view !== 'help') || !settings) taxmanView.close();
   const setup = !settings;
-  const tool = r.view === 'links' || r.view === 'bookkeeping' ? TOOL_NAMES[r.view] : null;
+  const tool = r.view === 'links' || r.view === 'bookkeeping' || r.view === 'taxman' ? TOOL_NAMES[r.view] : null;
 
   if (setup || r.view === 'settings') {
     showView('settings-view');
@@ -118,6 +132,9 @@ function route(): void {
   } else if (r.view === 'bookkeeping') {
     showView('bookkeeping-view');
     bookkeepingView.open();
+  } else if (r.view === 'taxman') {
+    showView('taxman-view');
+    taxmanView.open();
   } else {
     showView('menu-view');
   }
@@ -136,6 +153,19 @@ function route(): void {
   }
   window.scrollTo(0, 0);
   if (visibleView === helpMain) helpView.open(r.view === 'help' ? r.section : null);
+}
+
+function saveTemplate(t: MappingTemplate): void {
+  if (!settings) return;
+  const templates = [...settings.taxman.mappingTemplates.filter((x) => x.name !== t.name), t];
+  const { settings: next } = validateSettings({ ...settings, taxman: { ...settings.taxman, mappingTemplates: templates } });
+  if (!next) {
+    toast('Pohjaa ei voitu tallentaa.', { tone: 'error' });
+    return;
+  }
+  storeSettings(next);
+  applySettings(next);
+  toast('Pohja tallennettu.');
 }
 
 function saveSettings(s: Settings): void {
@@ -162,11 +192,14 @@ function persist(highlightIndex?: number): void {
 function saveCurrent(): void {
   if (!current) return;
   const payment = current;
-  const existing = saved.findIndex((s) => isSameLink(s, payment));
-  if (existing >= 0) saved.splice(existing, 1);
-  saved.unshift({ ...payment, savedAt: Date.now() });
+  const start = form.readStart();
+  const startError = checkStart(start, payment.due);
+  form.showStartError(startError ?? '');
+  if (startError) return;
+  const existing = saved.some((s) => isSameLink(s, payment));
+  saved = withSaved(saved, payment, start, Date.now(), toIsoDate(new Date()), newId);
   persist(0);
-  toast(existing >= 0 ? 'Linkki oli jo tallennettu – siirretty listan kärkeen' : 'Linkki tallennettu');
+  toast(existing ? 'Linkki oli jo tallennettu – siirretty listan kärkeen' : 'Linkki tallennettu');
 }
 
 function openSaved(item: SavedLink): void {

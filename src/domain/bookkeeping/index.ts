@@ -63,7 +63,7 @@ export interface BookkeepingRun {
   readonly notice: string | null;
 }
 
-const UNREADABLE = 'Tiedostoa ei voitu lukea CSV-tiedostona.';
+export const UNREADABLE = 'Tiedostoa ei voitu lukea CSV-tiedostona.';
 const SECOND_STATEMENT = 'Vain yksi tiliote kerrallaan – poista toinen.';
 const BANK_LABELS = new Set(['Pankki', 'Netto (siirtosaamisia vastaan)']);
 
@@ -80,7 +80,7 @@ export function detectKind(header: readonly string[], s: BookkeepingSettings): F
 }
 
 /** The missing columns of whichever kind matched more of its columns (the statement on a tie). */
-function unknownError(header: readonly string[], s: BookkeepingSettings): string {
+export function unknownError(header: readonly string[], s: BookkeepingSettings): string {
   const missing = (wanted: Readonly<Record<string, string>>) => {
     const m = matchColumns(header, wanted);
     return { matched: Object.keys(wanted).length - (m.ok ? 0 : m.missing.length), missing: m.ok ? [] : m.missing };

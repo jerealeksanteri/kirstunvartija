@@ -16,6 +16,7 @@ export const STORAGE_KEYS = {
   settings: 'mph-settings-v1',
   saved: 'mph-saved-links-v1',
   mode: 'mph-mode',
+  taxman: 'mph-taxman-v1',
 } as const;
 
 /** The app version, read from package.json at build time. */
