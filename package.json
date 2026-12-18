@@ -1,9 +1,9 @@
 {
   "name": "mobilepay-helper",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "license": "MIT",
-  "description": "MobilePay Helper: MobilePay-maksulinkit, QR-koodit ja tiliotteen kirjanpitoapu yhdistyksille.",
+  "description": "MobilePay Helper: MobilePay-maksulinkit, QR-koodit, tiliotteen kirjanpitoapu ja tapahtumamaksujen tarkistus yhdistyksille.",
   "type": "module",
   "scripts": {
     "dev": "vite",

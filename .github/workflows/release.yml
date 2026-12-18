@@ -99,7 +99,7 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
           releaseBody: |
-            Kaksi työkalua: Link Generator (maksulinkit, QR-koodit ja maksuohjeet) ja Bookkeeper's Helper (OP-tiliote ja MobilePay-raportit Kitsas-tuontia varten).
+            Kolme työkalua: Link Generator (maksulinkit, QR-koodit ja maksuohjeet), Bookkeeper's Helper (OP-tiliote ja MobilePay-raportit Kitsas-tuontia varten) ja The Taxman (tapahtuman ilmoittautuneiden maksujen tarkistus).
 
             ## Lataus
 
