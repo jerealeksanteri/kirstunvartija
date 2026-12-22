@@ -44,7 +44,7 @@ git push --follow-tags   # the tag starts the Release workflow
    The jobs upload to one **draft** release named "Kirstunvartija vX.Y.Z", whose Finnish release notes include the update instructions, the download table and the first-launch warnings.
 3. **Publish** (only for tags): once all builds succeed, `gh release edit … --draft=false --latest` makes the release public.
 
-Running the workflow by hand (Actions → Release → Run workflow) builds a draft only, for testing; nothing is published. Delete test drafts afterwards.
+Running the workflow by hand (Actions → Release → Run workflow) builds a draft only, for testing; nothing is published. The draft gets the tag name `test-vX.Y.Z`, because `tauri-action` uploads into any release that already has the tag, also a published one. To test an update, raise the version on the branch first with `npm version X.Y.Z --no-git-tag-version`; when that version is released, tag it with `npm version X.Y.Z --allow-same-version` instead of `minor` or `patch`. Delete test drafts afterwards.
 
 ### Unsigned builds
 

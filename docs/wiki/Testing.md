@@ -71,8 +71,8 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 - **`covers every user-facing message`:** every fragment in `MESSAGES` must appear in `docs/kayttoohje.md`. The list holds a stable fragment of every message the app shows (blocks, warnings, notices, field errors, error toasts). It does not discover new messages by itself; adding the fragment is part of adding a message ([Development](Development.md#user-facing-messages)).
 - **The guide's structure:** it opens with "Miksi tämä sovellus on olemassa?" and the "Käytä omalla harkinnalla" notice (a blockquote that links to the Issues page and the licence).
 - **The guide's links and images:** every `(#id)` link matches a heading slug, every image is an existing `../public/ohje/*.png`, and every "Ohje" link in `index.html` points to an existing section (`maksulinkit`, `kirjanpito`, `maksuvalvonta`).
-- **The names:** the guide, `index.html` and the wiki use the Finnish names; the old ones may appear only where updating from MobilePay Helper 1.2.0 is explained.
-- **Updating from MobilePay Helper 1.2.0:** the values installed copies depend on ([Build and release](Build-and-Release.md#values-that-must-not-change)) and the guide's warning about deleting the data.
+- **The names:** the guide, `index.html`, the app's sources (except comments in `src/domain/bookkeeping/`) and the wiki use the Finnish names. The guide may use the old app name only in its update section, and the wiki only as "MobilePay Helper 1.2.0".
+- **Updating from MobilePay Helper 1.2.0:** the values installed copies depend on ([Build and release](Build-and-Release.md#values-that-must-not-change)) the warning about deleting the data, which the guide and the release notes must give before they tell the user to remove the old app, and the separate tag name of a manual test build.
 - **The wiki:**
   - exactly the planned pages exist, and `Home.md` starts with the overwrite warning;
   - every `Page.md` / `Page.md#anchor` / `#anchor` link resolves to a page and a heading slug, and every `images/…` file exists;

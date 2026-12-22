@@ -5,9 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import guide from '../docs/kayttoohje.md?raw';
 import page from '../index.html?raw';
+import releaseWorkflow from '../.github/workflows/release.yml?raw';
 import tauriConf from '../src-tauri/tauri.conf.json?raw';
 import { headingSlug } from './ui/help/render';
 
+const appSources = import.meta.glob<string>(['./**/*.ts', '!./**/*.test.ts', '!./domain/bookkeeping/**'], { query: '?raw', import: 'default', eager: true });
 const wiki = import.meta.glob<string>('../docs/wiki/*.md', { query: '?raw', import: 'default', eager: true });
 const images = new Set(Object.keys(import.meta.glob('../public/ohje/*.png')));
 const wikiImages = new Set(Object.keys(import.meta.glob('../docs/wiki/images/*')));
@@ -206,6 +208,8 @@ function sections(md: string): { title: string; body: string }[] {
   });
 }
 
+/** Code names such as `taxman` and TaxmanRun stay; the Glossary explains them. */
+const OLD_NAMES_IN_CODE = /MobilePay Helper|Link Generator|Bookkeeper['’]s Helper|The Taxman/;
 const OLD_NAMES = /MobilePay Helper|Link Generator|Bookkeeper['’]s Helper|Taxman/;
 /** The only section that may mention the old app name: how to update from it. */
 const UPGRADE_HEADING = '### Päivitys MobilePay Helperistä';
@@ -220,6 +224,13 @@ describe('docs/kayttoohje.md', () => {
   it('uses the Finnish names, as the app does', () => {
     expect(withoutUpgrade(guide).split('\n').filter((l) => OLD_NAMES.test(l))).toEqual([]);
     expect(page.split('\n').filter((l) => OLD_NAMES.test(l))).toEqual([]);
+  });
+
+  it('uses the Finnish names in the app\'s own texts', () => {
+    expect(Object.keys(appSources)).toContain('./main.ts');
+    const old = Object.entries(appSources).flatMap(([name, code]) =>
+      code.split('\n').filter((l) => OLD_NAMES_IN_CODE.test(l)).map((l) => `${name}: ${l.trim()}`));
+    expect(old).toEqual([]);
   });
 
   it('has a section for every Ohje link in the app', () => {
@@ -374,11 +385,9 @@ describe('docs/wiki', () => {
   });
 
   it('uses the Finnish names', () => {
-    // Code names such as `taxman` and TaxmanRun stay; the Glossary explains them.
-    const oldNames = /MobilePay Helper|Link Generator|Bookkeeper['’]s Helper|The Taxman/;
     const allowed = /MobilePay Helper 1\.2\.0/;
     const old = [...wikiPages].flatMap(([name, md]) =>
-      md.split('\n').filter((l) => oldNames.test(l) && !allowed.test(l)).map((l) => `${name}: ${l.slice(0, 80)}`));
+      md.split('\n').filter((l) => OLD_NAMES_IN_CODE.test(l) && !allowed.test(l)).map((l) => `${name}: ${l.slice(0, 80)}`));
     expect(old).toEqual([]);
   });
 
@@ -455,9 +464,31 @@ describe('updating from MobilePay Helper', () => {
     expect(conf.bundle.linux?.rpm).toMatchObject({ provides: old, conflicts: old, obsoletes: old });
   });
 
-  it('warns about deleting the shared data', () => {
-    const at = guide.indexOf(UPGRADE_HEADING);
-    expect(at).toBeGreaterThan(0);
-    expect(guide.slice(at)).toContain('**älä valitse sovelluksen tietojen poistamista**');
+  /** The text from the update heading to the next heading. */
+  const updateSection = (text: string): string => {
+    const at = text.search(/^ *#{2,3} Päivitys MobilePay Helperistä/m);
+    const rest = at < 0 ? '' : text.slice(at).trimStart();
+    const next = rest.slice(3).search(/^ *#{2,3} /m);
+    return next < 0 ? rest : rest.slice(0, next + 3);
+  };
+
+  it.each([['the guide', guide], ['the release notes', releaseWorkflow]])(
+    'warns in %s about deleting the shared data before telling to remove the old app',
+    (_, text) => {
+      const section = updateSection(text);
+      const warning = section.indexOf('älä valitse sovelluksen tietojen poistamista');
+      const removal = section.indexOf('Poista vanha MobilePay Helper');
+      expect(warning).toBeGreaterThan(0);
+      expect(removal).toBeGreaterThan(warning);
+      // The uninstaller of 1.2.0 is in English.
+      expect(section).toContain('”Delete the application data”');
+      // The exported file is not a full backup.
+      expect(section).toContain('Tiedostossa ei ole tallennettuja linkkejä eikä päätöksiä');
+    },
+  );
+
+  it('builds a manual test run into its own draft, never into a published release', () => {
+    // tauri-action adds the files to any release that already has the tag.
+    expect(releaseWorkflow).toContain("tagName: ${{ github.ref_type == 'tag' && 'v__VERSION__' || 'test-v__VERSION__' }}");
   });
 });
