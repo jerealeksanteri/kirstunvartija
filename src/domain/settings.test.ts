@@ -95,6 +95,31 @@ describe('settings file', () => {
     expect(parsed?.organisation).toEqual(organisation);
   });
 
+  it('imports a settings file exported by MobilePay Helper 1.2.0', () => {
+    const taxman = {
+      salesPoint: '12345',
+      customerNameColumn: 'Asiakkaan nimi',
+      paymentIdColumn: 'PSP-viite',
+      reminderTemplate: 'Hei, maksu {summa} puuttuu.',
+      collectionTemplate: null,
+      mappingTemplates: [{ name: 'Lomake', roles: { Nimi: 'name1' } }],
+    };
+    const { settings, errors } = validateSettings(parseSettings({
+      app: 'mobilepay-helper',
+      version: 3,
+      organisation: { name: 'Esimerkkiyhdistys ry', iban: 'FI21 1234 5600 0007 85', bic: '' },
+      accent: 'violetti',
+      template: null,
+      bookkeeping: DEFAULT_BOOKKEEPING,
+      taxman,
+      salesPoints: [{ label: 'Tapahtumat', number: '12345' }],
+    })!);
+    expect(errors).toEqual({});
+    expect(settings?.organisation.name).toBe('Esimerkkiyhdistys ry');
+    expect(settings?.salesPoints).toMatchObject([{ label: 'Tapahtumat', number: '12345' }]);
+    expect(settings?.taxman).toEqual(taxman);
+  });
+
   it('rejects files that are not settings', () => {
     expect(parseSettings({ foo: 1 })).toBeNull();
     expect(parseSettings('text')).toBeNull();

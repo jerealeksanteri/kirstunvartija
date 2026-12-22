@@ -1,4 +1,4 @@
-/** The Taxman's result cards (one per event) and the run-level list of payments without a reference. */
+/** Maksuvalvonta's result cards (one per event) and the run-level list of payments without a reference. */
 import { centsForClipboard, formatCents } from '../../domain/bookkeeping/values';
 import { formatDate } from '../../domain/format';
 import type { DecisionConflict, EventResult, RegistrantResult, RegistrantStatus, Suggestion } from '../../domain/taxman/match';

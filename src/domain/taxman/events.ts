@@ -23,7 +23,7 @@ export interface UngroupedLink {
 }
 
 const NO_REFERENCE = 'Ei vakioviitettä – ei voi tarkistaa.';
-const NO_DUE = 'Ei eräpäivää – lisää eräpäivä Link Generatorissa.';
+const NO_DUE = 'Ei eräpäivää – lisää eräpäivä Maksulinkeissä.';
 const NOT_YET = 'Eräpäivä ei ole vielä mennyt.';
 const DUE_WARNING = 'Saman viitteen linkeillä on eri eräpäiviä – käytetään myöhäisintä.';
 

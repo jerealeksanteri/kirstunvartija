@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import guide from '../docs/kayttoohje.md?raw';
+import page from '../index.html?raw';
 import { headingSlug } from './ui/help/render';
 
 const wiki = import.meta.glob<string>('../docs/wiki/*.md', { query: '?raw', import: 'default', eager: true });
@@ -23,7 +24,7 @@ const repoFiles = Object.keys(
  * add its fragment here. Fragments avoid the parts that vary (names, dates, amounts).
  */
 const MESSAGES: readonly string[] = [
-  // Bookkeeper's Helper: file list (src/domain/bookkeeping/index.ts, statement.ts, report.ts; src/ui/bookkeeping/view.ts)
+  // Kirjanpito: file list (src/domain/bookkeeping/index.ts, statement.ts, report.ts; src/ui/bookkeeping/view.ts)
   'Tuntematon tiedosto',
   'Tarkista sarakkeiden nimet asetuksista',
   'puuttuu sarake',
@@ -95,11 +96,11 @@ const MESSAGES: readonly string[] = [
   'Anna sarakkeen nimi',
   'Tarkista punaisella merkityt kentät',
   'Asetuksia ei voitu tallentaa tiedostoon',
-  'Tiedosto ei ole MobilePay Helperin asetustiedosto',
+  'Tiedosto ei ole Kirstunvartijan asetustiedosto',
   'Asetukset tuotu – tarkista ja tallenna',
   'Oletukset palautettu',
   'Oletuspohja palautettu',
-  // Link Generator (src/domain/amount.ts, reference.ts, payment.ts, template.ts; src/main.ts, src/ui/summary.ts)
+  // Maksulinkit (src/domain/amount.ts, reference.ts, payment.ts, template.ts; src/main.ts, src/ui/summary.ts)
   'Anna summa muodossa 15 tai 12,50',
   'Summan pitää olla yli 0 €',
   'Vakioviite on numero',
@@ -113,7 +114,7 @@ const MESSAGES: readonly string[] = [
   'Tuntematon kenttä',
   'Pohjassa ei ole maksulinkkiä',
   'ei voi olla eräpäivän jälkeen',
-  // The Taxman: events (src/domain/taxman/events.ts, src/ui/taxman/view.ts)
+  // Maksuvalvonta: events (src/domain/taxman/events.ts, src/ui/taxman/view.ts)
   'eri tapahtumanimiä',
   'eri eräpäiviä',
   'Ei vakioviitettä',
@@ -122,8 +123,8 @@ const MESSAGES: readonly string[] = [
   'Ei tarkistamattomia tapahtumia',
   'Valitse ensin vähintään yksi tapahtuma',
   'Tämän päivän maksut voivat puuttua',
-  // The Taxman: files (src/domain/taxman/payments.ts, registrations.ts, index.ts)
-  'jota The Taxman tarvitsee',
+  // Maksuvalvonta: files (src/domain/taxman/payments.ts, registrations.ts, index.ts)
+  'jota Maksuvalvonta tarvitsee',
   'Tiedoston rivit kattavat vain ajan',
   'Ilmoittautumistiedostoa ei voitu lukea',
   'Lisää tapahtuman ilmoittautumiset',
@@ -133,7 +134,7 @@ const MESSAGES: readonly string[] = [
   'riviä tuntematonta tyyppiä',
   'kuuluu tapahtumiin, joita ei valittu',
   'Tulokset näkyvät tässä',
-  // The Taxman: mapping (src/domain/taxman/mapping.ts, registrations.ts; src/ui/taxman/mapping.ts, src/main.ts)
+  // Maksuvalvonta: mapping (src/domain/taxman/mapping.ts, registrations.ts; src/ui/taxman/mapping.ts, src/main.ts)
   'Lomake ei vaadi kirjautumista',
   'Käytetään pohjaa',
   'ei ole annettu summaa',
@@ -150,7 +151,7 @@ const MESSAGES: readonly string[] = [
   '”ehdotus”',
   'Vahvista summat',
   'Summat vahvistettu',
-  // The Taxman: results (src/domain/taxman/match.ts; src/ui/taxman/results.ts)
+  // Maksuvalvonta: results (src/domain/taxman/match.ts; src/ui/taxman/results.ts)
   'Kaksi yhtä hyvää vaihtoehtoa',
   'Maksussa on tapahtuman',
   'Maksussa on useamman tapahtuman viite',
@@ -173,7 +174,7 @@ const MESSAGES: readonly string[] = [
   'Poista ylimääräinen päätös',
   'Poistetaanko maksun päätös tapahtumista',
   'ei ole valittu, joten et näe sen päätöstä nyt',
-  // The Taxman: copying and decisions (src/ui/taxman/results.ts, view.ts)
+  // Maksuvalvonta: copying and decisions (src/ui/taxman/results.ts, view.ts)
   'maksamattomalla ei ole sähköpostia',
   'vajaasti maksaneella ei ole sähköpostia',
   'Kopioidaanko silti',
@@ -184,9 +185,9 @@ const MESSAGES: readonly string[] = [
   'Sähköpostit kopioitu',
   'Lista kopioitu',
   'Viesti kopioitu',
-  // The Taxman: settings (src/domain/taxman/settings.ts, src/ui/settings-view.ts)
+  // Maksuvalvonta: settings (src/domain/taxman/settings.ts, src/ui/settings-view.ts)
   'Tapahtumamyynnin myyntipaikkaa ei enää löydy',
-  'niin The Taxman tietää, mistä tapahtumamaksut tulevat',
+  'niin Maksuvalvonta tietää, mistä tapahtumamaksut tulevat',
   'Ei tallennettuja pohjia',
 ];
 
@@ -204,7 +205,30 @@ function sections(md: string): { title: string; body: string }[] {
   });
 }
 
+const OLD_NAMES = /MobilePay Helper|Link Generator|Bookkeeper['’]s Helper|Taxman/;
+/** The only section that may mention the old app name: how to update from it. */
+const UPGRADE_HEADING = '### Päivitys MobilePay Helperistä';
+const withoutUpgrade = (md: string): string => {
+  const at = md.indexOf(UPGRADE_HEADING);
+  if (at < 0) return md;
+  const next = md.slice(at + 4).search(/^#{2,3} /m);
+  return md.slice(0, at) + (next < 0 ? '' : md.slice(at + 4 + next));
+};
+
 describe('docs/kayttoohje.md', () => {
+  it('uses the Finnish names, as the app does', () => {
+    expect(withoutUpgrade(guide).split('\n').filter((l) => OLD_NAMES.test(l))).toEqual([]);
+    expect(page.split('\n').filter((l) => OLD_NAMES.test(l))).toEqual([]);
+  });
+
+  it('has a section for every Ohje link in the app', () => {
+    const seen = new Map<string, number>();
+    const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
+    const targets = [...page.matchAll(/href="#\/ohje\/([^"]+)"/g)].map((m) => m[1]!);
+    expect(targets).toEqual(['maksulinkit', 'kirjanpito', 'maksuvalvonta']);
+    expect(targets.filter((id) => !ids.has(id))).toEqual([]);
+  });
+
   it('covers every user-facing message', () => {
     const missing = MESSAGES.filter((m) => !guide.includes(m));
     expect(missing).toEqual([]);
@@ -222,9 +246,9 @@ describe('docs/kayttoohje.md', () => {
   it('has working internal links and images', () => {
     const seen = new Map<string, number>();
     const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
-    expect(ids).toContain('link-generator');
-    expect(ids).toContain('bookkeepers-helper');
-    expect(ids).toContain('the-taxman');
+    expect(ids).toContain('maksulinkit');
+    expect(ids).toContain('kirjanpito');
+    expect(ids).toContain('maksuvalvonta');
 
     const links = [...prose(guide).matchAll(/\]\(#([^)\s]+)\)/g)].map((m) => m[1]!);
     expect(links.length).toBeGreaterThan(0);

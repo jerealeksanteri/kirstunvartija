@@ -106,7 +106,7 @@ export function effectiveSalesPoint(tx: TaxmanSettings, salesPoints: readonly Sa
 }
 
 export function salesPointNotice(tx: TaxmanSettings, salesPoints: readonly SalesPoint[]): string | null {
-  if (!salesPoints.length) return 'Lisää myyntipaikka, niin The Taxman tietää, mistä tapahtumamaksut tulevat.';
+  if (!salesPoints.length) return 'Lisää myyntipaikka, niin Maksuvalvonta tietää, mistä tapahtumamaksut tulevat.';
   const eff = effectiveSalesPoint(tx, salesPoints);
   if (!eff.replaced) return null;
   const sp = salesPoints.find((p) => p.number === eff.value);

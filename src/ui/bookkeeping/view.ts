@@ -1,5 +1,5 @@
 /**
- * Bookkeeper's Helper view: file intake, summary and the cleaned statement. File contents and results live in
+ * Kirjanpito view: file intake, summary and the cleaned statement. File contents and results live in
  * memory only; they are dropped when the route is left and on "Tyhjennä".
  */
 import { detectKind, runBookkeeping, type BookkeepingResult, type BookkeepingRun, type FileKind, type FileStatus, type InputFile } from '../../domain/bookkeeping';

@@ -112,11 +112,11 @@ function showView(id: ViewId): HTMLElement {
   return visibleView;
 }
 
-const TOOL_NAMES = { links: 'Link Generator', bookkeeping: "Bookkeeper's Helper", taxman: 'The Taxman' } as const;
+const TOOL_NAMES = { links: 'Maksulinkit', bookkeeping: 'Kirjanpito', taxman: 'Maksuvalvonta' } as const;
 
 function route(): void {
   const r = parseRoute(location.hash);
-  // The guide keeps Bookkeeper's Helper's and The Taxman's files and results, so you can read it mid-task and come back.
+  // The guide keeps Kirjanpito's and Maksuvalvonta's files and results, so you can read it mid-task and come back.
   if ((r.view !== 'bookkeeping' && r.view !== 'help') || !settings) bookkeepingView.close();
   if ((r.view !== 'taxman' && r.view !== 'help') || !settings) taxmanView.close();
   const setup = !settings;

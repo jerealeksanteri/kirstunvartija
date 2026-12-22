@@ -88,7 +88,7 @@ describe('groupEvents', () => {
     const e = groupEvents([link({ due: '' })], TODAY).events[0]!;
     expect(e.due).toBe('');
     expect(e.selectable).toBe(false);
-    expect(e.blockedReason).toBe('Ei eräpäivää – lisää eräpäivä Link Generatorissa.');
+    expect(e.blockedReason).toBe('Ei eräpäivää – lisää eräpäivä Maksulinkeissä.');
   });
 
   it('selectable only when due < today', () => {

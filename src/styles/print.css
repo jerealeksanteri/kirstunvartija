@@ -20,7 +20,7 @@
   #bk-results > .panel { break-inside: auto; }
 }
 
-/* The Taxman: results on paper without buttons or personal data. */
+/* Maksuvalvonta: results on paper without buttons or personal data. */
 @media print {
   #taxman-view .bk-noprint, #taxman-view .btn, #taxman-view .bk-private { display: none !important; }
   #taxman-view .table-wrap { overflow: visible; }

@@ -1,5 +1,5 @@
 /**
- * The Taxman: reads the payment files, builds the registrants of each selected event and matches the payments to
+ * Maksuvalvonta: reads the payment files, builds the registrants of each selected event and matches the payments to
  * them. File contents stay in memory.
  */
 import type { InputFile } from '../bookkeeping';

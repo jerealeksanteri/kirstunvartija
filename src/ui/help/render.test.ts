@@ -47,8 +47,8 @@ describe('renderHelp', () => {
 
   it('renders the guide with the tool sections', () => {
     const ids = renderHelp(guide).toc.map((t) => t.id);
-    expect(ids).toContain('link-generator');
-    expect(ids).toContain('bookkeepers-helper');
+    expect(ids).toContain('maksulinkit');
+    expect(ids).toContain('kirjanpito');
   });
 });
 

@@ -1,4 +1,4 @@
-/** Turns the OP statement and the MobilePay report into one list of payments for The Taxman. */
+/** Turns the OP statement and the MobilePay report into one list of payments for Maksuvalvonta. */
 import { readCsv, matchColumns } from '../bookkeeping/csv';
 import { detectKind, unknownError, UNREADABLE, type InputFile } from '../bookkeeping/index';
 import { parseReport } from '../bookkeeping/report';
@@ -125,7 +125,7 @@ export function readPaymentFiles(
           statuses.push(
             status(f.name, kind, {
               rows,
-              error: `Raportista puuttuu sarake ${extra.missing[0]}, jota The Taxman tarvitsee. Lataa raportti uudelleen ja valitse latauksessa Henkilökohtaiset tiedot.`,
+              error: `Raportista puuttuu sarake ${extra.missing[0]}, jota Maksuvalvonta tarvitsee. Lataa raportti uudelleen ja valitse latauksessa Henkilökohtaiset tiedot.`,
             }),
           );
           continue;

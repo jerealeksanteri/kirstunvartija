@@ -621,7 +621,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .help__content .callout p { margin: 0; }
 .help__content .callout p + p { margin-top: 8px; }
 
-/* The Taxman */
+/* Maksuvalvonta */
 .tx-group { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
 .tx-event { padding: 6px 0; }
 .tx-event.is-blocked { color: var(--ink-subtle); }
@@ -641,7 +641,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .tx-template__row { display: flex; gap: 8px; align-items: center; }
 .tx-template__row .input { max-width: 260px; }
 
-/* The Taxman: result cards */
+/* Maksuvalvonta: result cards */
 .tx-card + .tx-card, #tx-results + #tx-unmatched { margin-top: 0; }
 #tx-results, #tx-unmatched { display: grid; gap: 16px; }
 #tx-results:empty, #tx-unmatched:empty { display: none; }

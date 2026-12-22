@@ -7,7 +7,7 @@ describe('parseRoute', () => {
     expect(parseRoute('#/')).toEqual({ view: 'menu' });
     expect(parseRoute('#/linkit')).toEqual({ view: 'links' });
     expect(parseRoute('#/kirjanpito')).toEqual({ view: 'bookkeeping' });
-    expect(parseRoute('#/perinta')).toEqual({ view: 'taxman' });
+    expect(parseRoute('#/maksuvalvonta')).toEqual({ view: 'taxman' });
     expect(parseRoute('#/asetukset')).toEqual({ view: 'settings', template: false });
     expect(parseRoute('#/asetukset/pohja')).toEqual({ view: 'settings', template: true });
   });
@@ -19,5 +19,6 @@ describe('parseRoute', () => {
 
   it('falls back to the menu for unknown hashes', () => {
     expect(parseRoute('#/tuntematon')).toEqual({ view: 'menu' });
+    expect(parseRoute('#/perinta')).toEqual({ view: 'menu' });
   });
 });

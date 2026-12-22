@@ -95,7 +95,7 @@ describe('effectiveSalesPoint and salesPointNotice', () => {
   });
 
   it('asks for a sales point when there are none', () => {
-    expect(salesPointNotice(defaultTaxman([]), [])).toBe('Lisää myyntipaikka, niin The Taxman tietää, mistä tapahtumamaksut tulevat.');
+    expect(salesPointNotice(defaultTaxman([]), [])).toBe('Lisää myyntipaikka, niin Maksuvalvonta tietää, mistä tapahtumamaksut tulevat.');
   });
 });
 

@@ -1,4 +1,4 @@
-import { APP_VERSION } from '../../config';
+import { APP_NAME, APP_VERSION } from '../../config';
 import { openExternal } from '../../services/platform';
 import { byId, el } from '../dom';
 import { toast } from '../toast';
@@ -16,7 +16,7 @@ export function createHelpView(): HelpView {
 
   function render(): void {
     const { html, toc } = renderHelp(guide);
-    byId('help-version').textContent = `MobilePay Helper, versio ${APP_VERSION}`;
+    byId('help-version').textContent = `${APP_NAME}, versio ${APP_VERSION}`;
     byId('help-content').innerHTML = html; // our own bundled Markdown, not user input
 
     // The # title is not in the toc; ### entries nest under the preceding ##.

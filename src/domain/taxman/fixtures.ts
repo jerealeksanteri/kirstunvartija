@@ -1,4 +1,4 @@
-/** Test fixtures for The Taxman: Forms exports, OP statements and domain objects. Fake data only. */
+/** Test fixtures for Maksuvalvonta: Forms exports, OP statements and domain objects. Fake data only. */
 import { strToU8, zipSync } from 'fflate';
 import type { TaxEvent } from './events';
 import { nameWords } from './names';
@@ -109,7 +109,7 @@ const TAX_OP_HEADER = [
 
 const quoteCell = (v: string) => (/[";\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
-/** An OP statement like Bookkeeper's Helper's `opCsv`, but the caller sets the archive id. */
+/** An OP statement like Kirjanpito's `opCsv`, but the caller sets the archive id. */
 export function taxOpCsv(rows: TaxOpRow[]): Uint8Array {
   const lines = rows.map((r) =>
     [
