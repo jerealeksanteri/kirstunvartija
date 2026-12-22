@@ -4,7 +4,7 @@ version = "0.0.0" # the app version comes from package.json (see tauri.conf.json
 description = "Kirstunvartija desktop app: payment links, bookkeeping aid and payment monitoring"
 authors = []
 license = "MIT"
-repository = "https://github.com/jerealeksanteri/mobilepay-helper"
+repository = "https://github.com/jerealeksanteri/kirstunvartija"
 edition = "2024"
 rust-version = "1.92"
 

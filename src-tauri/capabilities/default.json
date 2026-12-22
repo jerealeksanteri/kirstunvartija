@@ -12,7 +12,7 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         { "url": "https://mobilepay.fi/*" },
-        { "url": "https://github.com/jerealeksanteri/mobilepay-helper/*" }
+        { "url": "https://github.com/jerealeksanteri/kirstunvartija/*" }
       ]
     }
   ]
