@@ -373,6 +373,15 @@ describe('docs/wiki', () => {
     expect(WIKI_PAGES.filter((p) => p !== '_Sidebar' && !targets.has(p))).toEqual([]);
   });
 
+  it('uses the Finnish names', () => {
+    // Code names such as `taxman` and TaxmanRun stay; the Glossary explains them.
+    const oldNames = /MobilePay Helper|Link Generator|Bookkeeper['’]s Helper|The Taxman/;
+    const allowed = /MobilePay Helper 1\.2\.0/;
+    const old = [...wikiPages].flatMap(([name, md]) =>
+      md.split('\n').filter((l) => oldNames.test(l) && !allowed.test(l)).map((l) => `${name}: ${l.slice(0, 80)}`));
+    expect(old).toEqual([]);
+  });
+
   it('finds unlinked Glossary terms', () => {
     const terms = ['tiliote', 'viite', 'tosite', 'Tuonti-tosite', 'OP'];
     expect(unlinkedTerms('A tiliote and `viite`. Tilitysviite, Tuonti-tosite.', terms)).toEqual(['tiliote', 'Tuonti-tosite']);

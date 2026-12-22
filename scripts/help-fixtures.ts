@@ -1,7 +1,7 @@
 /**
  * Writes realistic, invented files for the user guide screenshots:
- *   Bookkeeper's Helper: tiliote.csv, mobilepay-raportti.csv, mobilepay-raportti-kesken.csv
- *   The Taxman: taxman-mobilepay.csv, taxman-tiliote.csv, ilmoittautumiset-pikkujoulut.xlsx,
+ *   Kirjanpito: tiliote.csv, mobilepay-raportti.csv, mobilepay-raportti-kesken.csv
+ *   Maksuvalvonta: taxman-mobilepay.csv, taxman-tiliote.csv, ilmoittautumiset-pikkujoulut.xlsx,
  *               ilmoittautumiset-sitsit.xlsx, taxman-linkit.json (saved links for localStorage)
  * Usage: npm run help:fixtures -- [out-dir]   (default ./help-fixtures, which is git-ignored)
  */
@@ -99,7 +99,7 @@ writeFileSync(join(outDir, 'mobilepay-raportti.csv'), mpCsv(all));
 writeFileSync(join(outDir, 'mobilepay-raportti-kesken.csv'), mpCsv(kesken));
 console.log(`Wrote 3 files to ${outDir} (${rows.length} statement rows, ${all.length} report rows).`);
 
-/* ------------------------------------------------------------------------------------------------ The Taxman */
+/* ------------------------------------------------------------------------------------------------ Maksuvalvonta */
 // Two events whose due dates have passed, dated relative to today so the files always cover the download range:
 // 1834 Pikkujoulut (15,00 € members / 20,00 € others) and 1847 Sitsit (12,00 €). 1863 Kevätretki is not due yet,
 // 1821 Syysristeily is already checked, and one link has no reference.
@@ -198,4 +198,4 @@ writeFileSync(join(outDir, 'taxman-tiliote.csv'), taxStatement);
 writeFileSync(join(outDir, 'ilmoittautumiset-pikkujoulut.xlsx'), formsExport(pikkujoulut, serial(day(-39))));
 writeFileSync(join(outDir, 'ilmoittautumiset-sitsit.xlsx'), formsExport(sitsitRows, serial(day(-29))));
 writeFileSync(join(outDir, 'taxman-linkit.json'), JSON.stringify(links));
-console.log(`Wrote 5 Taxman files to ${outDir} (${links.length} saved links, ${mpRows.length} MobilePay payments, today ${today}).`);
+console.log(`Wrote 5 Maksuvalvonta files to ${outDir} (${links.length} saved links, ${mpRows.length} MobilePay payments, today ${today}).`);

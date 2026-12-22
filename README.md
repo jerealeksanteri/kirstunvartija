@@ -1,8 +1,8 @@
-# MobilePay Helper
+# Kirstunvartija
 
-MobilePay Helper bundles three tools for associations (yhdistykset): a payment-link tool (MobilePay payment links, QR codes and e-mail-ready payment instructions), a bookkeeping aid that turns MobilePay reports and a bank statement into settlement summaries, and a payment tracker that checks which event registrants have paid. Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
+Kirstunvartija ("keeper of the chest") bundles three tools for associations (yhdistykset): a payment-link tool (MobilePay payment links, QR codes and e-mail-ready payment instructions), a bookkeeping aid that turns MobilePay reports and a bank statement into settlement summaries, and a payment tracker that checks which event registrants have paid. Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
 
-Everything (settings, saved links and The Taxman's manual decisions) is stored in the browser's localStorage only. Nothing is sent anywhere. Files dropped into the Bookkeeper's Helper and The Taxman are handled only in memory (see below).
+Everything (settings, saved links and Maksuvalvonta's manual decisions) is stored in the browser's localStorage only. Nothing is sent anywhere. Files dropped into Kirjanpito and Maksuvalvonta are handled only in memory (see below).
 
 ## Features
 
@@ -11,11 +11,11 @@ Everything (settings, saved links and The Taxman's manual decisions) is stored i
 - **Payment instructions:** bilingual (FI/EN) by default. They copy as formatted e-mail (Gmail/Outlook) with a plain-text fallback.
 - **Custom instruction template (optional):** placeholders, simple formatting, and a live preview. Edit under *Asetukset → Maksuohjepohja*.
 - **Themes:** seven accent colour packs, plus light/dark mode (top bar).
-- **Bookkeeper's Helper:** cleans the monthly bank statement and settles MobilePay reports (see below).
-- **The Taxman:** checks which of an event's registrants have paid (see below).
+- **Kirjanpito:** cleans the monthly bank statement and settles MobilePay reports (see below).
+- **Maksuvalvonta:** checks which of an event's registrants have paid (see below).
 - **Backup:** export/import settings as a JSON file, e.g. to hand over to the next treasurer.
 
-## Bookkeeper's Helper
+## Kirjanpito
 
 A second tool for the treasurer or bookkeeper. Drop in the month's OP bank statement and the MobilePay settlement reports, and it produces:
 
@@ -36,7 +36,7 @@ Downloads stay blocked until every removed statement row has a matching voucher 
 
 The recognition rules and column names live under *Asetukset → Kirjanpito*. Change them only if OP or MobilePay change their file formats.
 
-## The Taxman
+## Maksuvalvonta
 
 A third tool for checking event payments. An event is the group of saved links that share a vakioviite. Drop in the MS Forms registration export (XLSX), the MobilePay report and the OP statement for the period shown, and it lists per event:
 
@@ -49,15 +49,17 @@ It gives copyable BCC lists and reminder and collection messages from editable t
 
 **Privacy:** files are processed only in memory. The treasurer's manual decisions contain names, so they are stored locally until the event is marked checked, and then deleted. They are never included in the settings file.
 
-See the user guide (*Ohje → The Taxman*) and the wiki page [Payment tracking](https://github.com/jerealeksanteri/mobilepay-helper/wiki/Payment-Tracking).
+See the user guide (*Ohje → Maksuvalvonta*) and the wiki page [Payment tracking](https://github.com/jerealeksanteri/mobilepay-helper/wiki/Payment-Tracking).
 
 ## Download
 
 Installers for macOS (Apple Silicon and Intel), Windows and Linux are on the [Releases page](https://github.com/jerealeksanteri/mobilepay-helper/releases/latest).
 
+Updating from MobilePay Helper 1.2.0 or earlier? The data carries over, but read [the update instructions](docs/kayttoohje.md#päivitys-mobilepay-helperistä) before you remove the old app.
+
 The builds are not signed with paid developer certificates, so the first launch shows a warning:
 
-- **macOS:** open the app once, dismiss the warning, then choose *System Settings → Privacy & Security → Open Anyway*. If macOS says the app is damaged, run `xattr -cr "/Applications/MobilePay Helper.app"`.
+- **macOS:** open the app once, dismiss the warning, then choose *System Settings → Privacy & Security → Open Anyway*. If macOS says the app is damaged, run `xattr -cr "/Applications/Kirstunvartija.app"`.
 - **Windows:** in the SmartScreen dialog, choose *More info → Run anyway*.
 - **Linux:** make the AppImage executable (`chmod +x`), or install the `.deb` / `.rpm`.
 
