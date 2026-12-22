@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import guide from '../docs/kayttoohje.md?raw';
 import page from '../index.html?raw';
+import tauriConf from '../src-tauri/tauri.conf.json?raw';
 import { headingSlug } from './ui/help/render';
 
 const wiki = import.meta.glob<string>('../docs/wiki/*.md', { query: '?raw', import: 'default', eager: true });
@@ -426,5 +427,28 @@ describe('no real-looking data in the docs', () => {
       const found = (text.match(IBAN) ?? []).map((s) => s.replace(/ /g, '')).filter((s) => s !== TEST_IBAN);
       expect(found, file).toEqual([]);
     }
+  });
+});
+
+describe('updating from MobilePay Helper', () => {
+  const conf = JSON.parse(tauriConf);
+
+  it('keeps the identifier, which names the folder of the stored data', () => {
+    expect(conf.identifier).toBe('io.github.jerealeksanteri.mobilepay-helper');
+    expect(conf.productName).toBe('Kirstunvartija');
+    expect(conf.app.windows[0].title).toBe('Kirstunvartija');
+  });
+
+  it('replaces the old package where the installer can', () => {
+    expect(conf.bundle.windows?.wix?.upgradeCode).toBe('d3e3c2c8-4b8a-55b2-a3c8-19f74ab4a872');
+    const old = ['mobile-pay-helper'];
+    expect(conf.bundle.linux?.deb).toMatchObject({ provides: old, conflicts: old, replaces: old });
+    expect(conf.bundle.linux?.rpm).toMatchObject({ provides: old, conflicts: old, obsoletes: old });
+  });
+
+  it('warns about deleting the shared data', () => {
+    const at = guide.indexOf(UPGRADE_HEADING);
+    expect(at).toBeGreaterThan(0);
+    expect(guide.slice(at)).toContain('**älä valitse sovelluksen tietojen poistamista**');
   });
 });

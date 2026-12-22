@@ -1025,6 +1025,16 @@ Kirjanpito-työkalu käyttää raportista vain summia, päivämääriä, rivityy
 
 ## Usein kysyttyä ja vianmääritys
 
+### Päivitys MobilePay Helperistä
+
+Sovelluksen nimi oli versioon 1.2.0 asti MobilePay Helper. Asetukset, tallennetut linkit ja päätökset ovat uudessa versiossa valmiina.
+
+1. Avaa vanha sovellus ja vie asetukset varmuuden vuoksi tiedostoon: **Asetukset → Vie asetukset**.
+2. Asenna Kirstunvartija ja tarkista, että asetukset ja tallennetut linkit näkyvät.
+3. Poista vanha MobilePay Helper, jos se on yhä koneella.
+
+> Kun poistat vanhan sovelluksen Windowsista, **älä valitse sovelluksen tietojen poistamista**. Uusi versio käyttää samoja tietoja, joten ne katoaisivat siitäkin.
+
 ### Sovellus ei aukea macOS:llä
 
 Sovellusta ei ole allekirjoitettu maksullisella kehittäjävarmenteella, joten macOS varoittaa ensimmäisellä kerralla.

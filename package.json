@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.2.0",
   "license": "MIT",
-  "description": "MobilePay Helper: MobilePay-maksulinkit, QR-koodit, tiliotteen kirjanpitoapu ja tapahtumamaksujen tarkistus yhdistyksille.",
+  "description": "Kirstunvartija: MobilePay-maksulinkit, QR-koodit, tiliotteen kirjanpitoapu ja tapahtumamaksujen tarkistus yhdistyksille.",
   "type": "module",
   "scripts": {
     "dev": "vite",

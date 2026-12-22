@@ -94,12 +94,22 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: MobilePay Helper v__VERSION__
+          releaseName: Kirstunvartija v__VERSION__
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
           releaseBody: |
-            Kolme työkalua: Link Generator (maksulinkit, QR-koodit ja maksuohjeet), Bookkeeper's Helper (OP-tiliote ja MobilePay-raportit Kitsas-tuontia varten) ja The Taxman (tapahtuman ilmoittautuneiden maksujen tarkistus).
+            Kolme työkalua: Maksulinkit (maksulinkit, QR-koodit ja maksuohjeet), Kirjanpito (OP-tiliote ja MobilePay-raportit Kitsas-tuontia varten) ja Maksuvalvonta (tapahtuman ilmoittautuneiden maksujen tarkistus).
+
+            ## Päivitys MobilePay Helperistä (1.2.0 tai vanhempi)
+
+            Sovelluksen nimi oli aiemmin MobilePay Helper. Asetukset, tallennetut linkit ja päätökset ovat uudessa versiossa valmiina.
+
+            1. Avaa vanha sovellus ja vie asetukset varmuuden vuoksi tiedostoon: *Asetukset → Vie asetukset*.
+            2. Asenna Kirstunvartija ja tarkista, että asetukset ja tallennetut linkit näkyvät.
+            3. Poista vanha MobilePay Helper, jos se on yhä koneella.
+
+            **Kun poistat vanhan sovelluksen Windowsista, älä valitse sovelluksen tietojen poistamista.** Uusi versio käyttää samoja tietoja, joten ne katoaisivat siitäkin.
 
             ## Lataus
 
@@ -113,7 +123,7 @@ jobs:
 
             Sovellusta ei ole allekirjoitettu maksullisilla kehittäjävarmenteilla, joten käyttöjärjestelmä varoittaa ensimmäisellä kerralla:
 
-            - **macOS:** avaa sovellus kerran, sulje varoitus, ja valitse *Järjestelmäasetukset → Tietosuoja ja turvallisuus → Avaa silti*. Jos macOS sanoo sovelluksen olevan vahingoittunut, aja Päätteessä `xattr -cr "/Applications/MobilePay Helper.app"`.
+            - **macOS:** avaa sovellus kerran, sulje varoitus, ja valitse *Järjestelmäasetukset → Tietosuoja ja turvallisuus → Avaa silti*. Jos macOS sanoo sovelluksen olevan vahingoittunut, aja Päätteessä `xattr -cr "/Applications/Kirstunvartija.app"`.
             - **Windows:** SmartScreen-ikkunassa valitse *Lisätietoja → Suorita silti*.
             - **Linux (AppImage):** anna tiedostolle suoritusoikeus (`chmod +x`) ja käynnistä.
 
