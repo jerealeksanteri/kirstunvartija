@@ -4,8 +4,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import guide from '../docs/kayttoohje.md?raw';
+import page from '../index.html?raw';
+import releaseWorkflow from '../.github/workflows/release.yml?raw';
+import tauriConf from '../src-tauri/tauri.conf.json?raw';
 import { headingSlug } from './ui/help/render';
 
+const appSources = import.meta.glob<string>(['./**/*.ts', '!./**/*.test.ts', '!./domain/bookkeeping/**'], { query: '?raw', import: 'default', eager: true });
 const wiki = import.meta.glob<string>('../docs/wiki/*.md', { query: '?raw', import: 'default', eager: true });
 const images = new Set(Object.keys(import.meta.glob('../public/ohje/*.png')));
 const wikiImages = new Set(Object.keys(import.meta.glob('../docs/wiki/images/*')));
@@ -23,7 +27,7 @@ const repoFiles = Object.keys(
  * add its fragment here. Fragments avoid the parts that vary (names, dates, amounts).
  */
 const MESSAGES: readonly string[] = [
-  // Bookkeeper's Helper: file list (src/domain/bookkeeping/index.ts, statement.ts, report.ts; src/ui/bookkeeping/view.ts)
+  // Kirjanpito: file list (src/domain/bookkeeping/index.ts, statement.ts, report.ts; src/ui/bookkeeping/view.ts)
   'Tuntematon tiedosto',
   'Tarkista sarakkeiden nimet asetuksista',
   'puuttuu sarake',
@@ -95,11 +99,11 @@ const MESSAGES: readonly string[] = [
   'Anna sarakkeen nimi',
   'Tarkista punaisella merkityt kentät',
   'Asetuksia ei voitu tallentaa tiedostoon',
-  'Tiedosto ei ole MobilePay Helperin asetustiedosto',
+  'Tiedosto ei ole Kirstunvartijan asetustiedosto',
   'Asetukset tuotu – tarkista ja tallenna',
   'Oletukset palautettu',
   'Oletuspohja palautettu',
-  // Link Generator (src/domain/amount.ts, reference.ts, payment.ts, template.ts; src/main.ts, src/ui/summary.ts)
+  // Maksulinkit (src/domain/amount.ts, reference.ts, payment.ts, template.ts; src/main.ts, src/ui/summary.ts)
   'Anna summa muodossa 15 tai 12,50',
   'Summan pitää olla yli 0 €',
   'Vakioviite on numero',
@@ -113,7 +117,7 @@ const MESSAGES: readonly string[] = [
   'Tuntematon kenttä',
   'Pohjassa ei ole maksulinkkiä',
   'ei voi olla eräpäivän jälkeen',
-  // The Taxman: events (src/domain/taxman/events.ts, src/ui/taxman/view.ts)
+  // Maksuvalvonta: events (src/domain/taxman/events.ts, src/ui/taxman/view.ts)
   'eri tapahtumanimiä',
   'eri eräpäiviä',
   'Ei vakioviitettä',
@@ -122,8 +126,8 @@ const MESSAGES: readonly string[] = [
   'Ei tarkistamattomia tapahtumia',
   'Valitse ensin vähintään yksi tapahtuma',
   'Tämän päivän maksut voivat puuttua',
-  // The Taxman: files (src/domain/taxman/payments.ts, registrations.ts, index.ts)
-  'jota The Taxman tarvitsee',
+  // Maksuvalvonta: files (src/domain/taxman/payments.ts, registrations.ts, index.ts)
+  'jota Maksuvalvonta tarvitsee',
   'Tiedoston rivit kattavat vain ajan',
   'Ilmoittautumistiedostoa ei voitu lukea',
   'Lisää tapahtuman ilmoittautumiset',
@@ -133,7 +137,7 @@ const MESSAGES: readonly string[] = [
   'riviä tuntematonta tyyppiä',
   'kuuluu tapahtumiin, joita ei valittu',
   'Tulokset näkyvät tässä',
-  // The Taxman: mapping (src/domain/taxman/mapping.ts, registrations.ts; src/ui/taxman/mapping.ts, src/main.ts)
+  // Maksuvalvonta: mapping (src/domain/taxman/mapping.ts, registrations.ts; src/ui/taxman/mapping.ts, src/main.ts)
   'Lomake ei vaadi kirjautumista',
   'Käytetään pohjaa',
   'ei ole annettu summaa',
@@ -150,7 +154,7 @@ const MESSAGES: readonly string[] = [
   '”ehdotus”',
   'Vahvista summat',
   'Summat vahvistettu',
-  // The Taxman: results (src/domain/taxman/match.ts; src/ui/taxman/results.ts)
+  // Maksuvalvonta: results (src/domain/taxman/match.ts; src/ui/taxman/results.ts)
   'Kaksi yhtä hyvää vaihtoehtoa',
   'Maksussa on tapahtuman',
   'Maksussa on useamman tapahtuman viite',
@@ -173,7 +177,7 @@ const MESSAGES: readonly string[] = [
   'Poista ylimääräinen päätös',
   'Poistetaanko maksun päätös tapahtumista',
   'ei ole valittu, joten et näe sen päätöstä nyt',
-  // The Taxman: copying and decisions (src/ui/taxman/results.ts, view.ts)
+  // Maksuvalvonta: copying and decisions (src/ui/taxman/results.ts, view.ts)
   'maksamattomalla ei ole sähköpostia',
   'vajaasti maksaneella ei ole sähköpostia',
   'Kopioidaanko silti',
@@ -184,9 +188,9 @@ const MESSAGES: readonly string[] = [
   'Sähköpostit kopioitu',
   'Lista kopioitu',
   'Viesti kopioitu',
-  // The Taxman: settings (src/domain/taxman/settings.ts, src/ui/settings-view.ts)
+  // Maksuvalvonta: settings (src/domain/taxman/settings.ts, src/ui/settings-view.ts)
   'Tapahtumamyynnin myyntipaikkaa ei enää löydy',
-  'niin The Taxman tietää, mistä tapahtumamaksut tulevat',
+  'niin Maksuvalvonta tietää, mistä tapahtumamaksut tulevat',
   'Ei tallennettuja pohjia',
 ];
 
@@ -204,7 +208,39 @@ function sections(md: string): { title: string; body: string }[] {
   });
 }
 
+/** Code names such as `taxman` and TaxmanRun stay; the Glossary explains them. */
+const OLD_NAMES_IN_CODE = /MobilePay Helper|Link Generator|Bookkeeper['’]s Helper|The Taxman/;
+const OLD_NAMES = /MobilePay Helper|Link Generator|Bookkeeper['’]s Helper|Taxman/;
+/** The only section that may mention the old app name: how to update from it. */
+const UPGRADE_HEADING = '### Päivitys MobilePay Helperistä';
+const withoutUpgrade = (md: string): string => {
+  const at = md.indexOf(UPGRADE_HEADING);
+  if (at < 0) return md;
+  const next = md.slice(at + 4).search(/^#{2,3} /m);
+  return md.slice(0, at) + (next < 0 ? '' : md.slice(at + 4 + next));
+};
+
 describe('docs/kayttoohje.md', () => {
+  it('uses the Finnish names, as the app does', () => {
+    expect(withoutUpgrade(guide).split('\n').filter((l) => OLD_NAMES.test(l))).toEqual([]);
+    expect(page.split('\n').filter((l) => OLD_NAMES.test(l))).toEqual([]);
+  });
+
+  it('uses the Finnish names in the app\'s own texts', () => {
+    expect(Object.keys(appSources)).toContain('./main.ts');
+    const old = Object.entries(appSources).flatMap(([name, code]) =>
+      code.split('\n').filter((l) => OLD_NAMES_IN_CODE.test(l)).map((l) => `${name}: ${l.trim()}`));
+    expect(old).toEqual([]);
+  });
+
+  it('has a section for every Ohje link in the app', () => {
+    const seen = new Map<string, number>();
+    const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
+    const targets = [...page.matchAll(/href="#\/ohje\/([^"]+)"/g)].map((m) => m[1]!);
+    expect(targets).toEqual(['maksulinkit', 'kirjanpito', 'maksuvalvonta']);
+    expect(targets.filter((id) => !ids.has(id))).toEqual([]);
+  });
+
   it('covers every user-facing message', () => {
     const missing = MESSAGES.filter((m) => !guide.includes(m));
     expect(missing).toEqual([]);
@@ -222,9 +258,9 @@ describe('docs/kayttoohje.md', () => {
   it('has working internal links and images', () => {
     const seen = new Map<string, number>();
     const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
-    expect(ids).toContain('link-generator');
-    expect(ids).toContain('bookkeepers-helper');
-    expect(ids).toContain('the-taxman');
+    expect(ids).toContain('maksulinkit');
+    expect(ids).toContain('kirjanpito');
+    expect(ids).toContain('maksuvalvonta');
 
     const links = [...prose(guide).matchAll(/\]\(#([^)\s]+)\)/g)].map((m) => m[1]!);
     expect(links.length).toBeGreaterThan(0);
@@ -348,6 +384,13 @@ describe('docs/wiki', () => {
     expect(WIKI_PAGES.filter((p) => p !== '_Sidebar' && !targets.has(p))).toEqual([]);
   });
 
+  it('uses the Finnish names', () => {
+    const allowed = /MobilePay Helper 1\.2\.0/;
+    const old = [...wikiPages].flatMap(([name, md]) =>
+      md.split('\n').filter((l) => OLD_NAMES_IN_CODE.test(l) && !allowed.test(l)).map((l) => `${name}: ${l.slice(0, 80)}`));
+    expect(old).toEqual([]);
+  });
+
   it('finds unlinked Glossary terms', () => {
     const terms = ['tiliote', 'viite', 'tosite', 'Tuonti-tosite', 'OP'];
     expect(unlinkedTerms('A tiliote and `viite`. Tilitysviite, Tuonti-tosite.', terms)).toEqual(['tiliote', 'Tuonti-tosite']);
@@ -402,5 +445,50 @@ describe('no real-looking data in the docs', () => {
       const found = (text.match(IBAN) ?? []).map((s) => s.replace(/ /g, '')).filter((s) => s !== TEST_IBAN);
       expect(found, file).toEqual([]);
     }
+  });
+});
+
+describe('updating from MobilePay Helper', () => {
+  const conf = JSON.parse(tauriConf);
+
+  it('keeps the identifier, which names the folder of the stored data', () => {
+    expect(conf.identifier).toBe('io.github.jerealeksanteri.mobilepay-helper');
+    expect(conf.productName).toBe('Kirstunvartija');
+    expect(conf.app.windows[0].title).toBe('Kirstunvartija');
+  });
+
+  it('replaces the old package where the installer can', () => {
+    expect(conf.bundle.windows?.wix?.upgradeCode).toBe('d3e3c2c8-4b8a-55b2-a3c8-19f74ab4a872');
+    const old = ['mobile-pay-helper'];
+    expect(conf.bundle.linux?.deb).toMatchObject({ provides: old, conflicts: old, replaces: old });
+    expect(conf.bundle.linux?.rpm).toMatchObject({ provides: old, conflicts: old, obsoletes: old });
+  });
+
+  /** The text from the update heading to the next heading. */
+  const updateSection = (text: string): string => {
+    const at = text.search(/^ *#{2,3} Päivitys MobilePay Helperistä/m);
+    const rest = at < 0 ? '' : text.slice(at).trimStart();
+    const next = rest.slice(3).search(/^ *#{2,3} /m);
+    return next < 0 ? rest : rest.slice(0, next + 3);
+  };
+
+  it.each([['the guide', guide], ['the release notes', releaseWorkflow]])(
+    'warns in %s about deleting the shared data before telling to remove the old app',
+    (_, text) => {
+      const section = updateSection(text);
+      const warning = section.indexOf('älä valitse sovelluksen tietojen poistamista');
+      const removal = section.indexOf('Poista vanha MobilePay Helper');
+      expect(warning).toBeGreaterThan(0);
+      expect(removal).toBeGreaterThan(warning);
+      // The uninstaller of 1.2.0 is in English.
+      expect(section).toContain('”Delete the application data”');
+      // The exported file is not a full backup.
+      expect(section).toContain('Tiedostossa ei ole tallennettuja linkkejä eikä päätöksiä');
+    },
+  );
+
+  it('builds a manual test run into its own draft, never into a published release', () => {
+    // tauri-action adds the files to any release that already has the tag.
+    expect(releaseWorkflow).toContain("tagName: ${{ github.ref_type == 'tag' && 'v__VERSION__' || 'test-v__VERSION__' }}");
   });
 });

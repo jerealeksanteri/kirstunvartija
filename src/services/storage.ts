@@ -71,7 +71,7 @@ export function storeSavedLinks(list: readonly SavedLink[]): void {
   writeJson(STORAGE_KEYS.saved, list);
 }
 
-/* --------------------------------------------------------------- The Taxman */
+/* --------------------------------------------------------------- Maksuvalvonta */
 
 export function loadTaxmanState(): TaxmanState {
   try {

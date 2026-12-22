@@ -72,7 +72,7 @@ const PLACEHOLDER = /\{\s*([\p{L}_]+)\s*(?::([^}]*))?\}/gu;
 const BUTTON_LINE = /^\{\s*painike\s*(?::([^}]*))?\}$/iu;
 const DEFAULT_BUTTON_LABEL = 'Maksa MobilePaylla';
 
-/** Placeholders of The Taxman's messages: the payment keys plus the recipient's name. */
+/** Placeholders of Maksuvalvonta's messages: the payment keys plus the recipient's name. */
 export const MESSAGE_KEYS: readonly string[] = [...PLACEHOLDER_KEYS, 'nimi'];
 
 type Values = Readonly<Record<string, string>>;

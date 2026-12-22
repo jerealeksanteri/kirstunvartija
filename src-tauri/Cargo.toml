@@ -1,7 +1,7 @@
 [package]
 name = "mobilepay-helper"
 version = "0.0.0" # the app version comes from package.json (see tauri.conf.json)
-description = "MobilePay Helper desktop app: payment links and bookkeeping aid"
+description = "Kirstunvartija desktop app: payment links, bookkeeping aid and payment monitoring"
 authors = []
 license = "MIT"
 repository = "https://github.com/jerealeksanteri/mobilepay-helper"

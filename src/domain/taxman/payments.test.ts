@@ -104,7 +104,7 @@ describe('MobilePay payments', () => {
     const r = read(['r.csv', mpCsv([sale()], { omit: ['Asiakkaan nimi'] })]);
     expect(r.payments).toEqual([]);
     expect(r.hasReport).toBe(false);
-    expect(r.files[0]).toMatchObject({ ok: false, error: 'Raportista puuttuu sarake Asiakkaan nimi, jota The Taxman tarvitsee. Lataa raportti uudelleen ja valitse latauksessa Henkilökohtaiset tiedot.' });
+    expect(r.files[0]).toMatchObject({ ok: false, error: 'Raportista puuttuu sarake Asiakkaan nimi, jota Maksuvalvonta tarvitsee. Lataa raportti uudelleen ja valitse latauksessa Henkilökohtaiset tiedot.' });
   });
 });
 

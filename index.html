@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MobilePay Helper</title>
-  <meta name="description" content="MobilePay Helper: maksulinkkien, QR-koodien ja maksuohjeiden koostaminen sekä MobilePay-raporttien kirjanpitoaineisto yhdistyksen rahastonhoitajalle.">
+  <title>Kirstunvartija</title>
+  <meta name="description" content="Kirstunvartija: maksulinkkien, QR-koodien ja maksuohjeiden koostaminen sekä MobilePay-raporttien kirjanpitoaineisto yhdistyksen rahastonhoitajalle.">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141922" media="(prefers-color-scheme: dark)">
   <!-- Replaced at runtime with the chosen accent colour -->
@@ -45,7 +45,7 @@
     <div class="container topbar__inner">
       <a class="brand" href="#/">
         <span class="brand__mark" aria-hidden="true"><svg class="icon"><use href="#i-link"/></svg></span>
-        <span class="brand__name">MobilePay Helper</span>
+        <span class="brand__name">Kirstunvartija</span>
         <span class="brand__sep" id="brand-sep" aria-hidden="true" hidden>/</span>
         <span class="brand__org" id="brand-org"></span>
         <span class="brand__sep" aria-hidden="true" id="brand-tool-sep" hidden>/</span>
@@ -90,7 +90,7 @@
       <a class="menu-card" href="#/linkit">
         <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-link"/></svg></span>
         <span class="menu-card__text">
-          <span class="menu-card__title">Link Generator</span>
+          <span class="menu-card__title">Maksulinkit</span>
           <span class="menu-card__desc">Luo MobilePay-linkki, QR-koodi ja maksuohje tapahtuman maksuille.</span>
         </span>
         <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
@@ -98,15 +98,15 @@
       <a class="menu-card" href="#/kirjanpito">
         <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-book"/></svg></span>
         <span class="menu-card__text">
-          <span class="menu-card__title">Bookkeeper's Helper</span>
+          <span class="menu-card__title">Kirjanpito</span>
           <span class="menu-card__desc">Muuta MobilePay-raportit kirjanpitoon tuotavaksi aineistoksi.</span>
         </span>
         <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
       </a>
-      <a class="menu-card" href="#/perinta">
+      <a class="menu-card" href="#/maksuvalvonta">
         <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
         <span class="menu-card__text">
-          <span class="menu-card__title">The Taxman</span>
+          <span class="menu-card__title">Maksuvalvonta</span>
           <span class="menu-card__desc">Tarkista, ketkä ilmoittautuneista ovat maksaneet, ja kopioi muistutukset.</span>
         </span>
         <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
@@ -135,7 +135,7 @@
     <div class="page-head">
       <h1>Maksulinkit</h1>
       <p>Täytä summa ja vakioviite. Saat MobilePay-linkin, QR-koodin ja maksuohjeen suomeksi ja englanniksi.</p>
-      <a class="page-head__help" href="#/ohje/link-generator"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+      <a class="page-head__help" href="#/ohje/maksulinkit"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
     </div>
 
     <div class="workspace">
@@ -299,7 +299,7 @@
       <h1 id="bookkeeping-title">Kirjanpito</h1>
       <p>Pudota tähän kuukauden OP:n tiliote ja MobilePayn raportit (CSV). Sovellus täsmäyttää tilitykset ja puhdistaa tiliotteen.</p>
       <p class="page-head__privacy">Tiedostoja ei tallenneta. Ne unohdetaan, kun poistut tältä sivulta.</p>
-      <a class="page-head__help" href="#/ohje/bookkeepers-helper"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+      <a class="page-head__help" href="#/ohje/kirjanpito"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
     </div>
 
     <section class="panel bk-noprint" aria-labelledby="bk-intake-title">
@@ -331,13 +331,13 @@
     <div id="bk-results"></div>
   </main>
 
-  <!-- The Taxman; filled in by its own view module -->
+  <!-- Maksuvalvonta; filled in by its own view module -->
   <main id="taxman-view" class="container page" tabindex="-1" hidden aria-labelledby="taxman-title">
     <div class="page-head">
-      <h1 id="taxman-title">The Taxman</h1>
+      <h1 id="taxman-title">Maksuvalvonta</h1>
       <p>Valitse tapahtumat, joiden eräpäivä on mennyt, ja pudota maksut ja ilmoittautumiset. Sovellus kertoo, ketkä ovat maksaneet ja keneltä maksu pitää periä.</p>
       <p class="page-head__privacy">Tiedostoja ei tallenneta. Ne unohdetaan, kun poistut tältä sivulta. Vain käsin tekemäsi päätökset muistetaan, kunnes merkitset tapahtuman tarkistetuksi.</p>
-      <a class="page-head__help" href="#/ohje/the-taxman"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+      <a class="page-head__help" href="#/ohje/maksuvalvonta"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
     </div>
 
     <section class="panel" aria-labelledby="tx-events-title">
@@ -539,7 +539,7 @@
       <details class="panel template-panel" id="taxman-panel">
         <summary class="panel__head">
           <div class="panel__titles">
-            <h2>The Taxman <span class="field__optional">valinnainen</span></h2>
+            <h2>Maksuvalvonta <span class="field__optional">valinnainen</span></h2>
             <p class="panel__desc">Maksuseuranta: myyntipaikka, sarakkeet ja viestipohjat. Muuta vain tarvittaessa.</p>
           </div>
           <svg class="icon template-panel__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>

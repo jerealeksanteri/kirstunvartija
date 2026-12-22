@@ -1,5 +1,5 @@
 /**
- * The Taxman view: event selection, download instructions and file intake. File contents and selections live in
+ * Maksuvalvonta view: event selection, download instructions and file intake. File contents and selections live in
  * memory only; they are dropped when the route is left (except for the guide). Only the manual decisions and
  * the per-event mappings are persisted, through services/storage.ts.
  */
@@ -292,7 +292,7 @@ export function createTaxmanView(deps: {
     const done = events.filter((e) => e.status === 'checked');
     const out: HTMLElement[] = [el('h3', { className: 'tx-group', text: 'Tarkistamattomat' })];
     if (open.length === 0 && ungrouped.length === 0) {
-      out.push(el('p', { className: 'sp-empty', text: 'Ei tarkistamattomia tapahtumia. Tallenna ensin maksulinkki viitteellä Link Generatorissa.' }));
+      out.push(el('p', { className: 'sp-empty', text: 'Ei tarkistamattomia tapahtumia. Tallenna ensin maksulinkki viitteellä Maksulinkeissä.' }));
     }
     out.push(...open.map(eventRow));
     for (const u of ungrouped) {

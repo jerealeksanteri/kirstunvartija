@@ -4,7 +4,7 @@
  * entered on first launch and editable under "Asetukset".
  */
 
-export const APP_NAME = 'MobilePay Helper';
+export const APP_NAME = 'Kirstunvartija';
 
 export const MOBILEPAY_LINK_BASE = 'https://mobilepay.fi/Yrityksille/Maksulinkki/maksulinkki-vastaus';
 

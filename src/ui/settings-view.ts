@@ -291,7 +291,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     toast('Oletukset palautettu – tallenna, jos haluat pitää ne.', { tone: 'info' });
   });
 
-  /* ------------------------------------------------------ The Taxman */
+  /* ------------------------------------------------------ Maksuvalvonta */
 
   let mappingTemplates: readonly MappingTemplate[] = [];
   /** The chosen value (stored, or picked in the select); the select shows its effective value. */
@@ -462,7 +462,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     if (!s) return;
     try {
       const saved = await saveFile(JSON.stringify(toSettingsFile(s), null, 2), {
-        fileName: `mobilepay-asetukset-${slugify(s.organisation.name, 'yhdistys')}.json`,
+        fileName: `kirstunvartija-asetukset-${slugify(s.organisation.name, 'yhdistys')}.json`,
         filter: { name: 'Asetustiedosto', extensions: ['json'] },
       });
       if (saved) toast('Asetukset viety tiedostoon');
@@ -482,7 +482,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
         draft = null;
       }
       if (!draft) {
-        toast('Tiedosto ei ole MobilePay Helperin asetustiedosto.', { tone: 'error' });
+        toast('Tiedosto ei ole Kirstunvartijan asetustiedosto.', { tone: 'error' });
         return;
       }
       fill(draft);

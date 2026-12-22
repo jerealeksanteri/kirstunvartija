@@ -16,6 +16,7 @@ npm-debug.log*
 
 # Files this app saves, in case one is saved into the project by accident:
 # exported settings contain the organisation's IBAN and sales points.
+kirstunvartija-asetukset-*.json
 mobilepay-asetukset-*.json
 qr-*.png
 
