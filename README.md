@@ -49,11 +49,11 @@ It gives copyable BCC lists and reminder and collection messages from editable t
 
 **Privacy:** files are processed only in memory. The treasurer's manual decisions contain names, so they are stored locally until the event is marked checked, and then deleted. They are never included in the settings file.
 
-See the user guide (*Ohje → Maksuvalvonta*) and the wiki page [Payment tracking](https://github.com/jerealeksanteri/mobilepay-helper/wiki/Payment-Tracking).
+See the user guide (*Ohje → Maksuvalvonta*) and the wiki page [Payment tracking](https://github.com/jerealeksanteri/kirstunvartija/wiki/Payment-Tracking).
 
 ## Download
 
-Installers for macOS (Apple Silicon and Intel), Windows and Linux are on the [Releases page](https://github.com/jerealeksanteri/mobilepay-helper/releases/latest).
+Installers for macOS (Apple Silicon and Intel), Windows and Linux are on the [Releases page](https://github.com/jerealeksanteri/kirstunvartija/releases/latest).
 
 Updating from MobilePay Helper 1.2.0 or earlier? The data carries over, but read [the update instructions](docs/kayttoohje.md#päivitys-mobilepay-helperistä) before you remove the old app.
 
@@ -66,7 +66,7 @@ The builds are not signed with paid developer certificates, so the first launch 
 ## Documentation
 
 - **User guide (Finnish):** in the app under *Käyttöohje* (top bar), or [docs/kayttoohje.md](docs/kayttoohje.md).
-- **Technical documentation (English):** the [wiki](https://github.com/jerealeksanteri/mobilepay-helper/wiki), generated from [docs/wiki/](docs/wiki/): architecture, file formats, reconciliation rules, testing, building and releasing.
+- **Technical documentation (English):** the [wiki](https://github.com/jerealeksanteri/kirstunvartija/wiki), generated from [docs/wiki/](docs/wiki/): architecture, file formats, reconciliation rules, testing, building and releasing.
 
 ## Development
 
@@ -80,7 +80,7 @@ npm test               # unit tests (Vitest)
 npm run build          # type-check + web build into dist/
 ```
 
-Rules, releasing and the code structure are on the wiki pages [Development](https://github.com/jerealeksanteri/mobilepay-helper/wiki/Development) and [Build and release](https://github.com/jerealeksanteri/mobilepay-helper/wiki/Build-and-Release). Update the user guide and the wiki in the same pull request as the feature.
+Rules, releasing and the code structure are on the wiki pages [Development](https://github.com/jerealeksanteri/kirstunvartija/wiki/Development) and [Build and release](https://github.com/jerealeksanteri/kirstunvartija/wiki/Build-and-Release). Update the user guide and the wiki in the same pull request as the feature.
 
 ## License
 

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import guide from '../docs/kayttoohje.md?raw';
 import page from '../index.html?raw';
 import releaseWorkflow from '../.github/workflows/release.yml?raw';
+import capabilities from '../src-tauri/capabilities/default.json?raw';
 import tauriConf from '../src-tauri/tauri.conf.json?raw';
 import { headingSlug } from './ui/help/render';
 
@@ -251,8 +252,17 @@ describe('docs/kayttoohje.md', () => {
     expect(first?.title).toBe('Miksi tämä sovellus on olemassa?');
     expect(second?.title).toBe('Käytä omalla harkinnalla');
     expect(second?.body).toMatch(/^>/m);
-    expect(second?.body).toContain('https://github.com/jerealeksanteri/mobilepay-helper/issues');
-    expect(second?.body).toContain('https://github.com/jerealeksanteri/mobilepay-helper/blob/main/LICENSE');
+    expect(second?.body).toContain('https://github.com/jerealeksanteri/kirstunvartija/issues');
+    expect(second?.body).toContain('https://github.com/jerealeksanteri/kirstunvartija/blob/main/LICENSE');
+  });
+
+  it('links only to web pages that the desktop app may open', () => {
+    const permission = JSON.parse(capabilities).permissions.find((p: { identifier?: string }) => p.identifier === 'opener:allow-open-url');
+    const allowed = (permission.allow as { url: string }[]).map((a) => a.url.replace(/\*$/, ''));
+    const urls = [...prose(guide).matchAll(/\]\((https?:[^)\s]+)\)/g)].map((m) => m[1]!);
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.filter((url) => !allowed.some((a) => url.startsWith(a)))).toEqual([]);
+    expect(allowed).toContain(REPO_URL);
   });
 
   it('has working internal links and images', () => {
@@ -278,7 +288,7 @@ describe('docs/kayttoohje.md', () => {
  * - another page: `Page-Name.md` or `Page-Name.md#heading-slug` (the publish step drops `.md`);
  * - the same page: `#heading-slug`;
  * - an image: `images/<name>.png` in docs/wiki/images/;
- * - source code: an absolute `https://github.com/jerealeksanteri/mobilepay-helper/blob/main/<path>` (or `/tree/main/`
+ * - source code: an absolute `https://github.com/jerealeksanteri/kirstunvartija/blob/main/<path>` (or `/tree/main/`
  *   for a folder), because relative paths into the repo do not work in the wiki.
  */
 const WIKI_PAGES = [
@@ -288,7 +298,7 @@ const WIKI_PAGES = [
 const WIKI_WARNING =
   'This wiki is generated from `docs/wiki/` in the repository. Edits made in the browser are overwritten on the next ' +
   'publish. Change the files in the repository instead.';
-const REPO_URL = 'https://github.com/jerealeksanteri/mobilepay-helper/';
+const REPO_URL = 'https://github.com/jerealeksanteri/kirstunvartija/';
 
 const pageName = (key: string) => key.replace(/^.*\//, '').replace(/\.md$/, '');
 const wikiPages = new Map(Object.entries(wiki).map(([key, text]) => [pageName(key), text]));

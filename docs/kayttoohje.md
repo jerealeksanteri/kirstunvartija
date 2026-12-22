@@ -24,7 +24,7 @@ Kirjanpidollisia päätöksiä sovellus ei tee, eikä se tallenna mitään kirja
 
 > **Sovelluksen käyttö on vapaaehtoista.** Kirjanpidon voi tehdä myös käsin. Vaiheet on kerrottu lyhyesti kohdassa [Kirjanpito käsin](#kirjanpito-käsin).
 >
-> **Oikeaa toimintaa ei voida taata.** MobilePayn ja pankin tiedostomuodot voivat muuttua, ja sovelluksessa voi olla virheitä. Ohjelmisto toimitetaan sellaisenaan, ilman takuuta. Katso [lisenssi (MIT)](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/LICENSE).
+> **Oikeaa toimintaa ei voida taata.** MobilePayn ja pankin tiedostomuodot voivat muuttua, ja sovelluksessa voi olla virheitä. Ohjelmisto toimitetaan sellaisenaan, ilman takuuta. Katso [lisenssi (MIT)](https://github.com/jerealeksanteri/kirstunvartija/blob/main/LICENSE).
 >
 > **Vastuu kirjanpidosta on aina kirjanpitäjällä.** Tarkista tulokset omalla osaamisellasi ennen kuin kirjaat ne. Tee näin erityisesti ensimmäisillä käyttökerroilla ja silloin, kun MobilePayn tai pankin tiedostot ovat muuttuneet. Tarkistustapoja:
 >
@@ -32,7 +32,7 @@ Kirjanpidollisia päätöksiä sovellus ei tee, eikä se tallenna mitään kirja
 > - Tositteen summat ovat samat kuin MobilePayn raportissa.
 > - Tiliotteelta poistettujen rivien määrä ja summa ovat samat kuin sovelluksen yhteenvedossa.
 >
-> **Jos tulos näyttää oudolta, älä kirjaa sitä.** Tee se kuukausi käsin ja kerro ongelmasta [Issues-sivulla](https://github.com/jerealeksanteri/mobilepay-helper/issues). Älä liitä ilmoitukseen oikeita tiedostoja, nimiä tai tilinumeroita.
+> **Jos tulos näyttää oudolta, älä kirjaa sitä.** Tee se kuukausi käsin ja kerro ongelmasta [Issues-sivulla](https://github.com/jerealeksanteri/kirstunvartija/issues). Älä liitä ilmoitukseen oikeita tiedostoja, nimiä tai tilinumeroita.
 
 ## Mikä Kirstunvartija on
 
@@ -675,7 +675,7 @@ Kumpaakaan ei pitäisi tapahtua aidoilla, muokkaamattomilla tiedostoilla.
 
 - Lataa raportti uudelleen MobilePaysta äläkä avaa sitä Excelissä.
 - Vertaa tilitystä MobilePayn portaalissa ja pankin tiliotteella.
-- Jos ero ei selviä, älä kirjaa sovelluksen tuloksia. Tee kuukausi [käsin](#kirjanpito-käsin) ja kerro ongelmasta [Issues-sivulla](https://github.com/jerealeksanteri/mobilepay-helper/issues).
+- Jos ero ei selviä, älä kirjaa sovelluksen tuloksia. Tee kuukausi [käsin](#kirjanpito-käsin) ja kerro ongelmasta [Issues-sivulla](https://github.com/jerealeksanteri/kirstunvartija/issues).
 
 #### Saldo ei täsmää
 
@@ -715,7 +715,7 @@ Kumpaakaan ei pitäisi tapahtua aidoilla, muokkaamattomilla tiedostoilla.
 
 **Mitä se tarkoittaa:** tämä on sovelluksen viimeinen varmistus. Jokaisella tiliotteelta poistettavalla rivillä pitää olla vastine tositteilla. Viesti tulee vain, jos jokin muu tarkistus ei huomannut virhettä. Se viittaa sovelluksen virheeseen tai muuttuneeseen tiedostomuotoon.
 
-**Mitä teet:** älä kirjaa tuloksia. Tee kuukausi [käsin](#kirjanpito-käsin) ja kerro ongelmasta [Issues-sivulla](https://github.com/jerealeksanteri/mobilepay-helper/issues).
+**Mitä teet:** älä kirjaa tuloksia. Tee kuukausi [käsin](#kirjanpito-käsin) ja kerro ongelmasta [Issues-sivulla](https://github.com/jerealeksanteri/kirstunvartija/issues).
 
 ### Varoitukset ja huomautukset
 
@@ -1072,7 +1072,7 @@ Katso ensin, mikä viesti yhteenvedossa on, ja toimi kohdan [Viestit ja niiden k
 - Jonkin myyntipaikan raportti puuttuu.
 - Raportti on avattu ja tallennettu Excelissä.
 
-Jos sovellus sallii latauksen mutta kirjanpidon käyttötilin saldo ei ole sama kuin pankissa, tarkista, että toit puhdistetun tiliotteen ja kirjasit jokaisen myyntipaikan tositteen. Jos ero ei selviä, tee kuukausi [käsin](#kirjanpito-käsin) ja kerro ongelmasta [Issues-sivulla](https://github.com/jerealeksanteri/mobilepay-helper/issues).
+Jos sovellus sallii latauksen mutta kirjanpidon käyttötilin saldo ei ole sama kuin pankissa, tarkista, että toit puhdistetun tiliotteen ja kirjasit jokaisen myyntipaikan tositteen. Jos ero ei selviä, tee kuukausi [käsin](#kirjanpito-käsin) ja kerro ongelmasta [Issues-sivulla](https://github.com/jerealeksanteri/kirstunvartija/issues).
 
 ### Raportti on avattu ja tallennettu Excelissä
 
@@ -1091,7 +1091,7 @@ Jos MobilePay tai OP muuttaa tiedostonsa sarakkeita, tiedostolista näyttää �
 
 **Tiedossa oleva muutos 12.1.2027:** Vipps MobilePay vaihtaa raporttien sarakkeen `MSN/MobilePay-lyhytnumero` nimeksi `MSN/Vipps-numero`. Kun raportti näkyy sen jälkeen ”Tuntemattomana tiedostona”, avaa Asetukset → Kirjanpito → MobilePayn raportti ja kirjoita kohtaan Lyhytnumero `MSN/Vipps-numero`. Vanhan nimen raportit (ennen 12.1.2027 ladatut) toimivat sen jälkeen vain, jos vaihdat nimen takaisin, joten lataa joulukuun ja tammikuun raportit samalla kertaa uudessa muodossa. Samalla raporttien sähköpostit alkavat tulla osoitteesta noreply@vipps.no.
 
-Jos sarakkeita on poistunut tai muoto on muuttunut muuten, älä yritä korjata sitä asetuksilla. Tee kuukausi [käsin](#kirjanpito-käsin) ja kerro muutoksesta [Issues-sivulla](https://github.com/jerealeksanteri/mobilepay-helper/issues).
+Jos sarakkeita on poistunut tai muoto on muuttunut muuten, älä yritä korjata sitä asetuksilla. Tee kuukausi [käsin](#kirjanpito-käsin) ja kerro muutoksesta [Issues-sivulla](https://github.com/jerealeksanteri/kirstunvartija/issues).
 
 ### Maksuvalvonnan saatu summa ei täsmää kirjanpitoon
 
