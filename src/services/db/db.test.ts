@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_BOOKKEEPING } from '../../domain/bookkeeping/settings';
 import { emptyData, type AppData } from '../../domain/data';
+import { migrateLegacy, UNREADABLE } from '../../domain/legacy/migrate';
 import { validateSettings } from '../../domain/settings';
 import { defaultTaxman } from '../../domain/taxman/settings';
 import { openNodeDb } from './node';
@@ -169,6 +170,57 @@ describe('reading and writing', () => {
     await write();
     const links = full.links.map((l) => (l.id === 'l1' ? { ...l, reference: '1847' } : l));
     await expect(db.batch(diffStatements(full, { ...full, links }))).rejects.toThrow(/CHECK/);
+  });
+});
+
+describe('migrated data', () => {
+  const old = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    url: `https://example.com/${id}`,
+    phone: '12345',
+    amount: 15,
+    reference: '1834',
+    event: 'Sitsit',
+    due: '2026-11-30',
+    savedAt: 1,
+    ...over,
+  });
+  const decision = { type: 'resolvePayment', paymentId: 'p1', note: '' };
+  // Stored before the price confirmation existed.
+  const mapping = { roles: { Hinta: 'price' }, prices: { Hinta: { Jäsen: 1500, '': 0 } } };
+
+  it('is accepted by the database and reads back the same, whatever the old rows held', async () => {
+    let n = 0;
+    const { data } = migrateLegacy(
+      {
+        settings,
+        links: [
+          old('a', { savedAt: 1.5, amount: 12.34 }),
+          old('a', { event: 'Vanha nimi', savedAt: 1e300, start: undefined }),
+          old('', { amount: 1e300 }),
+          old('b', { url: 5 }),
+          old('c', { reference: '01847', event: '', due: '', status: 'checked' }),
+          old('d', { reference: '', due: 'pian' }),
+          old('e', { reference: '1235', savedAt: -5, due: '2026-99-99' }),
+          null,
+        ],
+        taxman: {
+          version: 1,
+          decisions: { '1834': [decision, { type: 'nope' }], '01834': [decision], '1847': [decision], '1850': [decision] },
+          mappings: { '1834': mapping, '01834': mapping, '1235': 'x' },
+        },
+      },
+      () => `new${++n}`,
+    );
+    expect(data.events).toHaveLength(2);
+    await db.batch(diffStatements(emptyData(), data));
+    expect(await loadAll(db)).toEqual(data);
+  });
+
+  it('of unreadable old keys is empty and can be written', async () => {
+    const { data } = migrateLegacy({ settings: UNREADABLE, links: UNREADABLE, taxman: UNREADABLE }, () => 'new');
+    await db.batch(diffStatements(emptyData(), data));
+    expect(await loadAll(db)).toEqual(emptyData());
   });
 });
 

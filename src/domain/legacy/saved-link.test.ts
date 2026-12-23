@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Payment } from './payment';
+import type { Payment } from '../payment';
 import { checkStart, normaliseSavedLink, setStatus, withSaved, type SavedLink } from './saved-link';
 
 const URL_ = 'https://qr.mobilepay.fi/box/?phone=12345&amount=15&comment=1834&lock=1';
