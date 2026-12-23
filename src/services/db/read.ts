@@ -10,10 +10,19 @@ const text = (row: Row, column: string): string => row[column] as string;
 const textOrNull = (row: Row, column: string): string | null => row[column] as string | null;
 const int = (row: Row, column: string): number => row[column] as number;
 
+/** The errors of this file are shown on the screen, so they have no row values. The messages of JSON.parse quote the text. */
+function json(row: Row, what: string): unknown {
+  try {
+    return JSON.parse(text(row, 'json'));
+  } catch {
+    throw new Error(`${what} cannot be read`);
+  }
+}
+
 async function loadSettings(db: Db): Promise<Settings | null> {
   const [row] = await db.select('SELECT json FROM settings WHERE id = 1');
   if (!row) return null;
-  const draft = parseSettings(JSON.parse(text(row, 'json')));
+  const draft = parseSettings(json(row, 'the stored settings'));
   const settings = draft && validateSettings(draft).settings;
   if (!settings) throw new Error('the stored settings cannot be read');
   return settings;
@@ -38,14 +47,14 @@ async function loadTaxman(db: Db): Promise<TaxmanState> {
   }
   const mappings: Record<string, unknown> = {};
   for (const row of await db.select('SELECT event_id, json FROM mappings')) {
-    mappings[text(row, 'event_id')] = JSON.parse(text(row, 'json'));
+    mappings[text(row, 'event_id')] = json(row, 'the mapping of an event');
   }
   const state = parseState({ version: 1, decisions, mappings });
   for (const [id, list] of Object.entries(decisions)) {
-    if (state.decisions[id]?.length !== list.length) throw new Error(`a decision of event ${id} cannot be read`);
+    if (state.decisions[id]?.length !== list.length) throw new Error('a decision of an event cannot be read');
   }
   for (const [id, mapping] of Object.entries(mappings)) {
-    if (canonical(state.mappings[id]) !== canonical(mapping)) throw new Error(`the mapping of event ${id} cannot be read`);
+    if (canonical(state.mappings[id]) !== canonical(mapping)) throw new Error('the mapping of an event cannot be read');
   }
   return state;
 }

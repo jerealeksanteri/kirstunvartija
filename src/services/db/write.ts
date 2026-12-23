@@ -65,14 +65,14 @@ const decisionRow = (eventId: string, d: Decision, position: number) => ({
   note: 'note' in d ? d.note : null,
 });
 
-/**
- * JSON.parse accepts half of a surrogate pair, but the Rust bridge refuses it, and with it the whole batch. Every
- * statement made here goes through this.
- */
+/** JSON.parse accepts half of a surrogate pair, but the Rust bridge refuses it, and with it the whole batch. */
+export const wellFormedText = (s: string): string => s.replace(/\p{Surrogate}/gu, '\ufffd');
+
+/** Every statement made here goes through this. */
 const wellFormed = (statements: readonly Statement[]): Statement[] =>
   statements.map(({ sql, params }) => ({
     sql,
-    ...(params && { params: params.map((p) => (typeof p === 'string' ? p.replace(/\p{Surrogate}/gu, '\ufffd') : p)) }),
+    ...(params && { params: params.map((p) => (typeof p === 'string' ? wellFormedText(p) : p)) }),
   }));
 
 /**

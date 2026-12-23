@@ -17,6 +17,8 @@ export const STORAGE_KEYS = {
   saved: 'mph-saved-links-v1',
   mode: 'mph-mode',
   taxman: 'mph-taxman-v1',
+  /** Written once this computer has had a finished database, so that a lost file is not taken for a first launch. */
+  database: 'mph-database-v1',
 } as const;
 
 /** The app version, read from package.json at build time. */
