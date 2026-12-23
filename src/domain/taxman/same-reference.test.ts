@@ -394,24 +394,37 @@ describe('every payment ends in exactly one place', () => {
     paid('2027-11-16', { payerName: 'Testi Asiakas', texts: ['2045'] }),
     paid('2027-11-17', { payerName: 'Testi Asiakas' }),
     paid('2027-11-18'),
+    paid('2027-11-19', { payerName: 'Liisa Virtanen', salesPoint: '34567' }),
+    paid('2026-11-20', { payerName: 'Outi Esimerkki' }),
   ].map((p, i) => ({ ...p, amountCents: 1500 + 2 ** i }));
-  const [decided, resolved, used] = [mix[9]!, mix[13]!, mix[14]!];
+  const [decided, resolved, used, elsewhere] = [mix[9]!, mix[13]!, mix[14]!, mix[1]!];
 
   const selections = [['e26'], ['e27'], ['e26', 'e27'], ['e27', 'e26'], ['e26', 'trip'], ['e26', 'e27', 'trip']];
   const cases = selections.flatMap((selected) =>
     (['checked', 'unchecked'] as const).flatMap((e26Status) =>
-      [[], ['1834']].map((directRefs) => ({ selected, e26Status, directRefs }))));
+      [[], ['1834']].flatMap((directRefs) =>
+        [[], ['e26'], ['e27'], ['e27', 'trip']]
+          .filter((ids) => ids.every((id) => selected.includes(id)))
+          .map((notReady) => ({ selected, e26Status, directRefs, notReady })))));
 
-  it.each(cases)('%j', (o) => {
-    const first = o.selected[0]!;
+  it.each(cases)('%j', ({ notReady, ...o }) => {
+    // The first ready event has decisions, and so has an event that is not selected.
+    const first = o.selected.find((id) => !notReady.includes(id));
+    const unselected = ['e26', 'e27', 'trip'].find((id) => !o.selected.includes(id));
+    const everyone = { e26: [matti, liisa, pekka], e27: [matti, outi, pekka], trip: [liisa, outi, pekka] };
     const res = both(mix, {
       ...o,
       others: [trip],
-      registrants: { e26: [matti, liisa, pekka], e27: [matti, outi, pekka], trip: [liisa, outi, pekka] },
-      decisions: { [first]: [assign(decided, 'pekka'), { type: 'resolvePayment', paymentId: resolved.id, note: 'Palautettu' }] },
+      registrants: { ...everyone, ...Object.fromEntries(notReady.map((id) => [id, null])) },
+      referencePoints: { '1834': ['12345', '34567'] },
+      decisions: {
+        ...(first && { [first]: [assign(decided, 'pekka'), { type: 'resolvePayment', paymentId: resolved.id, note: 'Palautettu' }] }),
+        ...(unselected && { [unselected]: [assign(elsewhere, 'matti')] }),
+      },
       used: [{ paymentId: used.id, eventId: 'e25' }, { paymentId: decided.id, eventId: 'e25' }],
     });
 
+    const multi = new Set(res.multiRef.map((p) => p.id));
     const lists: Record<string, readonly string[]> = {
       matched: res.events.flatMap((e) => locked(e).map(([, id]) => id!)),
       suggested: res.events.flatMap((e) => e.suggestions.map((s) => s.payment.id)),
@@ -421,16 +434,21 @@ describe('every payment ends in exactly one place', () => {
     };
     const places = mix.map((p) => Object.keys(lists).filter((name) => lists[name]!.includes(p.id)));
     expect(places.filter((names) => names.length > 1)).toEqual([]);
-    expect(places.filter((names) => names.length === 0)).toHaveLength(res.otherEventPayments + res.used.count);
-    expect(res.used.count).toBe(1);
+    expect(places.filter((names) => names.length === 0)).toHaveLength(
+      res.otherEventPayments + res.notReadyPayments + res.used.count,
+    );
+    // The decided payment is a used one too, but a decision wins.
+    expect(res.used.count).toBe(first ? 1 : 2);
+    if (unselected && unselected !== 'trip') expect(lists.matched).not.toContain(elsewhere.id);
+    // The card of an event that is not ready shows no lists; its payments of a reference with several events are told.
+    expect(res.events.filter((e) => !e.ready && e.event.reference === '1834').flatMap((e) => e.unregistered.filter((p) => !multi.has(p.id)))).toEqual([]);
     // Only a payment that names several events may be listed as unregistered twice; nobody's payment is matched twice.
     expect(new Set(lists.matched).size).toBe(lists.matched!.length);
-    const multi = new Set(res.multiRef.map((p) => p.id));
     const single = lists.unregistered!.filter((id) => !multi.has(id));
     expect(new Set(single).size).toBe(single.length);
 
     const received = mix.filter((p) => [...lists.matched!, ...single].includes(p.id));
     expect(res.events.reduce((sum, e) => sum + e.totals.receivedCents, 0)).toBe(received.reduce((sum, p) => sum + p.amountCents, 0));
-    expect(lists.matched).toContain(decided.id);
+    if (first) expect(lists.matched).toContain(decided.id);
   });
 });
