@@ -313,7 +313,7 @@ describe('matchEvents, stage 1', () => {
 
 // Two selected events. The event sales (stage 2) come from 34567; X's links sell at 12345 and Y's at 23456.
 const X = taxEvent();
-const Y = taxEvent({ reference: '1847', name: 'Kevätretki', pricesCents: [2000], start: '2026-11-10', salesPoints: ['23456'], linkIds: ['link-2'] });
+const Y = taxEvent({ reference: '1847', name: 'Kevätretki', pricesCents: [2000], start: '2026-11-10', salesPoints: ['23456'] });
 
 function two(
   xRegs: readonly Registrant[] | null,
@@ -609,7 +609,7 @@ describe('matchEvents, decisions', () => {
   });
 
   it('the smaller reference is compared by length first', () => {
-    const short = taxEvent({ reference: '987', name: 'Syysretki', linkIds: ['link-3'] });
+    const short = taxEvent({ reference: '987', name: 'Syysretki' });
     const p = payment({ id: 'mp:sale:1', salesPoint: '34567', payerName: 'Matti Meikäläinen' });
     const base = two([matti], [mattiY], [p], {
       '1834': [{ type: 'assign', paymentId: p.id, registrantId: 'matti' }],

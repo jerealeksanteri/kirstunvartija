@@ -239,7 +239,7 @@ describe('startup states', () => {
     const before = oldData();
     expect(await mac.start()).toEqual({
       ok: false,
-      failure: { kind: 'missing', path: mac.file, detail: 'no database file', canRestore: true },
+      failure: { kind: 'missing', path: mac.file, detail: 'no database file', canRestore: true, oldData: false },
     });
     expect(existsSync(mac.file)).toBe(false);
     expect(oldData()).toEqual(before);
@@ -295,7 +295,7 @@ describe('startup states', () => {
     const before = [...mac.items];
     expect(await mac.start()).toEqual({
       ok: false,
-      failure: { kind: 'locked', path: mac.file, detail: 'database is locked', canRestore: false },
+      failure: { kind: 'locked', path: mac.file, detail: 'database is locked', canRestore: false, oldData: false },
     });
     expect(mac.steps).toEqual(['hasMarker']);
     expect([...mac.items]).toEqual(before);
@@ -329,7 +329,7 @@ describe('startup states', () => {
       legacy: browserLegacy({ getItem: () => null } as unknown as Storage),
       newId: () => 'x',
     });
-    expect(r).toEqual({ ok: false, failure: { kind: 'failed', path: '', detail: 'no bridge', canRestore: false } });
+    expect(r).toEqual({ ok: false, failure: { kind: 'failed', path: '', detail: 'no bridge', canRestore: false, oldData: false } });
   });
 
   it("the engine's own error: only its name is shown, as its message can quote stored data", async () => {
@@ -496,6 +496,36 @@ describe('interrupted migration', () => {
     mac.tamper = (_, statements) => statements.map((s) => (s.sql.startsWith('INSERT INTO settings')
       ? { ...s, params: s.params!.map((p) => (typeof p === 'string' ? p.replace('violetti', 'sininen') : p)) } : s));
     expect(await mac.start()).toMatchObject({ ok: false, failure: { kind: 'migration' } });
+  });
+
+  describe('a failed move tells whether there was old data to move', () => {
+    const failed = async (choice?: StartChoice) => {
+      mac.stop = { step: 'batch 2', when: 'after' };
+      const r = await mac.start(choice);
+      mac.stop = null;
+      return r.ok ? null : { kind: r.failure.kind, oldData: r.failure.oldData };
+    };
+
+    it('the old settings, links and decisions: yes', async () => {
+      expect(await failed()).toEqual({ kind: 'migration', oldData: true });
+    });
+
+    it('a first launch: no', async () => {
+      mac = computer({});
+      expect(await failed()).toEqual({ kind: 'migration', oldData: false });
+    });
+
+    it('a fresh start leaves the old data alone: no', async () => {
+      mac.items.set(MARKER, '1');
+      expect(await failed('fresh')).toEqual({ kind: 'migration', oldData: false });
+    });
+
+    it('rows of an earlier move that are the last copy: yes', async () => {
+      await failed();
+      for (const key of [SETTINGS, LINKS, TAXMAN]) mac.items.delete(key);
+      mac.stop = { step: 'batch 1', when: 'before' };
+      expect(await mac.start()).toMatchObject({ ok: false, failure: { kind: 'migration', oldData: true } });
+    });
   });
 
   it('a half-written database is emptied before the next try', async () => {

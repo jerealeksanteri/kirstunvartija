@@ -162,6 +162,36 @@
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ======================================================================
+   Notices above every view, and the page shown when the database cannot be opened
+   ====================================================================== */
+.notice {
+  display: flex; align-items: center; justify-content: center; gap: 8px 14px; flex-wrap: wrap;
+  padding: 10px 16px; font-size: 14px;
+  background: var(--accent-soft); border-bottom: 1px solid var(--line);
+}
+.notice:empty { display: none; }
+.notice > .icon { flex: none; }
+.notice__text { max-width: 75ch; min-width: 0; overflow-wrap: anywhere; }
+.notice--warn { background: var(--warning-soft); }
+/* Changes that are not saved must stay in sight, however long the page is. */
+.notice--error { position: sticky; top: var(--topbar-h); z-index: 15; background: var(--danger-soft); }
+.notice--error > .icon { color: var(--danger); }
+
+.start-text { display: grid; gap: 8px; max-width: 75ch; color: var(--ink-muted); overflow-wrap: anywhere; }
+
+/* ======================================================================
+   Dialog
+   ====================================================================== */
+.dialog {
+  width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; margin: auto; overflow: auto;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+}
+.dialog::backdrop { background: rgb(12 15 21 / .5); }
+.dialog__new { padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-sunken); }
+.dialog__foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
+
+/* ======================================================================
    Form
    ====================================================================== */
 .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
@@ -204,6 +234,12 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .select { position: relative; }
 .select .input { appearance: none; padding-right: 34px; cursor: pointer; }
 .select__chevron { position: absolute; right: 10px; top: 50%; translate: 0 -50%; color: var(--ink-subtle); pointer-events: none; }
+
+/* A select with a button beside it */
+.target-row { display: flex; gap: 8px; }
+.target-row .select { flex: 1; min-width: 0; }
+.target-row .btn { flex: none; }
+@media (pointer: coarse) { .target-row .btn { height: 44px; } }
 
 .input-group { display: flex; }
 .input-group .input { border-top-right-radius: 0; border-bottom-right-radius: 0; position: relative; }
@@ -295,6 +331,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .table .is-tabular { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .table .is-strong { font-weight: 500; }
 .table .is-muted { color: var(--ink-subtle); }
+.table__old-name { display: block; font-size: 13px; font-weight: 400; color: var(--ink-muted); }
 .table .is-actions { width: 1%; white-space: nowrap; text-align: right; }
 .table .row-actions { display: inline-flex; gap: 2px; }
 .table th:first-child, .table td:first-child { padding-left: 20px; }
@@ -623,10 +660,16 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 
 /* Maksuvalvonta */
 .tx-group { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
-.tx-event { padding: 6px 0; }
+.tx-event { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px 12px; padding: 6px 0; }
+.tx-event .check { flex: 1; min-width: 0; padding: 0; border: 0; background: none; }
+.tx-event .btn { flex: none; }
 .tx-event.is-blocked { color: var(--ink-subtle); }
 .tx-event.is-blocked .check__desc { color: var(--ink-subtle); }
-.tx-event--done { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tx-event--done { align-items: center; }
+@media (max-width: 480px) {
+  .tx-event:not(.tx-event--done) { flex-direction: column; }
+  .tx-event:not(.tx-event--done) .btn { margin-left: 16px; }
+}
 .tx-checked { margin-top: 12px; }
 .tx-checked > summary { cursor: pointer; font-weight: 500; }
 .tx-steps { margin: 6px 0 10px; padding-left: 20px; display: grid; gap: 4px; }

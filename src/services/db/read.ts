@@ -1,7 +1,7 @@
 import type { EventItem, EventStatus, LinkItem, StandardRef } from '../../domain/catalogue';
 import type { AppData, UsedPayment } from '../../domain/data';
 import { parseSettings, validateSettings, type Settings } from '../../domain/settings';
-import { compareRefs } from '../../domain/taxman/events';
+import { compareRefs } from '../../domain/taxman/references';
 import { parseState, type TaxmanState } from '../../domain/taxman/store';
 import type { Db, Row } from './types';
 

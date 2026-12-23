@@ -46,6 +46,12 @@ export function icon(name: IconName, className = 'icon'): SVGSVGElement {
   return svg;
 }
 
+/** Shows a field's error under it; undefined or '' clears it. */
+export function setFieldError(input: HTMLElement, msgEl: HTMLElement, msg: string | undefined): void {
+  msgEl.textContent = msg ?? '';
+  input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+}
+
 /** Enables or disables a <button> or a link-styled-as-button. */
 export function setEnabled(node: HTMLButtonElement | HTMLAnchorElement, enabled: boolean): void {
   if (node instanceof HTMLButtonElement) {

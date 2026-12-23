@@ -516,7 +516,7 @@ Kortin yläreunan **Poista tallennetut päätökset** poistaa tapahtuman kaikki 
 
 **Sama maksu kahdessa tapahtumassa:** maksu voi kuulua vain yhteen tapahtumaan. Kun liität maksun tai merkitset sen selvitetyksi, sovellus poistaa saman maksun aiemman liitoksen tai selvityksen muista tapahtumista. Jos tallennetuissa päätöksissä on silti sama maksu useammassa tapahtumassa, korttien yläpuolella on varoitus ”Sama maksu on päätetty useammassa tapahtumassa (`<tapahtumat>`). Se lasketaan tapahtumaan `<tapahtuma>`. Poista ylimääräinen päätös.” Varoituksessa näkyvät myös maksaja, summa, päivä ja kanava.
 
-- Jos maksu kuuluu tapahtumaan, johon se lasketaan, valitse varoituksen painike **Poista ylimääräinen päätös**. Sovellus kysyy ensin ”Poistetaanko maksun päätös tapahtumista `<tapahtumat>`? Maksu lasketaan sen jälkeen vain tapahtumaan `<tapahtuma>`.” Jos jokin niistä tapahtumista ei ole valittuna, kysymyksen perässä lukee ”Tapahtumaa `<viite>` ei ole valittu, joten et näe sen päätöstä nyt.” Kun valitset OK, saman maksun päätökset poistetaan muista tapahtumista, myös valitsematta jääneistä. Jos et ole varma, peruuta, valitse myös se tapahtuma ja katso tilanne uudelleen.
+- Jos maksu kuuluu tapahtumaan, johon se lasketaan, valitse varoituksen painike **Poista ylimääräinen päätös**. Sovellus kysyy ensin ”Poistetaanko maksun päätös tapahtumista `<tapahtumat>`? Maksu lasketaan sen jälkeen vain tapahtumaan `<tapahtuma>`.” Jos jokin niistä tapahtumista ei ole valittuna, kysymyksen perässä lukee ”Tapahtumaa `<tapahtuma>` ei ole valittu, joten et näe sen päätöstä nyt.” Kun valitset OK, saman maksun päätökset poistetaan muista tapahtumista, myös valitsematta jääneistä. Jos et ole varma, peruuta, valitse myös se tapahtuma ja katso tilanne uudelleen.
 - Jos maksu kuuluu toiseen tapahtumaan, valitse **Kumoa** maksun kohdalla siinä tapahtumassa, johon se nyt lasketaan. Silloin toisen tapahtuman päätös tulee voimaan.
 
 ### 7. Kopioi sähköpostit ja viestit
@@ -845,6 +845,33 @@ Nämä eivät estä latausta.
 
 Maksuvalvonta-osion viestit on selitetty kohdassa [Maksuvalvonnan asetukset](#maksuvalvonnan-asetukset).
 
+### Käynnistyksen ja tallennuksen viestit
+
+Jos sovellus ei saa tietojasi auki, se näyttää valikon sijaan sivun, jolla on viestin lisäksi tietokannan paikka (Tiedosto) ja virheen syy (Syy). Kopioi ne mukaan, jos pyydät apua.
+
+| Viesti | Mitä se tarkoittaa | Mitä teet |
+|---|---|---|
+| ”Tietokantaa ei voitu avata.” | Tiedostoa, jossa tietosi ovat, ei voitu avata tai lukea. Mitään ei poistettu. | Valitse **Yritä uudelleen**. Jos se ei auta, käynnistä tietokone uudelleen ja tarkista, että levyllä on tilaa. |
+| ”Sovellus on jo auki toisessa ikkunassa.” | Tietoja voi käyttää vain yksi sovellus kerrallaan. | Siirry toiseen ikkunaan, tai sulje se ja valitse **Yritä uudelleen**. |
+| ”Tiedot on tallennettu uudemmalla versiolla. Päivitä sovellus.” | Tietoja on käytetty uudemmalla sovelluksella, eikä tämä versio osaa lukea niitä. | Asenna uusin versio. |
+| ”Vanhoja tietoja ei voitu siirtää. Ne ovat tallella. Yritä uudelleen.” | Sovellus siirtää aiemman version asetukset, linkit ja päätökset tietokantaan ensimmäisellä käynnistyksellä. Siirto keskeytyi. Vanhat tiedot ovat ennallaan. | Valitse **Yritä uudelleen**. |
+| ”Tietokantaa ei löydy, vaikka se on ollut tällä koneella.” | Tiedosto, jossa tietosi olivat, on poistettu tai siirretty. | Jos sinulla on varmuuskopio, sulje sovellus, kopioi tiedosto näkyvään paikkaan ja avaa sovellus uudelleen. Jos siirsit tiedoston itse, siirrä se takaisin ja valitse **Yritä uudelleen**. **Palauta vanhat asetukset ja linkit** hakee tiedot, jotka jäivät aiemmasta versiosta. Painike näkyy vain, jos niitä on. |
+| ”Aloitetaanko alusta? Sovellus luo uuden tyhjän tietokannan.” | Vahvistus painikkeelle **Aloita alusta**. | Vahvista vain, jos tietoja ei saa takaisin. Annat silloin asetukset, vakioviitteet ja linkit uudelleen. |
+| ”Muutoksia ei voitu tallentaa. Älä sulje sovellusta, ennen kuin tallennus onnistuu.” | Viimeisimmät muutokset ovat vasta sovelluksen muistissa. Ne katoavat, jos suljet sovelluksen. | Valitse **Yritä uudelleen**. Jos se ei auta, tarkista, että levyllä on tilaa. Viesti katoaa, kun kaikki on tallennettu. |
+| ”Esikatselu – tietoja ei tallenneta.” | Käytät sovellusta selaimessa. Tiedot katoavat, kun suljet välilehden. | Käytä työpöytäsovellusta, kun haluat säilyttää tiedot. |
+
+#### Vanhojen tietojen siirto
+
+Kun avaat uuden version ensimmäisen kerran, sivun yläosassa kerrotaan, mitä aiemmasta versiosta siirrettiin. Teksti näkyy, kunnes valitset **Selvä**.
+
+| Viesti | Mitä se tarkoittaa | Mitä teet |
+|---|---|---|
+| ”Tiedot siirrettiin: `<määrä>` vakioviitettä, `<määrä>` tapahtumaa ja `<määrä>` linkkiä. Tarkista ne Vakioviitteissä.” | Aiemman version linkeistä tehtiin vakioviitteet ja tapahtumat. | Tarkista tapahtumien nimet ja päivät. |
+| ”`<määrä>` vanhaa tietoa ei voitu siirtää.” | Osa vanhoista linkeistä, päätöksistä tai mäppäyksistä oli viallisia, tai niiden tapahtumaa ei ole. | Katso seuraavat rivit. |
+| ”Tarkista vakioviitteet: `<viitteet>`.” | Näiden vakioviitteiden tiedoista jäi jotain siirtämättä. | Tarkista jokaisesta vakioviitteestä, että sen linkit ovat Maksulinkkien listalla ja että tapahtuman päivät ovat oikein. Jos tapahtuman tarkistus oli kesken, käy sen maksut läpi Maksuvalvonnassa uudelleen. Tee puuttuva linkki uudelleen. |
+| ”Vakioviite ei selviä tiedoista: `<määrä>` kpl.” | Siirtämättä jäi tietoja, joista ei näe, mihin vakioviitteeseen ne kuuluivat. | Vertaa Maksulinkkien listaa linkkeihin, joita olet lähettänyt, ja tee puuttuvat uudelleen. |
+| ”Vanhoja asetuksia ei voitu lukea. Anna ne uudelleen.” | Aiemman version asetukset olivat viallisia. Muut tiedot siirrettiin. | Täytä asetukset tai tuo ne asetustiedostosta. |
+
 ### Maksulinkkien viestit
 
 | Viesti | Mitä se tarkoittaa | Mitä teet |
@@ -853,7 +880,7 @@ Maksuvalvonta-osion viestit on selitetty kohdassa [Maksuvalvonnan asetukset](#ma
 | ”Summan pitää olla yli 0 €.” | Summa on nolla. | Kirjoita oikea summa. |
 | ”Vakioviite on numero, esim. 1834.” | Viitteessä on muita merkkejä kuin numeroita. | Kirjoita viite pelkkinä numeroina. |
 | ”Viitenumerossa on 4–20 numeroa.” | Viite on liian lyhyt tai pitkä. | Tarkista viite kirjanpito-ohjelmasta. |
-| ”Tarkistenumero ei täsmää – tarkista viite kirjanpidosta. Tarkoititko `<viite>`?” | Viitteen viimeinen numero on väärä. Viite on luultavasti kirjoitettu väärin. | Tarkista viite kirjanpito-ohjelmasta. Ehdotus on vain arvaus. |
+| ”Tarkistenumero ei täsmää – tarkista viite kirjanpidosta. Tarkoititko `<viite>`?” | Viitteen viimeinen numero on väärä. Viite on luultavasti kirjoitettu väärin. Jos viesti näkyy, kun valitset maksun kohteen, virhe on vakioviitteessä itsessään, eikä sille voi tehdä linkkiä. | Tarkista viite kirjanpito-ohjelmasta. Ehdotus on vain arvaus. Lisää oikea vakioviite painikkeella **Uusi** ja tee linkki sille. |
 | ”MobilePay-numerossa on 5–6 numeroa.” | Muu numero -kentän numero on väärän pituinen. | Korjaa numero. |
 | ”Korjaa punaisella merkityt kentät.” | Lomakkeessa on virhe. | Korjaa punaiset kentät. |
 | ”Selain esti kopioinnin. Valitse teksti ja kopioi käsin.” | Kopiointi leikepöydälle ei onnistunut. | Valitse teksti hiirellä ja kopioi se. |
@@ -862,7 +889,23 @@ Maksuvalvonta-osion viestit on selitetty kohdassa [Maksuvalvonnan asetukset](#ma
 | ”QR-koodia ei voitu luoda.” | Linkistä ei voitu tehdä QR-koodia. | Tarkista tiedot ja yritä uudelleen. Voit jakaa myös pelkän linkin. |
 | ”Tuntematon kenttä `<kenttä>` – se näkyy viestissä sellaisenaan.” (pohjan muokkaus) | Pohjassa on aaltosulkeissa nimi, jota sovellus ei tunne. | Korjaa kentän nimi tai lisää kenttä painikkeilla. |
 | ”Pohjassa ei ole maksulinkkiä: lisää {painike: …} tai {linkki}.” (pohjan muokkaus) | Maksuohjeessa ei olisi maksulinkkiä. | Lisää Maksupainike tai Maksulinkki. |
-| ”Aloituspäivä ei voi olla eräpäivän jälkeen.” (tallennus) | Maksuohjeen aloituspäivä on myöhemmin kuin eräpäivä, joten linkkiä ei tallennettu. | Korjaa aloituspäivä tai eräpäivä ja tallenna uudelleen. Tyhjä aloituspäivä tarkoittaa tallennuspäivää. |
+| ”Valitse maksun kohde.” | Tapahtuma tai vakioviite, jolle linkki tehtiin, on poistettu, eikä linkkiä tallennettu. | Valitse kohde listasta uudelleen. |
+| ”Viitteellä on tapahtumia – valitse tapahtuma.” | Vakioviitteellä on tapahtumia, joten uusi linkki tehdään tapahtumalle. Muuten Maksuvalvonta ei tietäisi, mihin maksu kuuluu. | Valitse listasta vakioviitteen tapahtuma tai lisää uusi. |
+| ”Linkkiä ei voi palauttaa, koska sen tapahtuma on poistettu.” | Valitsit **Kumoa** linkin poiston jälkeen, mutta linkin tapahtuma tai vakioviite ei ole enää tallella. | Tee linkki uudelleen. |
+
+#### Tapahtuman lisääminen ja muokkaaminen
+
+| Viesti | Mitä se tarkoittaa | Mitä teet |
+|---|---|---|
+| ”Anna vakioviite.” | Vakioviite puuttuu. | Valitse vakioviite listasta, tai valitse **Uusi vakioviite…** ja kirjoita numero. |
+| ”Anna vakioviitteelle nimi.” | Uudella vakioviitteellä ei ole nimeä. | Kirjoita nimi, esim. Pikkujoulut. |
+| ”Vakioviite on jo luettelossa.” | Sama numero on jo lisätty. Vakioviite voi olla arkistoitu, jolloin se ei näy listassa. | Valitse vakioviite listasta. |
+| ”Anna tapahtumalle nimi.” | Tapahtuman nimi puuttuu. | Kirjoita nimi. |
+| ”Anna aloituspäivä.” | Aloituspäivä puuttuu tai on kirjoitettu kesken. | Valitse päivä, jona lähetät maksuohjeen. |
+| ”Tarkista eräpäivä.” | Eräpäivä on kirjoitettu kesken, tai päivää ei ole kalenterissa. | Korjaa päivä tai tyhjennä kenttä. |
+| ”Aloituspäivä ei voi olla eräpäivän jälkeen.” | Aloituspäivä on myöhemmin kuin eräpäivä. | Korjaa jompikumpi päivä. |
+| ”Samalla vakioviitteellä on jo tapahtuma, joka alkaa samana päivänä.” | Maksun päivä kertoo, kumpaan tapahtumaan maksu kuuluu, joten saman vakioviitteen tapahtumat eivät voi alkaa samana päivänä. | Valitse toinen aloituspäivä, tai käytä jo lisättyä tapahtumaa. |
+| ”Viitettä ei voi vaihtaa, kun tapahtumalla on linkkejä.” | Tapahtuman linkit on jo tehty nykyiselle vakioviitteelle. | Lisää uusi tapahtuma oikealle vakioviitteelle ja tee sille omat linkit. |
 
 ### Maksuvalvonnan viestit
 
@@ -872,12 +915,12 @@ Maksuvalvonta ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, j
 
 | Viesti | Mitä se tarkoittaa | Mitä teet |
 |---|---|---|
-| ”Ei vakioviitettä – ei voi tarkistaa.” | Tallennetulla linkillä ei ole vakioviitettä, joten sovellus ei tiedä, mihin tapahtumaan maksut kuuluvat. | Tee Maksulinkeissä tapahtumalle linkki vakioviitteellä ja tallenna se. Vanhan linkin voi poistaa. |
-| ”Ei eräpäivää – lisää eräpäivä Maksulinkeissä.” | Tapahtuman linkeillä on viite mutta ei eräpäivää. Tapahtumaa ei voi valita. | Avaa linkki Maksulinkeissä painikkeella **Avaa lomakkeelle**, lisää eräpäivä ja tallenna. |
+| ”Ei eräpäivää – lisää eräpäivä Vakioviitteissä.” | Tapahtumalla ei ole eräpäivää. Tapahtumaa ei voi valita. | Lisää tapahtumalle eräpäivä. |
+| ”Ei maksulinkkejä – tee tapahtumalle linkki, jotta hinta tiedetään.” | Tapahtumalle ei ole tallennettu yhtään linkkiä, joten sen hintaa ei tiedetä. | Tee linkki Maksulinkeissä ja tallenna se. |
 | ”Eräpäivä ei ole vielä mennyt.” | Tapahtuman eräpäivä on tänään tai myöhemmin. | Odota eräpäivän jälkeiseen päivään. |
-| ”Saman viitteen linkeillä on eri tapahtumanimiä: `<nimet>`.” | Samalla vakioviitteellä on tallennettu linkkejä eri tapahtumanimillä. Tapahtuman nimeksi tulee yleisin. | Tarkista viite. Jos linkit kuuluvat eri tapahtumiin, niillä pitää olla eri viitteet. Jos nimi on vain kirjoitettu eri tavalla, ei tarvitse tehdä mitään. |
-| ”Saman viitteen linkeillä on eri eräpäiviä – käytetään myöhäisintä.” | Saman tapahtuman linkeillä on eri eräpäivät. Tapahtuman eräpäivä on niistä myöhäisin. | Tarkista eräpäivät. Jos myöhäisin on oikea, ei tarvitse tehdä mitään. |
-| ”Ei tarkistamattomia tapahtumia. Tallenna ensin maksulinkki viitteellä Maksulinkeissä.” | Yhtään tarkistamatonta tapahtumaa ei ole. | Tee ja tallenna tapahtuman maksulinkki vakioviitteellä ja eräpäivällä. |
+| ”Ei tarkistamattomia tapahtumia. Lisää tapahtuma Vakioviitteissä.” | Yhtään tarkistamatonta tapahtumaa ei ole. | Lisää tapahtuma ja tee sille maksulinkki. |
+| ”Suljetaanko `<tapahtuma>` tarkistamatta? Tapahtuma merkitään tarkistetuksi, ja sen tallennetut päätökset (`<määrä>` kpl) poistetaan.” | Vahvistus painikkeelle **Sulje tarkistamatta**. Se siirtää tapahtuman tarkistettuihin ilman, että maksuja käydään läpi. | Vahvista, jos et aio tarkistaa tapahtumaa sovelluksella, esimerkiksi koska tarkistit sen käsin. |
+| ”Avataanko `<tapahtuma>` uudelleen? `<määrä>` muualta liitettyä maksua on taas muiden tapahtumien käytettävissä.” | Liitit tapahtumaan maksuja, joiden viite tai päivä kuului muualle. Kun avaat tapahtuman, sovellus voi taas ehdottaa niitä muille tapahtumille. | Vahvista, jos haluat tarkistaa tapahtuman uudelleen. Liitä maksut sitten uudelleen. |
 | ”Valitse ensin vähintään yksi tapahtuma.” | Latausohje näkyy vasta, kun tapahtuma on valittu. | Valitse tapahtuma kohdassa 1. Valitse tapahtumat. |
 | ”Tämän päivän maksut voivat puuttua vielä, ja tilisiirrot näkyvät OP:lla yleensä seuraavana pankkipäivänä. Jos odotat vielä maksuja, aja tarkistus uudelleen myöhemmin.” | Raportissa ja tiliotteella ei ole vielä aivan viimeisimpiä maksuja. | Jos joku kertoo maksaneensa juuri, tarkista uudelleen parin päivän päästä, ennen kuin lähetät hänelle muistutuksen. |
 
@@ -917,7 +960,6 @@ Maksuvalvonta ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, j
 | ”Anna pohjalle nimi.” | Mäppäyspohjaa ei voi tallentaa ilman nimeä. | Kirjoita nimi kohtaan **Pohjan nimi** ja tallenna. |
 | ”Pohja tallennettu.” | Mäppäyspohja tallentui asetuksiin. Samanniminen vanha pohja korvautui. | Ei mitään. |
 | ”Pohjaa ei voitu tallentaa.” | Tallennetut asetukset eivät kelpaa, joten pohjaa ei voitu lisätä niihin. | Avaa Asetukset, korjaa punaiset kentät, tallenna ja yritä uudelleen. |
-| ”Mäppäystä ei voitu tallentaa selaimeen.” | Mäppäyksen tallennus epäonnistui, esimerkiksi koska selain estää tallennuksen (yksityinen ikkuna). Mäppäys toimii, kunnes poistut sivulta. | Käytä tavallista selainikkunaa tai työpöytäsovellusta. |
 
 #### Tulokset ja summat
 
@@ -933,7 +975,7 @@ Maksuvalvonta ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, j
 | ”Lisäksi usean tapahtuman viitteellä: `<määrä>` kpl, `<summa>` €” | Tapahtuman listassa Maksaneet ilman ilmoittautumista on maksuja, joissa on usean tapahtuman viite. Niitä ei lasketa saatuun summaan. | Selvitä, mitä maksu koskee, ja liitä se oikeaan ilmoittautuneeseen tai merkitse selvitetyksi. |
 | ”Lisäksi selvitetyiksi merkittyjä maksuja: `<määrä>` kpl, `<summa>` €” | Tapahtumassa on selvitetyiksi merkittyjä maksuja. Niitä ei lasketa saatuun summaan. | Ota ne huomioon, kun vertaat saatua summaa kirjanpitoon. |
 | ”Sama maksu on päätetty useammassa tapahtumassa (`<tapahtumat>`). Se lasketaan tapahtumaan `<tapahtuma>`. Poista ylimääräinen päätös.” | Samalla maksulla on liitos tai selvitys useammassa tapahtumassa. Maksu lasketaan vain yhteen tapahtumaan. Valitsematta jääneestä tapahtumasta näkyy nimen sijaan ”viite `<viite>`”. | Valitse **Poista ylimääräinen päätös**, jos maksu kuuluu tapahtumaan, johon se lasketaan. Muuten valitse siinä tapahtumassa maksun kohdalla **Kumoa**. Katso [vaihe 6](#6-tee-päätökset). |
-| ”Poistetaanko maksun päätös tapahtumista `<tapahtumat>`? Maksu lasketaan sen jälkeen vain tapahtumaan `<tapahtuma>`.” (ja tarvittaessa ”Tapahtumaa `<viite>` ei ole valittu, joten et näe sen päätöstä nyt.”) | Vahvistus ennen kuin painike **Poista ylimääräinen päätös** poistaa saman maksun päätökset muista tapahtumista. Valitsematta jääneen tapahtuman päätös ei näy nyt, ja jos valitsisit senkin tapahtuman, sen päätös voisi tulla voimaan. | Valitse OK vain, jos maksu kuuluu tapahtumaan, johon se nyt lasketaan. Muuten peruuta ja valitse tarvittaessa myös toinen tapahtuma. |
+| ”Poistetaanko maksun päätös tapahtumista `<tapahtumat>`? Maksu lasketaan sen jälkeen vain tapahtumaan `<tapahtuma>`.” (ja tarvittaessa ”Tapahtumaa `<tapahtuma>` ei ole valittu, joten et näe sen päätöstä nyt.”) | Vahvistus ennen kuin painike **Poista ylimääräinen päätös** poistaa saman maksun päätökset muista tapahtumista. Valitsematta jääneen tapahtuman päätös ei näy nyt, ja jos valitsisit senkin tapahtuman, sen päätös voisi tulla voimaan. | Valitse OK vain, jos maksu kuuluu tapahtumaan, johon se nyt lasketaan. Muuten peruuta ja valitse tarvittaessa myös toinen tapahtuma. |
 | ”Kaksi yhtä hyvää vaihtoehtoa.” | Maksu sopii yhtä hyvin useammalle ilmoittautuneelle, esimerkiksi sisaruksille. | Valitse oikea painikkeesta **Hyväksy: `<nimi>`** tai hylkää ehdotus. |
 | ”Maksussa on tapahtuman `<tapahtuma>` viite.” | Maksussa on toisen valitun tapahtuman viite, mutta maksaja osuu tämän tapahtuman ilmoittautuneeseen. Katso [Väärä viite](#miten-maksuvalvonta-päättelee-kuka-maksoi). | Hyväksy, jos maksu kuuluu tähän tapahtumaan. Jos hylkäät, maksu palaa toisen tapahtuman listaan Maksaneet ilman ilmoittautumista. |
 | ”Samalla viitteellä on avoin tapahtuma `<tapahtuma>` – tarkista, kumpaan maksu kuuluu.” | Samalla vakioviitteellä on aiemmin alkanut tapahtuma, jota ei ole merkitty tarkistetuksi. Maksu voi olla myöhässä tullut maksu siihen, joten sovellus ei kohdista sitä itse. | Tarkista maksajalta tai aiemman tapahtuman maksamattomista, kumpaa maksu koskee. Hyväksy, jos se kuuluu tähän tapahtumaan. Kun aiempi tapahtuma on merkitty tarkistetuksi, se ei enää estä kohdistamista. |
@@ -957,7 +999,6 @@ Maksuvalvonta ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, j
 | ”Kopiointi ei onnistunut.” | Kopiointi leikepöydälle ei onnistunut. | Yritä uudelleen. |
 | ”Merkitäänkö `<tapahtuma>` tarkistetuksi? Tapahtuman tallennetut päätökset (`<määrä>` kpl) poistetaan.” | Vahvistus ennen kuin tapahtuma merkitään tarkistetuksi ja sen päätökset poistetaan. | Vahvista vain, jos tarkistus on valmis. Katso [vaihe 8](#8-merkitse-tapahtuma-tarkistetuksi). |
 | ”Poistetaanko tapahtuman `<tapahtuma>` tallennetut päätökset (`<määrä>` kpl)?” | Vahvistus ennen kaikkien päätösten poistoa. Tapahtuma jää tarkistamattomaksi. | Vahvista, jos haluat aloittaa tarkistuksen alusta. |
-| ”Päätöstä ei voitu tallentaa selaimeen.” | Päätöksen tallennus epäonnistui, esimerkiksi koska selain estää tallennuksen (yksityinen ikkuna). Päätös on voimassa, kunnes poistut sivulta. | Käytä tavallista selainikkunaa tai työpöytäsovellusta ja tee päätös uudelleen. |
 
 #### Maksuvalvonnan asetukset
 

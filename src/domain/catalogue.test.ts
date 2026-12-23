@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  attachableLinks,
+  checkStart,
   compareEvents,
   deleteEvent,
   deleteRef,
@@ -8,6 +10,7 @@ import {
   eventSpan,
   eventTitle,
   saveEvent,
+  saveEventWithRef,
   saveRef,
   setArchived,
   type EventItem,
@@ -343,5 +346,71 @@ describe('ordering and naming events', () => {
     const bare = { ...e26, start: '', due: '' };
     expect(eventTitle(bare, [bare, e27])).toBe('Pikkujoulut');
     expect(eventLabel(bare, [bare, e27])).toBe('Pikkujoulut (viite 1834)');
+  });
+});
+
+describe('checkStart', () => {
+  it('refuses a start after the due date', () => {
+    expect(checkStart('2026-12-01', '2026-11-30')).toBe('Aloituspäivä ei voi olla eräpäivän jälkeen.');
+  });
+  it('accepts the same day, an empty start or an empty due date', () => {
+    expect(checkStart('2026-11-30', '2026-11-30')).toBeNull();
+    expect(checkStart('', '2026-11-30')).toBeNull();
+    expect(checkStart('2026-12-01', '')).toBeNull();
+  });
+});
+
+describe('attachableLinks', () => {
+  const d: AppData = {
+    ...emptyData(),
+    refs: [{ reference: '1834', name: 'Pikkujoulut', archived: false }, { reference: '1847', name: 'Jäsenmaksut', archived: false }],
+    links: [link('a', { reference: '1847' }), link('b', { reference: '1847' }), link('c'), link('d', { reference: '1834' })],
+  };
+
+  it('counts the direct links of a reference that has no events yet', () => {
+    expect(attachableLinks(d, '1847')).toBe(2);
+    expect(attachableLinks(d, '1821')).toBe(0);
+    expect(attachableLinks(d, '')).toBe(0);
+  });
+
+  it('is 0 when the reference already has an event', () => {
+    expect(attachableLinks({ ...d, events: [e26] }, '1834')).toBe(0);
+  });
+});
+
+describe('saveEventWithRef', () => {
+  const input = { id: null, reference: '', name: 'Sitsit', start: '2026-12-01', due: '2026-12-10', attachLinks: false };
+  const empty = emptyData();
+
+  it('adds a new reference and its event together', () => {
+    const out = saveEventWithRef(empty, { reference: '00 18 34', name: ' Juhlat ' }, input, () => 'new');
+    if (!out.ok) throw new Error(JSON.stringify(out.errors));
+    expect(out.id).toBe('new');
+    expect(out.data.refs).toEqual([{ reference: '1834', name: 'Juhlat', archived: false }]);
+    expect(out.data.events).toEqual([
+      { id: 'new', reference: '1834', name: 'Sitsit', start: '2026-12-01', due: '2026-12-10', status: 'unchecked' },
+    ]);
+  });
+
+  it('saves neither when one of them is wrong, and tells every error at once', () => {
+    expect(saveEventWithRef(empty, { reference: '1835', name: '' }, { ...input, name: '', due: 'x' }, () => 'new')).toEqual({
+      ok: false,
+      errors: {
+        newReference: 'Tarkistenumero ei täsmää – tarkista viite kirjanpidosta. Tarkoititko 1834?',
+        newName: 'Anna vakioviitteelle nimi.',
+        name: 'Anna tapahtumalle nimi.',
+        due: 'Tarkista eräpäivä.',
+      },
+    });
+    expect(saveEventWithRef(empty, { reference: '1834', name: 'Juhlat' }, { ...input, start: '' }, () => 'new')).toEqual({
+      ok: false,
+      errors: { start: 'Anna aloituspäivä.' },
+    });
+  });
+
+  it('without a new reference saves the event under the chosen one', () => {
+    expect(saveEventWithRef(empty, null, input, () => 'new')).toEqual({ ok: false, errors: { reference: 'Anna vakioviite.' } });
+    const d = { ...empty, refs: [{ reference: '1834', name: 'Juhlat', archived: false }] };
+    expect(saveEventWithRef(d, null, { ...input, reference: '1834' }, () => 'new')).toMatchObject({ ok: true, id: 'new' });
   });
 });

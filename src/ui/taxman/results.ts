@@ -178,7 +178,7 @@ function linkForm(groups: readonly LinkGroup[], close: () => void, onSave: (even
 
 const registrantGroup = (r: EventResult): LinkGroup => ({
   eventId: r.event.id,
-  name: r.event.name,
+  name: r.event.title,
   registrants: r.registrants.map((x) => ({ id: x.registrant.id, label: x.registrant.email ? `${x.registrant.displayName} · ${x.registrant.email}` : x.registrant.displayName })),
 });
 
@@ -249,9 +249,8 @@ function conflictPayment(c: DecisionConflict, events: readonly EventResult[]): T
 export function renderConflict(
   c: DecisionConflict, events: readonly EventResult[], known: readonly TaxEvent[], h: ResultHandlers, stored: CardContext['stored'],
 ): HTMLElement {
-  // An event that is not selected has no result: its reference comes from `known`, every event of the saved links.
-  const reference = (id: string) => known.find((e) => e.id === id)?.reference ?? id;
-  const name = (id: string) => events.find((e) => e.event.id === id)?.event.name ?? `viite ${reference(id)}`;
+  // An event that is not selected has no result, so the titles come from `known`, every event.
+  const name = (id: string) => known.find((e) => e.id === id)?.title ?? id;
   const title = `Sama maksu on päätetty useammassa tapahtumassa (${c.eventIds.map(name).join(', ')}). ` +
     `Se lasketaan tapahtumaan ${name(c.winner)}. Poista ylimääräinen päätös.`;
   const body = el('div', { className: 'callout__body' }, [el('p', { className: 'callout__title', text: title })]);
@@ -266,7 +265,7 @@ export function renderConflict(
     const selected = (id: string) => events.some((e) => e.event.id === id);
     // A decision in an event that is not selected is invisible now (and would win if that event were selected).
     const question = `Poistetaanko maksun päätös tapahtumista ${losers.map(name).join(', ')}? Maksu lasketaan sen jälkeen vain tapahtumaan ${name(c.winner)}.` +
-      losers.filter((id) => !selected(id)).map((id) => ` Tapahtumaa ${reference(id)} ei ole valittu, joten et näe sen päätöstä nyt.`).join('');
+      losers.filter((id) => !selected(id)).map((id) => ` Tapahtumaa ${name(id)} ei ole valittu, joten et näe sen päätöstä nyt.`).join('');
     const who = p ? p.payerName || `${euros(p.amountCents)}, ${formatDate(p.date)}` : c.paymentId;
     body.append(el('div', { className: 'tx-confirm' }, [
       button('Poista ylimääräinen päätös', 'secondary', () => {
@@ -560,17 +559,17 @@ function summary(r: EventResult, h: ResultHandlers): HTMLElement {
 
 export function renderEventCard(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement {
   const id = r.event.id;
-  const name = `${r.event.name} (viite ${r.event.reference})`;
-  const title = el('h2', { text: name, attrs: { tabindex: '-1' }, dataset: { heading: id } });
+  const name = r.event.title;
+  const title = el('h2', { text: r.event.label, attrs: { tabindex: '-1' }, dataset: { heading: id } });
   const head = el('div', { className: 'panel__head' }, [title]);
   const actions = el('div', { className: 'tx-actions bk-noprint' });
   actions.append(button('Merkitse tarkistetuksi', 'primary', () => {
-    if (window.confirm(`Merkitäänkö ${r.event.name} tarkistetuksi? Tapahtuman tallennetut päätökset (${ctx.decisions} kpl) poistetaan.`)) h.markChecked(r);
-  }, `Merkitse tarkistetuksi: ${r.event.name}`));
+    if (window.confirm(`Merkitäänkö ${name} tarkistetuksi? Tapahtuman tallennetut päätökset (${ctx.decisions} kpl) poistetaan.`)) h.markChecked(r);
+  }, `Merkitse tarkistetuksi: ${name}`));
   if (ctx.decisions > 0) {
     actions.append(button('Poista tallennetut päätökset', 'ghost', () => {
-      if (window.confirm(`Poistetaanko tapahtuman ${r.event.name} tallennetut päätökset (${ctx.decisions} kpl)?`)) h.clearDecisions(id);
-    }, `Poista tallennetut päätökset: ${r.event.name}`, 'trash'));
+      if (window.confirm(`Poistetaanko tapahtuman ${name} tallennetut päätökset (${ctx.decisions} kpl)?`)) h.clearDecisions(id);
+    }, `Poista tallennetut päätökset: ${name}`, 'trash'));
   }
   head.append(actions);
   const body = el('div', { className: 'panel__body tx-card__body' });

@@ -167,21 +167,22 @@ export function payment(partial: Partial<TaxPayment> & { readonly id: string }):
 
 /** A selectable event with reference 1834 and price 15,00 € by default; the id defaults to the reference. */
 export function taxEvent(partial: Partial<TaxEvent> = {}): TaxEvent {
+  const { reference = '1834', name = 'Pikkujoulut' } = partial;
   return {
-    reference: '1834',
-    name: 'Pikkujoulut',
+    reference,
+    name,
+    title: name,
+    label: `${name} (viite ${reference})`,
     pricesCents: [1500],
     start: '2026-11-01',
     due: '2026-12-01',
     salesPoints: ['12345'],
-    linkIds: ['link-1'],
     linkUrl: null,
     status: 'unchecked',
-    warnings: [],
     selectable: true,
     blockedReason: null,
     ...partial,
-    id: partial.id ?? partial.reference ?? '1834',
+    id: partial.id ?? reference,
   };
 }
 

@@ -1,151 +1,82 @@
-import type { SavedLink } from '../saved-link';
-import { normaliseRef } from './references';
+import { compareEvents, eventLabel, eventTitle, type Catalogue, type EventItem, type LinkItem } from '../catalogue';
 
-export interface TaxEvent {
-  /** The key of the event's decisions, mapping and files; for now the reference. */
-  readonly id: string;
-  readonly reference: string;
-  readonly name: string;
+/** An event with what its own links tell. */
+export interface TaxEvent extends EventItem {
+  /** The name, with the dates when the reference has several events. */
+  readonly title: string;
+  /** Like the title, with the reference. */
+  readonly label: string;
   readonly pricesCents: readonly number[];
-  readonly start: string;
-  readonly due: string;
   readonly salesPoints: readonly string[];
-  readonly linkIds: readonly string[];
   readonly linkUrl: string | null;
-  readonly status: 'unchecked' | 'checked';
-  readonly warnings: readonly string[];
   readonly selectable: boolean;
   readonly blockedReason: string | null;
 }
 
-export interface UngroupedLink {
-  readonly linkId: string;
-  readonly name: string;
-  readonly reason: string;
-}
-
-const NO_REFERENCE = 'Ei vakioviitettä – ei voi tarkistaa.';
-const NO_DUE = 'Ei eräpäivää – lisää eräpäivä Maksulinkeissä.';
+const NO_DUE = 'Ei eräpäivää – lisää eräpäivä Vakioviitteissä.';
+const NO_LINKS = 'Ei maksulinkkejä – tee tapahtumalle linkki, jotta hinta tiedetään.';
 const NOT_YET = 'Eräpäivä ei ole vielä mennyt.';
-const DUE_WARNING = 'Saman viitteen linkeillä on eri eräpäiviä – käytetään myöhäisintä.';
 
-/** Newest first; ties go to the later link in the input. */
-function newestFirst(links: readonly SavedLink[]): SavedLink[] {
-  return links
-    .map((link, index) => ({ link, index }))
-    .sort((a, b) => b.link.savedAt - a.link.savedAt || b.index - a.index)
-    .map((x) => x.link);
+function blockedReason(e: EventItem, links: readonly LinkItem[], today: string): string | null {
+  if (e.status === 'checked') return null;
+  if (e.due === '') return NO_DUE;
+  if (links.length === 0) return NO_LINKS;
+  return e.due >= today ? NOT_YET : null;
 }
 
-function earliest(values: readonly string[]): string {
-  let best = '';
-  for (const v of values) if (v !== '' && (best === '' || v < best)) best = v;
-  return best;
-}
-
-/** Shorter reference first, then lexically, so 987 comes before 1834. */
-export function compareRefs(a: string, b: string): number {
-  return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
-}
-
-function buildEvent(reference: string, links: readonly SavedLink[], today: string): TaxEvent {
-  const newest = newestFirst(links);
-  const counts = new Map<string, number>();
-  for (const l of newest) {
-    const name = l.event.trim();
-    if (name !== '') counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  const names = [...counts.keys()]; // first seen = newest link first
-  let name = `Viite ${reference}`;
-  let top = 0;
-  for (const [candidate, count] of counts) {
-    if (count > top) {
-      top = count;
-      name = candidate;
-    }
-  }
-
-  const prices = [...new Set(links.map((l) => Math.round(l.amount * 100)))].sort((a, b) => a - b);
-  const dues = [...new Set(links.map((l) => l.due).filter((d) => d !== ''))].sort();
-  const due = dues.length > 0 ? dues[dues.length - 1]! : '';
-  const status = links.every((l) => l.status === 'checked') ? 'checked' : 'unchecked';
-
-  const warnings: string[] = [];
-  if (names.length > 1) warnings.push(`Saman viitteen linkeillä on eri tapahtumanimiä: ${names.join(', ')}.`);
-  if (dues.length > 1) warnings.push(DUE_WARNING);
-
-  let selectable = false;
-  let blockedReason: string | null = null;
-  if (status === 'unchecked') {
-    if (due === '') blockedReason = NO_DUE;
-    else if (due >= today) blockedReason = NOT_YET;
-    else selectable = true;
-  }
-
+function buildEvent(e: EventItem, c: Catalogue, today: string): TaxEvent {
+  const links = c.links.filter((l) => l.eventId === e.id).sort((a, b) => b.savedAt - a.savedAt);
+  const prices = [...new Set(links.map((l) => l.amountCents))].sort((a, b) => a - b);
+  const blocked = blockedReason(e, links, today);
   return {
-    id: reference,
-    reference,
-    name,
+    ...e,
+    title: eventTitle(e, c.events),
+    label: eventLabel(e, c.events),
     pricesCents: prices,
-    start: earliest(links.map((l) => l.start)),
-    due,
     salesPoints: [...new Set(links.map((l) => l.phone))].sort(),
-    linkIds: links.map((l) => l.id),
-    linkUrl: prices.length === 1 ? newest[0]!.url : null,
-    status,
-    warnings,
-    selectable,
-    blockedReason,
+    linkUrl: prices.length === 1 ? links[0]!.url : null,
+    selectable: e.status === 'unchecked' && blocked === null,
+    blockedReason: blocked,
   };
 }
 
-export function groupEvents(
-  links: readonly SavedLink[],
-  today: string,
-): { events: TaxEvent[]; ungrouped: UngroupedLink[] } {
-  const groups = new Map<string, SavedLink[]>();
-  const ungrouped: UngroupedLink[] = [];
-  for (const l of links) {
-    const ref = normaliseRef(l.reference);
-    if (ref === '') {
-      ungrouped.push({ linkId: l.id, name: l.event.trim() || 'nimetön linkki', reason: NO_REFERENCE });
-      continue;
-    }
-    const group = groups.get(ref);
-    if (group) group.push(l);
-    else groups.set(ref, [l]);
-  }
-  const events = [...groups].map(([ref, ls]) => buildEvent(ref, ls, today));
-  events.sort((a, b) => {
-    if (a.due !== b.due) {
-      if (a.due === '') return 1;
-      if (b.due === '') return -1;
-      return a.due < b.due ? -1 : 1;
-    }
-    return compareRefs(a.reference, b.reference);
+/** Every event, by due date (none last), then as compareEvents orders them. */
+export function buildEvents(c: Catalogue, today: string): TaxEvent[] {
+  return c.events.map((e) => buildEvent(e, c, today)).sort((a, b) => {
+    if (a.due === b.due) return compareEvents(a, b);
+    if (a.due === '') return 1;
+    if (b.due === '') return -1;
+    return a.due < b.due ? -1 : 1;
   });
-  return { events, ungrouped };
 }
 
 export function downloadRange(selected: readonly TaxEvent[], today: string): { from: string; to: string } {
-  return { from: earliest(selected.map((e) => e.start)) || today, to: today };
+  const starts = selected.map((e) => e.start).filter((s) => s !== '').sort();
+  return { from: starts[0] ?? today, to: today };
 }
 
-export function knownReferences(links: readonly SavedLink[]): Set<string> {
-  const out = new Set<string>();
-  for (const l of links) {
-    const ref = normaliseRef(l.reference);
-    if (ref !== '') out.add(ref);
+/** What the matching needs to know of the whole catalogue, whichever events are selected. */
+export function catalogueInputs(c: Catalogue) {
+  const directRefs = new Set<string>();
+  const referencePoints = new Map<string, Set<string>>();
+  const referenceOf = new Map(c.events.map((e) => [e.id, e.reference]));
+  for (const l of c.links) {
+    if (l.reference) directRefs.add(l.reference);
+    const reference = l.reference ?? (l.eventId && referenceOf.get(l.eventId));
+    if (reference) referencePoints.set(reference, (referencePoints.get(reference) ?? new Set<string>()).add(l.phone));
   }
-  return out;
+  return { allEvents: c.events, knownRefs: new Set(c.refs.map((r) => r.reference)), directRefs, referencePoints };
 }
 
-/** The sales points of all links on each reference. */
-export function salesPointsByReference(links: readonly SavedLink[]): Map<string, Set<string>> {
-  const out = new Map<string, Set<string>>();
-  for (const l of links) {
-    const ref = normaliseRef(l.reference);
-    if (ref !== '') out.set(ref, (out.get(ref) ?? new Set<string>()).add(l.phone));
-  }
-  return out;
+/**
+ * The sales points whose reports are needed besides `main`: those of every link on the selected references, because a
+ * payment to a selected event may have come through another event's link.
+ */
+export function otherSalesPoints(
+  selected: readonly TaxEvent[],
+  referencePoints: ReadonlyMap<string, ReadonlySet<string>>,
+  main: string,
+): string[] {
+  const points = new Set(selected.flatMap((e) => [...(referencePoints.get(e.reference) ?? [])]));
+  return [...points].filter((n) => n !== '' && n !== main).sort();
 }

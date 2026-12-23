@@ -2,7 +2,7 @@
 
 import { compareEvents, eventSpan, type Catalogue, type EventItem, type EventStatus, type LinkItem } from './catalogue';
 import type { Payment } from './payment';
-import { compareRefs } from './taxman/events';
+import { compareRefs } from './taxman/references';
 
 export type LinkTarget =
   | { readonly kind: 'event'; readonly eventId: string }
@@ -77,6 +77,21 @@ export function targetFields(
   const event = t.kind === 'event' ? eventOf(c, t.eventId) : undefined;
   if (event) return { event: event.name, due: event.due, reference: event.reference };
   return { event: typed.name, due: typed.due, reference: t.kind === 'reference' ? t.reference : '' };
+}
+
+/** The reference and the event's dates as far as they are known, or ''. */
+export function targetInfo(c: Catalogue, t: LinkTarget | null): string {
+  if (t?.kind === 'reference') return `Viite ${t.reference}`;
+  const event = t?.kind === 'event' ? eventOf(c, t.eventId) : undefined;
+  return event ? [`Viite ${event.reference}`, eventSpan(event)].filter(Boolean).join(' · ') : '';
+}
+
+const refName = (c: Catalogue, t: LinkTarget | null): string =>
+  (t?.kind === 'reference' && c.refs.find((r) => r.reference === t.reference)?.name) || '';
+
+/** The name field after the target has changed: a reference offers its own name. */
+export function targetName(c: Catalogue, previous: LinkTarget | null, next: LinkTarget, typed: string): string {
+  return refName(c, next) || (typed === refName(c, previous) ? '' : typed);
 }
 
 /** Saves a link at the front; saving the same link again keeps its id. */

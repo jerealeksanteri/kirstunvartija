@@ -160,12 +160,6 @@ export function setMapping(s: TaxmanState, eventId: string, m: FormMapping): Tax
   return { ...s, mappings: { ...s.mappings, [eventId]: { roles: m.roles, prices, pricesConfirmed: m.pricesConfirmed, suggested } } };
 }
 
-export function pruneState(s: TaxmanState, knownIds: ReadonlySet<string>): TaxmanState {
-  const keep = <T>(o: Readonly<Record<string, T>>): Record<string, T> =>
-    Object.fromEntries(Object.entries(o).filter(([eventId]) => knownIds.has(eventId)));
-  return { ...s, decisions: keep(s.decisions), mappings: keep(s.mappings) };
-}
-
 export function decisionCount(s: TaxmanState, eventId: string): number {
   return s.decisions[eventId]?.length ?? 0;
 }

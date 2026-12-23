@@ -63,7 +63,7 @@ An event is a [vakioviite](Glossary.md#vakioviite). `groupEvents(links, today)` 
 
 An unchecked event is selectable only when it has a due date before today; otherwise its `blockedReason` is `Ei eräpäivää – lisää eräpäivä Maksulinkeissä.` or `Eräpäivä ei ole vielä mennyt.` Links without a reference are listed separately with `Ei vakioviitettä – ei voi tarkistaa.` Events are sorted by due date (none last), then by reference (shorter first, then lexically).
 
-The saved link model ([`domain/saved-link.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/saved-link.ts)) gained `id`, `start` and `status` for this:
+The saved link model ([`domain/legacy/saved-link.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/legacy/saved-link.ts)) gained `id`, `start` and `status` for this:
 
 - `start` is the date the payment instruction was sent; empty in the form means the save date. It may not be after `due` (`Aloituspäivä ei voi olla eräpäivän jälkeen.`).
 - Re-saving the same link (`isSameLink`: same URL, event and due date) keeps its `id` and `status` and updates `start`.

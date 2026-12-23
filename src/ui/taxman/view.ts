@@ -1,23 +1,21 @@
 /**
  * Maksuvalvonta view: event selection, download instructions and file intake. File contents and selections live in
- * memory only; they are dropped when the route is left (except for the guide). Only the manual decisions and
- * the per-event mappings are persisted, through services/storage.ts.
+ * memory only; they are dropped when the route is left (except for the guide). Only the manual decisions, the
+ * per-event mappings and the status of an event are saved, through the store.
  */
 import type { InputFile } from '../../domain/bookkeeping';
 import { formatCents } from '../../domain/bookkeeping/values';
 import { formatDate, toIsoDate } from '../../domain/format';
-import type { SavedLink } from '../../domain/saved-link';
-import { setStatus } from '../../domain/saved-link';
-import type { Settings } from '../../domain/settings';
 import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
-import { downloadRange, groupEvents, knownReferences, salesPointsByReference, type TaxEvent } from '../../domain/taxman/events';
+import { buildEvents, catalogueInputs, downloadRange, otherSalesPoints, type TaxEvent } from '../../domain/taxman/events';
+import { markChecked, reopenEvent } from '../../domain/taxman/lifecycle';
 import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
 import { readRegistrationTable } from '../../domain/taxman/registrations';
 import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/settings';
 import { DEFAULT_COLLECTION, DEFAULT_REMINDER } from '../../domain/taxman/settings';
-import { addDecision, clearDecisions, decisionCount, pruneState, removeDecision, setMapping, type Decision, type TaxmanState } from '../../domain/taxman/store';
+import { addDecision, clearDecisions, decisionCount, removeDecision, setMapping, type Decision, type TaxmanState } from '../../domain/taxman/store';
 import { copyText } from '../../services/clipboard';
-import { loadTaxmanState, storeTaxmanState } from '../../services/storage';
+import type { AppStore } from '../../services/store';
 import { byId, el, icon, type IconName } from '../dom';
 import { toast } from '../toast';
 import { callout, clearInvalidPrices, renderMapping } from './mapping';
@@ -80,9 +78,7 @@ function tabbables(box: HTMLElement): HTMLElement[] {
 }
 
 export function createTaxmanView(deps: {
-  getSettings(): Settings;
-  getLinks(): readonly SavedLink[];
-  setLinks(next: SavedLink[]): void;
+  store: AppStore;
   saveTemplate(t: MappingTemplate): void;
 }): TaxmanView {
   const eventsBox = byId('tx-events');
@@ -97,7 +93,10 @@ export function createTaxmanView(deps: {
   const results = byId('tx-results');
   const unmatched = byId('tx-unmatched');
 
-  let state: TaxmanState = loadTaxmanState();
+  const { store } = deps;
+  /** The view is open only when the settings exist. */
+  const settings = () => store.data.settings!;
+  const state = () => store.data.taxman;
   let paymentFiles: InputFile[] = [];
   let registrations: Record<string, RegistrationEntry> = {};
   const selected = new Set<string>();
@@ -146,11 +145,11 @@ export function createTaxmanView(deps: {
     const bytes = await readBytes(file);
     if (!bytes || gen !== generation) return;
     const table = readRegistrationTable(file.name, bytes);
-    let mapping = state.mappings[event.id] ?? EMPTY_MAPPING;
+    const stored = state().mappings[event.id];
+    let mapping = stored ?? EMPTY_MAPPING;
     let notes: readonly string[] = [];
     if (table.ok) {
-      const suggestion = suggestMapping(table.sheet, event, deps.getSettings().taxman.mappingTemplates);
-      const stored = state.mappings[event.id];
+      const suggestion = suggestMapping(table.sheet, event, settings().taxman.mappingTemplates);
       // The template note is true only when the template was applied, i.e. there is no stored mapping.
       const templateNote = suggestion.templateName === null ? null : `Käytetään pohjaa "${suggestion.templateName}".`;
       notes = stored ? suggestion.notes.filter((n) => n !== templateNote) : suggestion.notes;
@@ -195,16 +194,15 @@ export function createTaxmanView(deps: {
       ? { ref: focused.dataset.ref, action: focused.dataset.action ?? '' }
       : null);
     pendingFocus = null;
-    const links = deps.getLinks();
-    const { events, ungrouped } = groupEvents(links, today());
+    const events = buildEvents(store.data, today());
     for (const id of [...selected]) {
       if (!events.some((e) => e.id === id && e.selectable)) selected.delete(id);
     }
     const chosen = events.filter((e) => selected.has(e.id));
 
-    renderEvents(events, ungrouped);
+    renderEvents(events);
     renderRange(chosen);
-    const run = chosen.length > 0 ? runTaxman(inputFor(chosen, events, links)) : null;
+    const run = chosen.length > 0 ? runTaxman(inputFor(chosen)) : null;
     renderFiles(run);
     renderRegistrations(chosen);
     renderResults(run, events);
@@ -243,8 +241,8 @@ export function createTaxmanView(deps: {
     else byId('tx-events-title').focus();
   }
 
-  function inputFor(chosen: readonly TaxEvent[], events: readonly TaxEvent[], links: readonly SavedLink[]) {
-    const s = deps.getSettings();
+  function inputFor(chosen: readonly TaxEvent[]) {
+    const s = settings();
     const regs: Record<string, RegistrationInput> = {};
     for (const e of chosen) {
       const r = registrations[e.id];
@@ -254,12 +252,9 @@ export function createTaxmanView(deps: {
       selected: chosen,
       paymentFiles,
       registrations: regs,
-      allEvents: events,
-      knownRefs: knownReferences(links),
-      directRefs: new Set<string>(),
-      referencePoints: salesPointsByReference(links),
-      used: [],
-      state,
+      ...catalogueInputs(store.data),
+      used: store.data.used,
+      state: state(),
       bookkeeping: s.bookkeeping,
       taxman: s.taxman,
       salesPoints: s.salesPoints,
@@ -269,13 +264,39 @@ export function createTaxmanView(deps: {
 
   function eventDetails(e: TaxEvent): string {
     const parts = [e.pricesCents.map(euros).join(' / ')];
+    // With several events on the reference, the title already has the dates.
+    if (e.title !== e.name) return parts[0]!;
     if (e.start && e.due) parts.push(span(e.start, e.due));
     else if (e.due) parts.push(`eräpäivä ${formatDate(e.due)}`);
     return parts.filter((p) => p !== '').join(' · ');
   }
 
+  /** For an event that is not going to be matched, for example one whose payments were checked elsewhere. */
+  function closeButton(e: TaxEvent): HTMLElement {
+    const close = el('button', {
+      className: 'btn btn--ghost btn--sm', text: 'Sulje tarkistamatta', attrs: { type: 'button', 'aria-label': `Sulje tarkistamatta: ${e.title}` },
+    });
+    close.addEventListener('click', () => {
+      const question = `Suljetaanko ${e.title} tarkistamatta? Tapahtuma merkitään tarkistetuksi, ja sen tallennetut päätökset ` +
+        `(${decisionCount(state(), e.id)} kpl) poistetaan.`;
+      if (!window.confirm(question)) return;
+      store.update(markChecked(store.data, e.id, new Map()));
+      resultFocus = '';
+      render();
+    });
+    return close;
+  }
+
+  function reopen(e: TaxEvent): void {
+    const used = store.data.used.filter((u) => u.eventId === e.id).length;
+    const question = `Avataanko ${e.title} uudelleen? ${plural(used, 'muualta liitetty maksu', 'muualta liitettyä maksua')} on taas muiden tapahtumien käytettävissä.`;
+    if (used > 0 && !window.confirm(question)) return;
+    store.update(reopenEvent(store.data, e.id));
+    pendingFocus = { ref: e.id, action: 'select' };
+    render();
+  }
+
   function eventRow(e: TaxEvent): HTMLElement {
-    const title = `${e.name} (viite ${e.reference})`;
     const desc = el('span', { className: 'check__desc', text: eventDetails(e) });
     const box = el('input', { attrs: { type: 'checkbox' }, dataset: { ref: e.id, action: 'select' } });
     box.checked = selected.has(e.id);
@@ -285,35 +306,29 @@ export function createTaxmanView(deps: {
       else selected.delete(e.id);
       render();
     });
-    const text = el('span', {}, [el('span', { className: 'check__title', text: title }), desc]);
+    const text = el('span', {}, [el('span', { className: 'check__title', text: e.label }), desc]);
     if (e.blockedReason) text.append(el('span', { className: 'check__desc', text: e.blockedReason }));
-    for (const w of e.warnings) text.append(el('span', { className: 'check__desc', text: w }));
-    return el('label', { className: `check tx-event${e.selectable ? '' : ' is-blocked'}` }, [box, text]);
+    // The button is outside the label: pressing it must not select the event.
+    return el('div', { className: `tx-event${e.selectable ? '' : ' is-blocked'}` }, [
+      el('label', { className: 'check' }, [box, text]),
+      closeButton(e),
+    ]);
   }
 
-  function renderEvents(events: readonly TaxEvent[], ungrouped: readonly { name: string; reason: string }[]): void {
+  function renderEvents(events: readonly TaxEvent[]): void {
     const open = events.filter((e) => e.status === 'unchecked');
     const done = events.filter((e) => e.status === 'checked');
     const out: HTMLElement[] = [el('h3', { className: 'tx-group', text: 'Tarkistamattomat' })];
-    if (open.length === 0 && ungrouped.length === 0) {
-      out.push(el('p', { className: 'sp-empty', text: 'Ei tarkistamattomia tapahtumia. Tallenna ensin maksulinkki viitteellä Maksulinkeissä.' }));
+    if (open.length === 0) {
+      out.push(el('p', { className: 'sp-empty', text: 'Ei tarkistamattomia tapahtumia. Lisää tapahtuma Vakioviitteissä.' }));
     }
     out.push(...open.map(eventRow));
-    for (const u of ungrouped) {
-      out.push(el('div', { className: 'check tx-event is-blocked' }, [
-        el('span', {}, [el('span', { className: 'check__title', text: u.name }), el('span', { className: 'check__desc', text: u.reason })]),
-      ]));
-    }
     if (done.length > 0) {
       const rows = done.map((e) => {
-        const reopen = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button' }, dataset: { ref: e.id, action: 'reopen' } }, [icon('rotate'), 'Avaa uudelleen']);
-        reopen.addEventListener('click', () => {
-          pendingFocus = { ref: e.id, action: 'select' };
-          deps.setLinks(setStatus(deps.getLinks(), new Set(e.linkIds), 'unchecked'));
-          render();
-        });
-        const info = el('span', { className: 'check__title', text: `${e.name} (viite ${e.reference})` });
-        return el('div', { className: 'tx-event tx-event--done' }, [info, reopen]);
+        const again = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button', 'aria-label': `Avaa uudelleen: ${e.title}` }, dataset: { ref: e.id, action: 'reopen' } }, [icon('rotate'), 'Avaa uudelleen']);
+        again.addEventListener('click', () => reopen(e));
+        const info = el('span', { className: 'check__title', text: e.label });
+        return el('div', { className: 'tx-event tx-event--done' }, [info, again]);
       });
       const details = el('details', { className: 'tx-checked' }, [
         el('summary', { text: `Tarkistetut (${done.length})` }),
@@ -333,14 +348,14 @@ export function createTaxmanView(deps: {
       rangeBox.replaceChildren(el('p', { className: 'sp-empty', text: 'Valitse ensin vähintään yksi tapahtuma.' }));
       return;
     }
-    const s = deps.getSettings();
+    const s = settings();
     const { from, to } = downloadRange(chosen, today());
     const label = (n: string) => {
       const p = s.salesPoints.find((x) => x.number === n);
       return p ? `${p.label} (${p.number})` : n;
     };
     const main = effectiveSalesPoint(s.taxman, s.salesPoints).value;
-    const others = [...new Set(chosen.flatMap((e) => e.salesPoints))].filter((n) => n !== '' && n !== main).sort();
+    const others = otherSalesPoints(chosen, catalogueInputs(store.data).referencePoints, main);
     const mp = [label(main), ...others.map(label)];
     const mpText =
       `MobilePay: lataa myyntipaikan ${mp[0]} raportti samalta ajalta ja valitse latauksessa Henkilökohtaiset tiedot.` +
@@ -398,8 +413,7 @@ export function createTaxmanView(deps: {
     const reg = registrations[event.id];
     if (!reg) return;
     registrations = { ...registrations, [event.id]: { ...reg, mapping: m } };
-    state = setMapping(state, event.id, m);
-    if (!storeTaxmanState(state)) toast('Mäppäystä ei voitu tallentaa selaimeen.', { tone: 'error' });
+    store.update({ ...store.data, taxman: setMapping(state(), event.id, m) });
     render();
   }
 
@@ -408,12 +422,12 @@ export function createTaxmanView(deps: {
       const reg = registrations[e.id];
       const dropEl = el('div', { className: 'dropzone' });
       const fileInput = el('input', {
-        attrs: { type: 'file', accept: '.xlsx,.csv', hidden: '', 'aria-label': `Valitse ilmoittautumistiedosto: ${e.name}` },
+        attrs: { type: 'file', accept: '.xlsx,.csv', hidden: '', 'aria-label': `Valitse ilmoittautumistiedosto: ${e.title}` },
       });
       const btn = el('button', { className: 'btn btn--secondary', attrs: { type: 'button' }, text: reg ? 'Vaihda tiedosto' : 'Valitse tiedosto' });
       dropEl.append(
         icon('upload', 'icon dropzone__icon'),
-        el('p', { className: 'dropzone__title', text: `${e.name}: Ilmoittautumiset` }),
+        el('p', { className: 'dropzone__title', text: `${e.title}: Ilmoittautumiset` }),
         el('p', { className: 'dropzone__text', text: reg ? reg.fileName : 'Pudota Formsin vienti (.xlsx tai .csv)' }),
         btn,
         fileInput,
@@ -442,23 +456,25 @@ export function createTaxmanView(deps: {
 
   /* ---------------------------------------------------------- Results */
 
+  /** Event id → own event of each payment decided in the shown results, see MatchResult. */
+  let ownEvents: ReadonlyMap<string, string | null> = new Map();
+
   function persist(next: TaxmanState, focusId: string | null): void {
-    state = next;
-    if (!storeTaxmanState(state)) toast('Päätöstä ei voitu tallentaa selaimeen.', { tone: 'error' });
+    store.update({ ...store.data, taxman: next });
     resultFocus = focusId;
     render();
   }
 
   const handlers: ResultHandlers = {
-    decide: (id, d) => persist(addDecision(state, id, d), id),
-    decideAll: (id, ds: readonly Decision[]) => persist(ds.reduce((s, d) => addDecision(s, id, d), state), id),
-    undo: (id, d) => persist(removeDecision(state, id, d), id),
-    undoMany: (items, focusId) => persist(items.reduce((s, i) => removeDecision(s, i.eventId, i.d), state), focusId ?? items[0]?.eventId ?? null),
-    clearDecisions: (id) => persist(clearDecisions(state, id), id),
+    decide: (id, d) => persist(addDecision(state(), id, d), id),
+    decideAll: (id, ds: readonly Decision[]) => persist(ds.reduce((s, d) => addDecision(s, id, d), state()), id),
+    undo: (id, d) => persist(removeDecision(state(), id, d), id),
+    undoMany: (items, focusId) => persist(items.reduce((s, i) => removeDecision(s, i.eventId, i.d), state()), focusId ?? items[0]?.eventId ?? null),
+    clearDecisions: (id) => persist(clearDecisions(state(), id), id),
     markChecked(r) {
-      const next = clearDecisions(state, r.event.id);
-      deps.setLinks(setStatus(deps.getLinks(), new Set(r.event.linkIds), 'checked'));
-      persist(next, '');
+      store.update(markChecked(store.data, r.event.id, ownEvents));
+      resultFocus = '';
+      render();
     },
     copy(text, done) {
       if (text.trim() === '') {
@@ -472,12 +488,13 @@ export function createTaxmanView(deps: {
   function renderResults(run: TaxmanRun | null, known: readonly TaxEvent[]): void {
     notices.replaceChildren(...(run ? run.notices.map((n) => callout('warn', n)) : []));
     const match = run?.match ?? null;
+    ownEvents = match?.ownEvents ?? new Map();
     if (!run || !match) {
       unmatched.replaceChildren();
       results.replaceChildren(run ? el('p', { className: 'panel__desc', text: PLACEHOLDER }) : '');
       return;
     }
-    const s = deps.getSettings();
+    const s = settings();
     const templates = {
       reminder: s.taxman.reminderTemplate ?? DEFAULT_REMINDER,
       collection: s.taxman.collectionTemplate ?? DEFAULT_COLLECTION,
@@ -486,12 +503,12 @@ export function createTaxmanView(deps: {
     const multiRef = new Set(match.multiRef.map((p) => p.id));
     const hasStatement = run.files.some((f) => f.kind === 'statement' && f.ok);
     results.replaceChildren(
-      ...match.conflicts.map((c) => renderConflict(c, match.events, known, handlers, state.decisions)),
+      ...match.conflicts.map((c) => renderConflict(c, match.events, known, handlers, state().decisions)),
       ...match.events.map((r) => renderEventCard(r, handlers, {
-        hasStatement, decisions: decisionCount(state, r.event.id), multiRef, templates, collectionMode, stored: state.decisions, events: match.events,
+        hasStatement, decisions: decisionCount(state(), r.event.id), multiRef, templates, collectionMode, stored: state().decisions, events: match.events,
       })),
     );
-    unmatched.replaceChildren(...(match.unmatchedNoRef.length > 0 ? [renderUnmatched(match.unmatchedNoRef, match.events, handlers, state.decisions)] : []));
+    unmatched.replaceChildren(...(match.unmatchedNoRef.length > 0 ? [renderUnmatched(match.unmatchedNoRef, match.events, handlers, state().decisions)] : []));
   }
 
   /* ----------------------------------------------------------- Wiring */
@@ -514,11 +531,6 @@ export function createTaxmanView(deps: {
   return {
     open() {
       active = true;
-      const known = groupEvents(deps.getLinks(), today()).events;
-      const pruned = pruneState(loadTaxmanState(), new Set(known.map((e) => e.id)));
-      state = pruned;
-      // When storage is unavailable, the in-memory state still works.
-      if (JSON.stringify(pruned) !== JSON.stringify(loadTaxmanState())) storeTaxmanState(pruned);
       render();
     },
     close: reset,

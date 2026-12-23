@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDecision, clearDecisions, decisionCount, emptyState, parseState, pruneState, removeDecision, setMapping,
+  addDecision, clearDecisions, decisionCount, emptyState, parseState, removeDecision, setMapping,
   type Decision,
 } from './store';
 
@@ -44,8 +44,6 @@ describe('store', () => {
     s = clearDecisions(s, 'e1');
     expect(Object.keys(s.decisions)).toEqual(['e2']);
     expect(Object.keys(s.mappings)).toEqual(['e1', 'e2']);
-    s = pruneState(s, new Set(['e2']));
-    expect(Object.keys(s.mappings)).toEqual(['e2']);
     expect(decisionCount(s, 'e2')).toBe(1);
   });
 
@@ -64,14 +62,6 @@ describe('store', () => {
       suggested: { Lippu: ['Jäsen (15 €)'] },
     });
     expect(setMapping(emptyState(), 'A', { ...MAP, pricesConfirmed: true }).mappings.A!.pricesConfirmed).toBe(true);
-  });
-
-  it('pruneState drops decisions and mappings of unknown references', () => {
-    let s = setMapping(addDecision(emptyState(), 'A', assign('p', 'r')), 'A', MAP);
-    s = setMapping(addDecision(s, 'B', assign('q', 's')), 'B', MAP);
-    s = pruneState(s, new Set(['B']));
-    expect(Object.keys(s.decisions)).toEqual(['B']);
-    expect(Object.keys(s.mappings)).toEqual(['B']);
   });
 
   it('parseState returns an empty state for unusable input', () => {

@@ -9,7 +9,9 @@ import {
   saveLink,
   targetFields,
   targetGroups,
+  targetInfo,
   targetKey,
+  targetName,
   targetOf,
   type LinkTarget,
 } from './links';
@@ -328,5 +330,45 @@ describe('linkRows', () => {
   it('keeps the stored order of links saved at the same time', () => {
     const tied = { ...full, links: [link('b'), link('c', { savedAt: 2 }), link('a')] };
     expect(linkRows(tied).map((r) => r.link.id)).toEqual(['c', 'b', 'a']);
+  });
+});
+
+describe('targetInfo', () => {
+  const c = {
+    refs: [{ reference: '1834', name: 'Juhlat', archived: false }, { reference: '1847', name: 'Jäsenmaksut', archived: false }],
+    events: [e26, { ...e26, id: 'old', start: '' }, { ...e26, id: 'bare', start: '', due: '' }],
+    links: [],
+  };
+
+  it('tells the reference and the dates that are known', () => {
+    expect(targetInfo(c, { kind: 'event', eventId: 'e26' })).toBe('Viite 1834 · 1.11.2026–30.11.2026');
+    expect(targetInfo(c, { kind: 'event', eventId: 'old' })).toBe('Viite 1834 · eräpäivä 30.11.2026');
+    expect(targetInfo(c, { kind: 'event', eventId: 'bare' })).toBe('Viite 1834');
+    expect(targetInfo(c, { kind: 'reference', reference: '1847' })).toBe('Viite 1847');
+  });
+
+  it('is empty without a reference or a target', () => {
+    expect(targetInfo(c, { kind: 'none' })).toBe('');
+    expect(targetInfo(c, null)).toBe('');
+  });
+});
+
+describe('targetName', () => {
+  const c = {
+    refs: [{ reference: '1834', name: 'Juhlat', archived: false }, { reference: '1847', name: 'Jäsenmaksut', archived: false }],
+    events: [],
+    links: [],
+  };
+  const direct = (reference: string): LinkTarget => ({ kind: 'reference', reference });
+
+  it('is the name of a newly chosen reference', () => {
+    expect(targetName(c, null, direct('1847'), '')).toBe('Jäsenmaksut');
+    expect(targetName(c, direct('1834'), direct('1847'), 'Juhlat 2026')).toBe('Jäsenmaksut');
+  });
+
+  it('without a reference keeps what was typed, but not the name of the reference left behind', () => {
+    expect(targetName(c, direct('1847'), { kind: 'none' }, 'Jäsenmaksut')).toBe('');
+    expect(targetName(c, direct('1847'), { kind: 'none' }, 'Kahvit')).toBe('Kahvit');
+    expect(targetName(c, null, { kind: 'none' }, 'Kahvit')).toBe('Kahvit');
   });
 });

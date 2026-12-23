@@ -229,7 +229,7 @@ export function renderMapping(host: HTMLElement, a: MappingArgs): void {
   const out: HTMLElement[] = [];
   if (a.notes.length > 0) out.push(callout('neutral', 'Huomioitavaa:', a.notes));
   out.push(
-    el('p', { className: 'tx-range__title', text: `${a.event.name}: ilmoittautumiset (${a.sheet.rows.length} vastausta)` }),
+    el('p', { className: 'tx-range__title', text: `${a.event.title}: ilmoittautumiset (${a.sheet.rows.length} vastausta)` }),
     columnsTable(a),
     ...priceHeaders.map((h) => priceTable(a, h)),
     ...preview(a),

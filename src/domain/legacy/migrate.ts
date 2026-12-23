@@ -4,10 +4,10 @@ import type { EventItem, LinkItem, StandardRef } from '../catalogue';
 import type { AppData } from '../data';
 import { isIsoDate } from '../format';
 import { parseSettings, validateSettings, type Settings } from '../settings';
-import { compareRefs, groupEvents } from '../taxman/events';
 import type { FormMapping } from '../taxman/mapping';
-import { normaliseRef } from '../taxman/references';
+import { compareRefs, normaliseRef } from '../taxman/references';
 import { parseState, type Decision, type TaxmanState } from '../taxman/store';
+import { groupEvents } from './group';
 import { normaliseSavedLink, type SavedLink } from './saved-link';
 
 /** The key exists, but its text is not JSON. */
@@ -109,8 +109,7 @@ function buildCatalogue({ shown, links: movable }: OldLinks, newId: () => string
   const events: EventItem[] = [];
   const eventOfRef = new Map<string, EventItem>();
   const eventIds = new Set<string>();
-  // `today` only decides what can be checked, which is not used here.
-  for (const group of groupEvents(shown, '').events) {
+  for (const group of groupEvents(shown)) {
     const { reference, name, start, due, status } = group;
     refs.push({ reference, name, archived: false });
     if (due === '') continue;

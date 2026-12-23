@@ -56,7 +56,7 @@ export function createSummary(): SummaryView {
         link.textContent = p.url;
         link.dataset.empty = 'false';
       } else {
-        link.textContent = hasErrors ? 'Korjaa punaisella merkityt kentät.' : 'Syötä summa ja valitse myyntipaikka.';
+        link.textContent = hasErrors ? 'Korjaa punaisella merkityt kentät.' : 'Valitse myyntipaikka ja maksun kohde ja syötä summa.';
         link.dataset.empty = 'true';
       }
 

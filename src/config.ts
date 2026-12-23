@@ -11,7 +11,10 @@ export const MOBILEPAY_LINK_BASE = 'https://mobilepay.fi/Yrityksille/Maksulinkki
 /** Select value used for "enter another number". */
 export const OTHER_SALES_POINT = 'other';
 
-/** localStorage keys. Everything stays in this browser only. */
+/**
+ * localStorage keys. The data itself is in the database: only the light/dark mode is still written here, and the old
+ * settings, links and decisions are read once, for the move (services/legacy.ts).
+ */
 export const STORAGE_KEYS = {
   settings: 'mph-settings-v1',
   saved: 'mph-saved-links-v1',

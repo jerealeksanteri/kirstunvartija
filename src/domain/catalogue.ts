@@ -3,9 +3,7 @@
 import type { AppData } from './data';
 import { formatDate, isIsoDate } from './format';
 import { checkReference, normaliseReference } from './reference';
-import { checkStart } from './saved-link';
-import { compareRefs } from './taxman/events';
-import { normaliseRef } from './taxman/references';
+import { compareRefs, normaliseRef } from './taxman/references';
 import { decisionCount } from './taxman/store';
 
 export type EventStatus = 'unchecked' | 'checked';
@@ -94,6 +92,11 @@ export function saveRef<T extends Catalogue>(
   return { ok: true, data: { ...d, refs } };
 }
 
+/** Error text when the start date is after the due date, otherwise null. */
+export function checkStart(start: string, due: string): string | null {
+  return start && due && start > due ? 'Aloituspäivä ei voi olla eräpäivän jälkeen.' : null;
+}
+
 /** Only an unused reference can be deleted; the others can be archived. */
 export function deleteRef<T extends Catalogue>(d: T, reference: string): Outcome<T> {
   if (inUse(d, reference)) {
@@ -155,6 +158,36 @@ export function saveEvent<T extends Catalogue>(
           : l,
       );
   return { ok: true, id, data: { ...d, events, links } };
+}
+
+/** How many direct links the first event of the reference could take over; 0 when it already has events. */
+export function attachableLinks(d: Catalogue, reference: string): number {
+  if (d.events.some((e) => e.reference === reference)) return 0;
+  return d.links.filter((l) => l.reference !== null && l.reference === reference).length;
+}
+
+/**
+ * Saves an event and, when `newRef` is given, first the standard reference it goes under: both or neither. The errors
+ * of the new reference are `newReference` and `newName`.
+ */
+export function saveEventWithRef<T extends Catalogue>(
+  d: T,
+  newRef: { reference: string; name: string } | null,
+  input: Parameters<typeof saveEvent>[1],
+  newId: () => string,
+): Outcome<T> & { readonly id?: string } {
+  if (!newRef) return saveEvent(d, input, newId);
+  const added = saveRef(d, { original: null, ...newRef });
+  const reference = added.ok ? added.data.refs.at(-1)!.reference : '';
+  const saved = saveEvent(added.ok ? added.data : d, { ...input, reference }, newId);
+  if (added.ok) return saved;
+
+  const errors: Record<string, string> = {};
+  if (added.errors.reference) errors.newReference = added.errors.reference;
+  if (added.errors.name) errors.newName = added.errors.name;
+  // The event has no reference only because the new one could not be added.
+  const { reference: _none, ...others } = saved.ok ? {} : saved.errors;
+  return { ok: false, errors: { ...errors, ...others } };
 }
 
 /** Removes the event and everything that belongs to it, as the database cascade does. */

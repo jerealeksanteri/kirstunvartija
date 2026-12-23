@@ -1,85 +1,111 @@
 import { OTHER_SALES_POINT } from '../config';
+import type { Catalogue, LinkItem } from '../domain/catalogue';
 import { toIsoDate } from '../domain/format';
-import type { DraftValidation, Payment, PaymentDraft } from '../domain/payment';
+import { targetFields, targetGroups, targetInfo, targetKey, targetName, targetOf, type LinkTarget } from '../domain/links';
+import type { DraftValidation, PaymentDraft } from '../domain/payment';
 import type { SalesPoint } from '../domain/settings';
-import { byId } from './dom';
+import { byId, el, setFieldError } from './dom';
 
 export interface PaymentFormView {
   read(): PaymentDraft;
-  /** The optional start date ('' when empty). */
-  readStart(): string;
-  showStartError(message: string): void;
+  /** What the payment is for; null until it is chosen. */
+  target(): LinkTarget | null;
   /** Rebuilds the sales-point list (after settings change), keeping the selection when possible. */
   setSalesPoints(points: readonly SalesPoint[]): void;
-  /** Fills the form from a saved payment. */
-  load(p: Payment & { readonly start?: string }): void;
+  /** Rebuilds the target list, keeping the selection as long as its event or reference exists. */
+  setCatalogue(c: Catalogue): void;
+  selectTarget(t: LinkTarget): void;
+  /** Shows why the chosen target cannot be used, until the next change. */
+  showTargetError(message: string): void;
+  /** Fills the form from a saved link. */
+  load(link: LinkItem): void;
   reset(): void;
   showValidation(v: DraftValidation): void;
   focusAmount(): void;
 }
 
 /** Owns the "Maksun tiedot" form: field set-up, reading values, and showing field errors. */
-export function createPaymentForm(onChange: () => void): PaymentFormView {
+export function createPaymentForm(opts: { onChange(): void; onNewEvent(): void }): PaymentFormView {
   const form = byId<HTMLFormElement>('payment-form');
   const salesPoint = byId<HTMLSelectElement>('sales-point');
   const customField = byId('custom-number-field');
   const customNumber = byId<HTMLInputElement>('custom-number');
   const customError = byId('custom-number-error');
+  const targetSelect = byId<HTMLSelectElement>('target');
+  const targetInfoLine = byId('target-info');
+  const referenceError = byId('reference-error');
+  const eventField = byId('event-field');
   const event = byId<HTMLInputElement>('event');
   const amount = byId<HTMLInputElement>('amount');
   const amountError = byId('amount-error');
+  const dueField = byId('due-field');
   const due = byId<HTMLInputElement>('due');
-  const start = byId<HTMLInputElement>('start');
-  const startError = byId('start-error');
-  const reference = byId<HTMLInputElement>('reference');
-  const referenceError = byId('reference-error');
   const lock = byId<HTMLInputElement>('lock');
 
   let points: readonly SalesPoint[] = [];
+  let catalogue: Catalogue = { refs: [], events: [], links: [] };
+  let target: LinkTarget | null = null;
+  /** The listed targets by option value. */
+  let listed = new Map<string, LinkTarget>();
 
   due.min = toIsoDate(new Date());
 
   const isCustom = () => salesPoint.value === OTHER_SALES_POINT;
   const syncCustomField = () => { customField.hidden = !isCustom(); };
 
+  /** Only without an event are the name and the due date typed here. */
+  function syncTarget(): void {
+    targetInfoLine.textContent = targetInfo(catalogue, target);
+    eventField.hidden = dueField.hidden = target === null || target.kind === 'event';
+  }
+
+  function renderTargets(): void {
+    const groups = targetGroups(catalogue, target);
+    listed = new Map(groups.flatMap((g) => g.options).map((o) => [o.value, o.target]));
+    // A target whose event or reference has been deleted is no longer listed.
+    if (target && !listed.has(targetKey(target))) target = null;
+    targetSelect.replaceChildren(
+      new Option('Valitse maksun kohde…', ''),
+      ...groups.map((g) => el('optgroup', { attrs: { label: g.label } }, g.options.map((o) => new Option(o.label, o.value)))),
+    );
+    targetSelect.value = target ? targetKey(target) : '';
+    syncTarget();
+  }
+
+  function choose(next: LinkTarget | null): void {
+    if (next) event.value = targetName(catalogue, target, next, event.value);
+    target = next;
+  }
+
   form.addEventListener('submit', (e) => e.preventDefault());
-  form.addEventListener('input', onChange);
+  form.addEventListener('input', opts.onChange);
   salesPoint.addEventListener('change', () => {
     syncCustomField();
     if (isCustom()) customNumber.focus();
-    onChange();
+    opts.onChange();
   });
-  lock.addEventListener('change', onChange);
-  const clearStartError = () => setError(start, startError, undefined);
-  start.addEventListener('input', clearStartError);
-  due.addEventListener('input', clearStartError);
-
-  const setError = (input: HTMLInputElement, msgEl: HTMLElement, msg: string | undefined) => {
-    msgEl.textContent = msg ?? '';
-    input.setAttribute('aria-invalid', msg ? 'true' : 'false');
-  };
+  targetSelect.addEventListener('change', () => {
+    choose(listed.get(targetSelect.value) ?? null);
+    syncTarget();
+    opts.onChange();
+  });
+  byId('target-new').addEventListener('click', opts.onNewEvent);
+  lock.addEventListener('change', opts.onChange);
 
   return {
     read() {
       const custom = isCustom();
+      const typed = { name: event.value, due: due.value };
       return {
         phone: custom ? customNumber.value : salesPoint.value,
         customPhone: custom,
         amount: amount.value,
-        event: event.value,
-        due: due.value,
-        reference: reference.value,
+        ...(target ? targetFields(catalogue, target, typed) : { event: '', due: '', reference: '' }),
         lock: lock.checked,
       };
     },
 
-    readStart() {
-      return start.value;
-    },
-
-    showStartError(msg) {
-      setError(start, startError, msg);
-    },
+    target: () => target,
 
     setSalesPoints(next) {
       const previous = salesPoint.value;
@@ -92,31 +118,47 @@ export function createPaymentForm(onChange: () => void): PaymentFormView {
       syncCustomField();
     },
 
-    load(p) {
-      const known = points.some((sp) => sp.number === p.phone);
-      salesPoint.value = known ? p.phone : OTHER_SALES_POINT;
-      customNumber.value = known ? '' : p.phone;
+    setCatalogue(next) {
+      catalogue = next;
+      renderTargets();
+    },
+
+    selectTarget(next) {
+      choose(next);
+      renderTargets();
+    },
+
+    showTargetError(msg) {
+      setFieldError(targetSelect, referenceError, msg);
+      targetSelect.focus();
+    },
+
+    load(link) {
+      const known = points.some((sp) => sp.number === link.phone);
+      salesPoint.value = known ? link.phone : OTHER_SALES_POINT;
+      customNumber.value = known ? '' : link.phone;
       syncCustomField();
-      amount.value = String(p.amount).replace('.', ',');
-      event.value = p.event;
-      due.value = p.due;
-      start.value = p.start ?? '';
-      setError(start, startError, undefined);
-      reference.value = p.reference;
-      lock.checked = p.lock;
+      amount.value = String(link.amountCents / 100).replace('.', ',');
+      // The label of an event's link is only its old name.
+      event.value = link.eventId ? '' : link.label;
+      due.value = link.due;
+      lock.checked = link.lock;
+      target = targetOf(link);
+      renderTargets();
     },
 
     reset() {
       form.reset();
       salesPoint.value = salesPoint.options[0]!.value;
       syncCustomField();
-      setError(start, startError, undefined);
+      target = null;
+      renderTargets();
     },
 
     showValidation(v) {
-      setError(amount, amountError, v.errors.amount);
-      setError(customNumber, customError, v.errors.phone);
-      setError(reference, referenceError, v.errors.reference);
+      setFieldError(amount, amountError, v.errors.amount);
+      setFieldError(customNumber, customError, v.errors.phone);
+      setFieldError(targetSelect, referenceError, v.errors.reference);
     },
 
     focusAmount() {

@@ -25,6 +25,8 @@ export interface StartFailure {
   readonly detail: string;
   /** Only with `missing`: old settings or links are still there. */
   readonly canRestore: boolean;
+  /** Only with `migration`: there was old data to move, and it is still there. */
+  readonly oldData: boolean;
 }
 
 export type StartResult =
@@ -113,9 +115,10 @@ export async function start(deps: StartDeps, choice: StartChoice = 'normal'): Pr
   let path = '';
   /** What an exception means at this point. */
   let phase: 'failed' | 'migration' = 'failed';
+  let moving = false;
 
   const fail = (kind: StartFailure['kind'], detail: string, canRestore = false): StartResult =>
-    ({ ok: false, failure: { kind, path, detail, canRestore } });
+    ({ ok: false, failure: { kind, path, detail, canRestore, oldData: kind === 'migration' && moving } });
   const missing = (detail: string): StartResult => {
     const { settings, links } = legacy.read();
     return fail('missing', detail, settings !== undefined || links !== undefined);
@@ -145,6 +148,7 @@ export async function start(deps: StartDeps, choice: StartChoice = 'normal'): Pr
       const keep = choice !== 'fresh' && !old && summary(await loadAll(db)) !== summary(emptyData());
       const moved = old ? migrateLegacy(raw, deps.newId) : null;
       phase = 'migration';
+      moving = old || keep;
       if (keep) await markDone(db, true);
       else await writeFirstData(db, moved?.data ?? emptyData(), moved?.report ?? null);
       phase = 'failed';
