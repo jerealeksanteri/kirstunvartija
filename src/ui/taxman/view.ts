@@ -10,7 +10,7 @@ import { addDebts, setDebtAmount, type Debt } from '../../domain/debts';
 import { formatDate, toIsoDate } from '../../domain/format';
 import { newId } from '../../domain/settings';
 import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
-import { linkDebts, newDebts, noAmountNote, registrantOf, transferQuestion } from '../../domain/taxman/debts';
+import { leftOut, leftOutNote, linkDebts, newDebts, noAmountNote, registrantOf, transferQuestion } from '../../domain/taxman/debts';
 import { buildEvents, catalogueInputs, downloadRange, otherSalesPoints, reportInstruction, type TaxEvent } from '../../domain/taxman/events';
 import { markChecked, reopenEvent } from '../../domain/taxman/lifecycle';
 import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
@@ -355,6 +355,13 @@ export function createTaxmanView(deps: {
     return (await askConfirm(question)) && active && store.data.events.some((x) => x.id === e.id && x.status === e.status);
   }
 
+  /** Who would be forgotten, when the page has ready results for the event: the end of a question, or ''. */
+  function leftOutOf(eventId: string): string {
+    const r = shownResults.find((x) => x.event.id === eventId && x.ready);
+    const card = shownCards.get(eventId);
+    return r && card ? leftOutNote(leftOut(r, card.debts)) : '';
+  }
+
   /** For an event that is not going to be matched, for example one whose payments were checked elsewhere. */
   function closeButton(e: TaxEvent): HTMLElement {
     const close = el('button', {
@@ -362,7 +369,7 @@ export function createTaxmanView(deps: {
     });
     close.addEventListener('click', async () => {
       const question = `Suljetaanko ${e.title} tarkistamatta? Tapahtuma merkitään tarkistetuksi, ja sen tallennetut päätökset ` +
-        `(${decisionCount(state(), e.id)} kpl) poistetaan.`;
+        `(${decisionCount(state(), e.id)} kpl) poistetaan.${leftOutOf(e.id)}`;
       if (!(await confirmFor(e, question))) return;
       resultFocus = '';
       change(() => store.update(markChecked(store.data, e.id, new Map())));

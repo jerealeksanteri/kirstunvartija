@@ -257,6 +257,7 @@ const MESSAGES: readonly string[] = [
   'Samalla sähköpostilla on avoin perintätapaus',
   'Sama sähköposti on usealla',
   'on yhä avoin perintätapaus',
+  'maksaneella voi olla avoin perintätapaus',
   'ei löydy ilmoittautumisista',
   'ei ole perinnässä',
   // Maksuvalvonta: settings (src/domain/taxman/settings.ts, src/ui/settings-view.ts)

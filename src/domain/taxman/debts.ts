@@ -137,6 +137,11 @@ export function paidWithDebt(r: EventResult, links: EventDebts): number {
   return r.registrants.filter((p) => HAS_PAID.includes(p.status) && links.byRegistrant.has(p.registrant.id)).length;
 }
 
+/** Those who have paid and whose e-mail has a case that may be theirs. */
+function paidUnclear(r: EventResult, links: EventDebts): number {
+  return r.registrants.filter((p) => HAS_PAID.includes(p.status) && links.ambiguous.has(p.registrant.id)).length;
+}
+
 export function leftOut(r: EventResult, links: EventDebts): number {
   return r.registrants.filter((p) => OWES.includes(p.status) && !links.byRegistrant.has(p.registrant.id)).length;
 }
@@ -146,6 +151,8 @@ export function debtHints(r: EventResult, links: EventDebts): string[] {
   const hints: string[] = [];
   const paid = paidWithDebt(r, links);
   if (paid > 0) hints.push(`${paid} maksaneella on yhä avoin perintätapaus.`);
+  const unclear = paidUnclear(r, links);
+  if (unclear > 0) hints.push(`${unclear} maksaneella voi olla avoin perintätapaus. Tarkista Perinnästä.`);
   if (links.missing > 0) {
     const cases = plural(links.missing, 'perintätapaus', 'perintätapausta');
     hints.push(`${cases} ei löydy ilmoittautumisista. Tarkista ${links.missing === 1 ? 'se' : 'ne'} Perinnästä.`);

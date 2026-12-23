@@ -340,6 +340,20 @@ describe('debtHints', () => {
     expect(debtHints(r(['a', 'b']), links(['a', 'b']))).toEqual(['2 maksaneella on yhä avoin perintätapaus.']);
   });
 
+  it('tells how many have paid and may still have a case', () => {
+    const unclear = 'maksaneella voi olla avoin perintätapaus. Tarkista Perinnästä.';
+    expect(debtHints(r(['a']), links([], ['x']))).toEqual([]);
+    expect(debtHints(r(['a']), links([], ['a', 'x']))).toEqual([`1 ${unclear}`]);
+    expect(debtHints(r(['a', 'b']), links([], ['a', 'b']))).toEqual([`2 ${unclear}`]);
+  });
+
+  it('counts every status that has paid as possibly paid with a case', () => {
+    const all = (['paid', 'double', 'multiple', 'over', 'short', 'unchecked', 'resolved', 'unpaid'] as const).map((s) => result(s, s));
+    expect(debtHints(eventResult(all), links([], all.map((x) => x.registrant.id)))).toEqual([
+      '4 maksaneella voi olla avoin perintätapaus. Tarkista Perinnästä.',
+    ]);
+  });
+
   it('tells how many cases fit nobody in the file, after those who have paid', () => {
     expect(debtHints(r([]), { ...links(), missing: 1 })).toEqual([
       '1 perintätapaus ei löydy ilmoittautumisista. Tarkista se Perinnästä.',
