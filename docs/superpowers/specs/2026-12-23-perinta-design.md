@@ -80,7 +80,7 @@ Rahastonhoitajan valinnat 23.12.2026.
 - **Saman henkilön tunnistus Maksuvalvonnassa.** Tunniste voi muuttua, jos sähköpostisarake mäpätään toisin tai kaksoisilmoittautuminen poistetaan. Siksi tapauksen ilmoittautunut haetaan tapahtuman sisällä näin:
   1. sama tunniste ja, jos ilmoittautuneella on sähköposti, myös sama nimi. Sähköpostista tehty tunniste riippuu rivien järjestyksestä: kun yhteisen osoitteen toinen ilmoittautuminen poistetaan, sen tunniste siirtyy toiselle ihmiselle;
   2. muuten sama sähköposti ja sama nimi, jos parilla on tasan yksi tapaus ja tasan yksi ilmoittautunut, joille ei löytynyt paria kohdassa 1;
-  3. jos samalla sähköpostilla on vielä sekä tapaus että ilmoittautunut, sovellus ei valitse. Näillä riveillä lukee `Samalla sähköpostilla on avoin perintätapaus – tarkista Perinnästä.`, ja listan siirto ohittaa ne. Yksittäin siirtäminen onnistuu, paitsi jos toisella tapauksella on jo sama tunniste.
+  3. jos samalla sähköpostilla on vielä sekä tapaus että ilmoittautunut, sovellus ei valitse. Näillä riveillä lukee `Samalla sähköpostilla on avoin perintätapaus – tarkista Perinnästä.`, ja listan siirto ohittaa ne. Yksittäin siirtäminen onnistuu, paitsi jos toisella tapauksella on jo sama tunniste. Silloin rivillä on sama teksti ilman painiketta.
   - Nimien sanajärjestys ja kirjainkoko eivät vaikuta. Merkitse tarkistetuksi -vahvistus laskee epäselvät perinnän ulkopuolelle: turha varoitus on parempi kuin unohdettu ihminen.
 - Tapaukset, joille ei löydy ilmoittautunutta lisätystä tiedostosta, lasketaan tapahtuman korttiin: `N perintätapausta ei löydy ilmoittautumisista. Tarkista ne Perinnästä.`
 - Tapahtuman nimi, päivät, vakioviite ja linkki luetaan aina tapahtumalta, joten korjaus Vakioviitteissä näkyy heti.

@@ -74,6 +74,8 @@ export function linkDebts(debts: readonly Debt[], eventId: string, registrants: 
     if (left.length > 0) for (const r of candidates) ambiguous.add(r.id);
     missing += Math.max(left.length - candidates.length, 0);
   }
+  // Such a row gets no transfer button, so it must say why.
+  for (const r of unlinked) if (taken.has(r.id) && !byRegistrant.has(r.id)) ambiguous.add(r.id);
   return { byRegistrant, ambiguous, taken, missing };
 }
 

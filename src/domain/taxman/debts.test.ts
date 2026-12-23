@@ -154,6 +154,18 @@ describe('linkDebts', () => {
     expect(l.missing).toBe(0);
   });
 
+  it('tells about a registrant whose id the case of another person uses', () => {
+    const l = linkDebts([debt({ registrantId: shared, email: shared, name: 'Testi Toinen' })], 'e1', [
+      person(shared, shared, 'Testi Ensimmäinen'),
+      personB(`${shared} #2`),
+    ]);
+    expect(linked(l)).toEqual([[`${shared} #2`, 'd1']]);
+    expect([...l.ambiguous]).toEqual([shared]);
+    expect(l.missing).toBe(0);
+    const a = { ...result('a'), registrant: person(shared, shared, 'Testi Ensimmäinen') };
+    expect(newDebts([a], l, 'one').add).toEqual([]);
+  });
+
   it('ignores word order and case in names', () => {
     const l = linkDebts([debt()], 'e1', [person('matti@example.com', 'matti@example.com', 'MEIKÄLÄINEN matti')]);
     expect(linked(l)).toEqual([['matti@example.com', 'd1']]);
