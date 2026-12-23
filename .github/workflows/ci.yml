@@ -26,6 +26,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: bash scripts/draft-release.test.sh
 
   bridge:
     name: Database bridge tests
