@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Statement } from './db/types';
 import { createQueue, type SaveStatus } from './queue';
 
@@ -26,6 +26,13 @@ function switchWrite() {
 }
 
 const tick = () => new Promise((resolve) => setTimeout(resolve));
+
+const logged = vi.fn();
+beforeEach(() => void vi.spyOn(console, 'error').mockImplementation(logged));
+afterEach(() => {
+  vi.restoreAllMocks();
+  logged.mockReset();
+});
 
 describe('createQueue', () => {
   it('writes in order, one batch at a time', async () => {
@@ -116,5 +123,34 @@ describe('createQueue', () => {
     await queue.idle();
     expect(disk.written).toEqual(['A']);
     expect(queue.status).toBe('saved');
+  });
+
+  it('a listener that throws stops neither the writing nor the other listeners', async () => {
+    const { disk, write } = switchWrite();
+    const queue = createQueue(write);
+    const broken = new Error('render failed');
+    queue.onStatus(() => {
+      throw broken;
+    });
+    const seen: SaveStatus[] = [];
+    queue.onStatus((s) => seen.push(s));
+    queue.add(batch('A'));
+    await queue.idle();
+    disk.broken = false;
+    queue.add(batch('B'));
+    await queue.idle();
+    expect(disk.written).toEqual(['A', 'B']);
+    expect(seen).toEqual(['saving', 'failed', 'saving', 'saved']);
+    expect(logged.mock.calls.filter(([e]) => e === broken)).toHaveLength(4);
+  });
+
+  it('logs why a write failed', async () => {
+    const error = new Error('disk full');
+    const queue = createQueue(async () => {
+      throw error;
+    });
+    queue.add(batch('A'));
+    await queue.idle();
+    expect(logged.mock.calls).toEqual([[error]]);
   });
 });

@@ -27,7 +27,14 @@ export function createStore(data: AppData, write: (batch: readonly Statement[]) 
       const batch = diffStatements(current, next);
       current = next;
       if (batch.length) saves.add(batch);
-      for (const listener of listeners) listener();
+      for (const listener of listeners) {
+        try {
+          listener();
+        } catch (error) {
+          // The change is made: the other views must still hear of it.
+          console.error(error);
+        }
+      }
     },
     onChange: (fn) => void listeners.push(fn),
     saves,

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyData, type AppData } from '../domain/data';
 import { openNodeDb } from './db/node';
 import { loadAll } from './db/read';
@@ -19,6 +19,13 @@ const before: AppData = {
 const failing = async () => {
   throw new Error('disk full');
 };
+
+const logged = vi.fn();
+beforeEach(() => void vi.spyOn(console, 'error').mockImplementation(logged));
+afterEach(() => {
+  vi.restoreAllMocks();
+  logged.mockReset();
+});
 
 describe('createStore', () => {
   it('memory changes at once even when writing fails', async () => {
@@ -96,6 +103,21 @@ describe('createStore', () => {
     expect(store.saves.status).toBe('saved');
     expect(await loadAll(db)).toEqual(store.data);
     db.close();
+  });
+
+  it('a change listener that throws stops neither the update nor the other listeners', async () => {
+    let writes = 0;
+    const store = createStore(emptyData(), async () => void writes++);
+    const broken = new Error('render failed');
+    store.onChange(() => {
+      throw broken;
+    });
+    let heard = 0;
+    store.onChange(() => void heard++);
+    expect(() => store.update(before)).not.toThrow();
+    await store.saves.idle();
+    expect([heard, writes]).toEqual([1, 1]);
+    expect(logged.mock.calls).toEqual([[broken]]);
   });
 
   it('memory stays when the difference cannot be computed', () => {

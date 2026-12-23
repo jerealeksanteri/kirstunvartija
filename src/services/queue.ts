@@ -40,7 +40,8 @@ export function createQueue(write: (batch: readonly Statement[]) => Promise<void
         // The wrapper turns a synchronous throw into a rejection.
         await (async () => write(pending[0]!))();
         pending.shift();
-      } catch {
+      } catch (error) {
+        console.error(error);
         failed = true;
       }
     }
@@ -67,7 +68,12 @@ export function createQueue(write: (batch: readonly Statement[]) => Promise<void
       listeners.push(() => {
         if (heard === status) return;
         heard = status;
-        fn(status);
+        try {
+          fn(status);
+        } catch (error) {
+          // A view that fails to draw must not affect the saving or the other listeners.
+          console.error(error);
+        }
       });
     },
     idle: () => (running ? new Promise((resolve) => waiting.push(resolve)) : Promise.resolve()),
