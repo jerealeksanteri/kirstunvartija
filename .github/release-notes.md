@@ -1,5 +1,9 @@
 Viisi työkalua: Maksulinkit (maksulinkit, QR-koodit ja maksuohjeet), Vakioviitteet (kirjanpidon vakioviitteet ja niiden tapahtumat), Kirjanpito (OP-tiliote ja MobilePay-raportit Kitsas-tuontia varten), Maksuvalvonta (tapahtuman ilmoittautuneiden maksujen tarkistus) ja Perintä (lista ihmisistä, joiden maksua odotat).
 
+## Päivitys versioon 2.1.1
+
+- **Uusi kuvake:** vanhan sinisen linkkikuvakkeen tilalla on arkku, joka vahtii itse itseään. Yläpalkissa se seuraa valitsemaasi korostusväriä. Muuta ei muutu, eikä sinun tarvitse tehdä mitään.
+
 ## Päivitys versioon 2.1.0
 
 - **Uusi työkalu Perintä** muistaa, keneltä odotat maksua ja milloin otit yhteyttä. Siirrä maksamaton ilmoittautunut perintään Maksuvalvonnan tuloksista. Kun maksu on tullut, merkitse tapaus maksetuksi, niin se poistetaan yhteydenottoineen ja huomautuksineen. Jos merkitset henkilön samalla selvitetyksi Maksuvalvonnassa, hänen tunnisteensa (yleensä sähköposti, joskus Formsin vastausnumero tai nimi) säilyy, kunnes tapahtuma merkitään tarkistetuksi.

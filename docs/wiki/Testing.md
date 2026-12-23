@@ -84,6 +84,7 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 | `src/ui/unsaved.test.ts` | When a form has unsaved changes: a changed value, a changed tick, a removed row, a value typed back, a half-typed date, changes that the app makes itself |
 | `src/ui/reading.test.ts` | Which files are still being read: several batches, a failed one, a dropped one |
 | `src/ui/bookkeeping/intake.test.ts` | Kirjanpito's files: the order, replacing a file or the statement, a question that is still open, clearing, files that are still being read |
+| `src/ui/app-icon.test.ts` | The app icon on every accent colour, without the desktop margin; `src-tauri/icons/` has exactly the files the bundle uses |
 | `src/ui/start-view.test.ts` | The start-up errors' texts and choices in both languages, opening the guide of the chosen language |
 | `src/ui/taxman/follow.test.ts` | When Maksuvalvonta shows a change of the store: at once, after an open form, when the page is opened again, or instead of a question |
 | `src/ui/debts/rows.test.ts` | The texts of the Perintä page and of the start menu's count, the note beside "Vie tiedot", the closing question, the counts and the question in English, the selection after a case is closed |
