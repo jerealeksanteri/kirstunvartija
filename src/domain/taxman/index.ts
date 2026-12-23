@@ -4,9 +4,10 @@
  */
 import type { InputFile } from '../bookkeeping';
 import type { BookkeepingSettings } from '../bookkeeping/settings';
-import type { SavedLink } from '../saved-link';
+import { eventTitle, type EventItem } from '../catalogue';
+import type { UsedPayment } from '../data';
 import type { SalesPoint } from '../settings';
-import { downloadRange, knownReferences, type TaxEvent } from './events';
+import { downloadRange, type TaxEvent } from './events';
 import type { FormMapping } from './mapping';
 import { matchEvents, type MatchResult } from './match';
 import { readPaymentFiles, type PaymentFileStatus } from './payments';
@@ -26,7 +27,14 @@ export interface TaxmanInput {
   readonly paymentFiles: readonly InputFile[];
   /** By event id; missing = no file yet. */
   readonly registrations: Readonly<Record<string, RegistrationInput>>;
-  readonly links: readonly SavedLink[];
+  /** Every event, also those that are not selected. */
+  readonly allEvents: readonly EventItem[];
+  /** The references to look for in payments, also those without events. */
+  readonly knownRefs: ReadonlySet<string>;
+  /** References that also have links without an event. */
+  readonly directRefs: ReadonlySet<string>;
+  /** Payments already used by checked events. */
+  readonly used: readonly UsedPayment[];
   readonly state: TaxmanState;
   readonly bookkeeping: BookkeepingSettings;
   readonly taxman: TaxmanSettings;
@@ -72,8 +80,11 @@ export function runTaxman(input: TaxmanInput): TaxmanRun {
       ? null
       : matchEvents({
           events,
+          allEvents: input.allEvents,
           payments: read.payments,
-          knownRefs: knownReferences(input.links),
+          knownRefs: input.knownRefs,
+          directRefs: input.directRefs,
+          used: input.used,
           eventSalesPoint: effectiveSalesPoint(input.taxman, input.salesPoints).value,
           today: input.today,
           decisions: input.state.decisions,
@@ -83,7 +94,13 @@ export function runTaxman(input: TaxmanInput): TaxmanRun {
   if (!read.hasStatement) notices.push(NO_STATEMENT);
   if (!read.hasReport) notices.push(NO_REPORT);
   if (read.unknownTypeRows > 0) notices.push(`Raportissa on ${read.unknownTypeRows} riviä tuntematonta tyyppiä, joita ei tarkistettu.`);
-  if (match && match.otherEventPayments > 0) notices.push(`${match.otherEventPayments} maksua kuuluu tapahtumiin, joita ei valittu.`);
+  if (match && match.otherEventPayments > 0) {
+    notices.push(`${match.otherEventPayments} maksua kuuluu tapahtumiin tai vakioviitteisiin, joita ei valittu.`);
+  }
+  if (match && match.used.count > 0) {
+    const names = match.used.eventIds.flatMap((id) => input.allEvents.filter((e) => e.id === id)).map((e) => eventTitle(e, input.allEvents));
+    notices.push(`${match.used.count} maksua on jo käytetty tarkistetuissa tapahtumissa: ${names.join(', ')}.`);
+  }
 
   return { ...base, notices, match };
 }

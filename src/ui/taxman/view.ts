@@ -10,7 +10,7 @@ import type { SavedLink } from '../../domain/saved-link';
 import { setStatus } from '../../domain/saved-link';
 import type { Settings } from '../../domain/settings';
 import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
-import { downloadRange, groupEvents, type TaxEvent } from '../../domain/taxman/events';
+import { downloadRange, groupEvents, knownReferences, type TaxEvent } from '../../domain/taxman/events';
 import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
 import { readRegistrationTable } from '../../domain/taxman/registrations';
 import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/settings';
@@ -204,7 +204,7 @@ export function createTaxmanView(deps: {
 
     renderEvents(events, ungrouped);
     renderRange(chosen);
-    const run = chosen.length > 0 ? runTaxman(inputFor(chosen, links)) : null;
+    const run = chosen.length > 0 ? runTaxman(inputFor(chosen, events, links)) : null;
     renderFiles(run);
     renderRegistrations(chosen);
     renderResults(run, events);
@@ -243,7 +243,7 @@ export function createTaxmanView(deps: {
     else byId('tx-events-title').focus();
   }
 
-  function inputFor(chosen: readonly TaxEvent[], links: readonly SavedLink[]) {
+  function inputFor(chosen: readonly TaxEvent[], events: readonly TaxEvent[], links: readonly SavedLink[]) {
     const s = deps.getSettings();
     const regs: Record<string, RegistrationInput> = {};
     for (const e of chosen) {
@@ -254,7 +254,10 @@ export function createTaxmanView(deps: {
       selected: chosen,
       paymentFiles,
       registrations: regs,
-      links,
+      allEvents: events,
+      knownRefs: knownReferences(links),
+      directRefs: new Set<string>(),
+      used: [],
       state,
       bookkeeping: s.bookkeeping,
       taxman: s.taxman,

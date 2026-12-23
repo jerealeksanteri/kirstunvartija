@@ -10,7 +10,6 @@ import { emptyState } from './store';
 const salesPoints = [{ id: 'sp1', label: 'Tapahtumat', number: '12345' }];
 const X = taxEvent();
 const Y = taxEvent({ reference: '1847', name: 'Kevätretki', pricesCents: [2000], start: '2026-11-10' });
-const link = (reference: string) => ({ reference }) as never;
 
 const reg = (rows: string[][], mapped = true): RegistrationInput => {
   const table = readRegistrationTable('ilmo.xlsx', formsXlsx(['Nimi'], rows));
@@ -37,7 +36,10 @@ const base = (over: Partial<TaxmanInput> = {}): TaxmanInput => ({
     '1834': reg([['Matti Meikäläinen'], ['Pekka Peloton'], ['Maija Maksamaton']]),
     '1847': reg([['Liisa Virtanen']]),
   },
-  links: [link('1834'), link('1847')],
+  allEvents: [X, Y],
+  knownRefs: new Set(['1834', '1847']),
+  directRefs: new Set(),
+  used: [],
   state: emptyState(),
   bookkeeping: DEFAULT_BOOKKEEPING,
   taxman: defaultTaxman(salesPoints),
@@ -113,8 +115,31 @@ describe('runTaxman', () => {
   });
 
   it('notices payments of events that were not selected', () => {
-    const run = runTaxman(base({ selected: [Y], links: [link('1834'), link('1847')] }));
-    expect(run.notices).toEqual(['1 maksua kuuluu tapahtumiin, joita ei valittu.']);
+    const run = runTaxman(base({ selected: [Y] }));
+    expect(run.notices).toEqual(['1 maksua kuuluu tapahtumiin tai vakioviitteisiin, joita ei valittu.']);
+  });
+
+  it('notices payments of a vakioviite that has no events', () => {
+    const run = runTaxman(base({ selected: [Y], allEvents: [Y] }));
+    expect(run.notices).toEqual(['1 maksua kuuluu tapahtumiin tai vakioviitteisiin, joita ei valittu.']);
+  });
+
+  it('names the checked events whose payments are already used, with the dates that tell them apart', () => {
+    const X25 = taxEvent({ id: 'x25', start: '2025-11-01', due: '2025-11-30', status: 'checked' });
+    const Z = taxEvent({ reference: '987', name: 'Syysretki', status: 'checked' });
+    const run = runTaxman(base({
+      allEvents: [X, X25, Y, Z],
+      used: [
+        { paymentId: 'op:A1', eventId: 'x25' },
+        { paymentId: 'op:A1', eventId: '987' },
+        { paymentId: 'op:absent', eventId: '1847' },
+      ],
+    }));
+    expect(run.notices).toEqual([
+      '1 maksua on jo käytetty tarkistetuissa tapahtumissa: Syysretki, Pikkujoulut (1.11.2025–30.11.2025).',
+    ]);
+    const pekka = run.match!.events[0]!.registrants.find((r) => r.registrant.displayName === 'Pekka Peloton')!;
+    expect(pekka.status).toBe('unpaid');
   });
 
   it('applies decisions from the state', () => {
@@ -133,6 +158,7 @@ describe('runTaxman, event ids that differ from the references', () => {
   it('finds the registrations, their mapping and the decisions by event id', () => {
     const run = runTaxman(base({
       selected: [taxEvent({ id: 'e1' })],
+      allEvents: [taxEvent({ id: 'e1' }), Y],
       registrations: { e1: reg([['Matti Meikäläinen'], ['Maija Maksamaton']]) },
       state: { ...emptyState(), decisions: { e1: [{ type: 'resolveRegistrant', registrantId: 'nimi:maija maksamaton', note: 'Käteinen' }] } },
     }));

@@ -1,6 +1,9 @@
 /** Test fixtures for Maksuvalvonta: Forms exports, OP statements and domain objects. Fake data only. */
 import { strToU8, zipSync } from 'fflate';
+import type { EventItem } from '../catalogue';
+import type { UsedPayment } from '../data';
 import type { TaxEvent } from './events';
+import { matchEvents, type MatchInput, type MatchResult } from './match';
 import { nameWords } from './names';
 import type { TaxPayment } from './payments';
 import type { Registrant } from './registrations';
@@ -180,4 +183,52 @@ export function taxEvent(partial: Partial<TaxEvent> = {}): TaxEvent {
     ...partial,
     id: partial.id ?? partial.reference ?? '1834',
   };
+}
+
+/** Pikkujoulut of two years on the same reference. */
+export const e26: EventItem = {
+  id: 'e26', reference: '1834', name: 'Pikkujoulut', start: '2026-11-01', due: '2026-11-30', status: 'checked',
+};
+export const e27: EventItem = { ...e26, id: 'e27', start: '2027-11-01', due: '2027-11-30', status: 'unchecked' };
+
+export const matti = registrant({ id: 'matti', displayName: 'Matti Meikäläinen' });
+
+/** Matti's MobilePay payment with the reference of both years. */
+export const paid = (date: string, over: Partial<TaxPayment> = {}): TaxPayment =>
+  payment({ id: `mp:sale:${date}`, date, payerName: 'Matti Meikäläinen', texts: ['1834'], ...over });
+
+export interface BothOptions {
+  readonly e26Status?: EventItem['status'];
+  /** Ids of the selected events, in input order; both years by default. */
+  readonly selected?: readonly string[];
+  /** Other events besides the two years. */
+  readonly others?: readonly EventItem[];
+  /** By event id; Matti alone when missing, null = no registrations yet. */
+  readonly registrants?: Readonly<Record<string, readonly Registrant[] | null>>;
+  readonly directRefs?: readonly string[];
+  readonly used?: readonly UsedPayment[];
+  readonly decisions?: MatchInput['decisions'];
+}
+
+/** Matches the payments against the selected ones of the two years. */
+export function both(payments: TaxPayment | readonly TaxPayment[], o: BothOptions = {}): MatchResult {
+  const allEvents = [e27, { ...e26, status: o.e26Status ?? 'checked' }, ...(o.others ?? [])];
+  return matchEvents({
+    events: (o.selected ?? ['e26', 'e27']).map((id) => {
+      const registrants = o.registrants?.[id];
+      return {
+        event: taxEvent(allEvents.find((e) => e.id === id)!),
+        registrants: registrants === undefined ? [matti] : registrants,
+        notReadyReason: registrants === null ? 'Ei valmis.' : null,
+      };
+    }),
+    allEvents,
+    payments: 'id' in payments ? [payments] : payments,
+    knownRefs: new Set([...allEvents.map((e) => e.reference), '2045']),
+    directRefs: new Set(o.directRefs ?? []),
+    used: o.used ?? [],
+    eventSalesPoint: '12345',
+    today: '2027-12-17',
+    decisions: o.decisions ?? {},
+  });
 }

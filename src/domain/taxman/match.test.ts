@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { TaxEvent } from './events';
 import { payment, registrant, taxEvent } from './fixtures';
-import { amountStatus, matchEvents, type EventResult, type MatchInput } from './match';
+import { amountStatus, matchEvents as matchAll, type EventResult, type MatchInput as FullInput } from './match';
 import type { TaxPayment } from './payments';
 import type { Registrant } from './registrations';
 import type { Decision } from './store';
+
+/** Every reference has one event here: the inputs that tell the years of a reference apart are filled in. */
+type MatchInput = Omit<FullInput, 'allEvents' | 'directRefs' | 'used'>;
+
+const matchEvents = (input: MatchInput) => {
+  const selected = input.events.map((e) => e.event);
+  const others = ['2045', '2046'].map((reference) => taxEvent({ reference }));
+  return matchAll({ ...input, allEvents: [...selected, ...others], directRefs: new Set(), used: [] });
+};
 
 const EVENT = taxEvent();
 
@@ -867,7 +876,7 @@ describe('matchEvents, event ids that differ from the references', () => {
       e1: [{ type: 'assign', paymentId: p.id, registrantId: 'matti-y' }],
       e2: [{ type: 'assign', paymentId: p.id, registrantId: 'matti' }],
     }, [mattiY]));
-    expect(res.conflicts).toEqual([{ paymentId: p.id, eventIds: ['e1', 'e2'], winner: 'e2' }]);
+    expect(res.conflicts).toEqual([{ paymentId: p.id, eventIds: ['e2', 'e1'], winner: 'e2' }]);
     expect(auto(res.events[0]!, 'matti')).toEqual([[p.id, 'decision']]);
   });
 

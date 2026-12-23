@@ -136,7 +136,8 @@ const MESSAGES: readonly string[] = [
   'Tilisiirtoja ei tarkistettu',
   'MobilePay-maksuja ei tarkistettu',
   'riviä tuntematonta tyyppiä',
-  'kuuluu tapahtumiin, joita ei valittu',
+  'kuuluu tapahtumiin tai vakioviitteisiin, joita ei valittu',
+  'on jo käytetty tarkistetuissa tapahtumissa',
   'Tulokset näkyvät tässä',
   // Maksuvalvonta: mapping (src/domain/taxman/mapping.ts, registrations.ts; src/ui/taxman/mapping.ts, src/main.ts)
   'Lomake ei vaadi kirjautumista',
@@ -155,9 +156,12 @@ const MESSAGES: readonly string[] = [
   '”ehdotus”',
   'Vahvista summat',
   'Summat vahvistettu',
-  // Maksuvalvonta: results (src/domain/taxman/match.ts; src/ui/taxman/results.ts)
+  // Maksuvalvonta: results (src/domain/taxman/match.ts, own-event.ts; src/ui/taxman/results.ts)
   'Kaksi yhtä hyvää vaihtoehtoa',
   'Maksussa on tapahtuman',
+  'Samalla viitteellä on avoin tapahtuma',
+  'Viitteellä on myös linkkejä ilman tapahtumaa',
+  'Maksu tuli tapahtuman',
   'Maksussa on useamman tapahtuman viite',
   'puuttuu',
   '€ / odotettu',
