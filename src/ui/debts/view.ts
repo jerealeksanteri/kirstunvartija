@@ -305,7 +305,7 @@ export function createDebtsView(deps: {
     const contacted = button(words.contact.record, 'secondary', 'contact', () =>
       openInline(box, contacted, (close) => contactForm(id, words.contact.recordOf(who), messageOf(debt), () => [id], close), render),
     words.contact.recordOf(who));
-    const edit = button(texts.references.list.edit, 'ghost', 'edit', () =>
+    const edit = button(texts.common.edit, 'ghost', 'edit', () =>
       openInline(box, edit, (close) => editForm(debt, close), render), words.row.editOf(who));
     box.append(
       button(words.close.paid, 'secondary', 'paid', () => void closeCase(id, 'paid'), words.close.paidOf(who)),
@@ -350,7 +350,7 @@ export function createDebtsView(deps: {
         copyButton('reference', words.copyReference(event.reference), event.reference),
       ]),
       history(debt),
-      debt.note !== '' && el('p', { className: 'dt-row__note bk-private', text: texts.bookkeeping.card.quoted(debt.note) }),
+      debt.note !== '' && el('p', { className: 'dt-row__note bk-private', text: texts.common.quoted(debt.note) }),
       others.length > 0 && el('p', { className: 'bk-hint', text: words.others(others.join(', ')) }),
       form ?? actions(debt),
     ]);

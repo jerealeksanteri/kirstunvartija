@@ -70,7 +70,7 @@ export function createReferencesView(
       ]),
       el('div', { className: 'rf-actions' }, [
         button({ row, action: 'link' }, 'link', words.makeLink, what),
-        button({ row, action: 'edit' }, 'edit', words.edit, what),
+        button({ row, action: 'edit' }, 'edit', texts.common.edit, what),
         button({ row, action: 'delete' }, 'trash', texts.common.remove, what, 'btn--danger'),
       ]),
     ]);
@@ -86,7 +86,7 @@ export function createReferencesView(
       el('div', { className: 'rf-ref__head' }, [
         el('h3', { className: 'rf-ref__title' }, [el('span', { className: 'rf-ref__number', text: reference }), ` ${name}`]),
         el('div', { className: 'rf-actions' }, [
-          button({ row, action: 'edit' }, 'edit', words.edit, what),
+          button({ row, action: 'edit' }, 'edit', texts.common.edit, what),
           button({ row, action: 'new' }, 'plus', words.newEvent, what),
         ]),
       ]),

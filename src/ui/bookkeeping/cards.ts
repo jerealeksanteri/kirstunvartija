@@ -48,7 +48,7 @@ function voucherRow(line: VoucherLine, salesPoint: string): HTMLElement {
   const words = texts.bookkeeping.card;
   const label = el('td', { attrs: { 'data-label': words.description } }, [el('span', { text: line.label })]);
   // A refund's message tells which event it belongs to; free text, so print hides it.
-  if (line.detail) label.append(el('span', { className: 'bk-hint bk-private', text: words.quoted(line.detail) }));
+  if (line.detail) label.append(el('span', { className: 'bk-hint bk-private', text: texts.common.quoted(line.detail) }));
   if (line.chooseAccount) label.append(el('span', { className: 'bk-hint', text: words.chooseAccount }));
   if (line.needsAction) label.append(el('span', { className: 'bk-action' }, [icon('alert'), line.needsAction]));
   const cell = (cents: number, side: string, what: string) => td(side, cents === 0 ? '' : amount(cents, what), 'is-num');

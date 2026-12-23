@@ -32,7 +32,6 @@ export const references = {
     checked: 'Tarkistettu',
     open: 'Avoin',
     makeLink: 'Tee maksulinkki',
-    edit: 'Muokkaa',
     newEvent: 'Uusi tapahtuma',
   },
   /** The question about deleting an event. What goes with it is listed from `list.links` and `counts`, joined with `common.and`. */

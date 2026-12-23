@@ -168,7 +168,6 @@ export const bookkeeping: Texts['bookkeeping'] = {
     creditOf: (description: string, salesPoint: string) => `credit ${description}, sales point ${salesPoint}`,
     total: 'Total',
     totalBalanced: 'Total (debit = credit)',
-    quoted: (message: string) => `“${message}”`,
     chooseAccount: 'choose the account in Kitsas',
     byReference: 'Sales by reference',
     byReferenceOf: (salesPoint: string) => `Sales by reference, sales point ${salesPoint}`,

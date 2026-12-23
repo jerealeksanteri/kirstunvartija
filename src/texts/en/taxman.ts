@@ -109,7 +109,7 @@ export const taxman: Texts['taxman'] = {
   reasons: {
     tie: 'Two equally good options.',
     linked: (event: string) => `The payment is already linked to the event ${event}.`,
-    during: (event: string) => `The payment was made during the event ${event}.`,
+    during: (event: string) => `The payment came during the period of the event ${event}.`,
     otherReference: (event: string) => `The payment has the reference of the event ${event}.`,
     otherSalesPoint: (event: string) => `The payment came to a sales point that is not in the links of the event ${event}.`,
     openEvent: (event: string) =>
@@ -164,7 +164,7 @@ export const taxman: Texts['taxman'] = {
     rejected: 'Rejected suggestions',
     unpaid: 'Unpaid',
     unregistered: 'Paid without registering',
-    deviations: 'Different amounts',
+    deviations: 'Amounts that differ',
     resolved: 'Resolved',
     paid: 'Paid',
   },
@@ -216,7 +216,7 @@ export const taxman: Texts['taxman'] = {
     copyCollection: 'Copy collection message',
     inRows: 'Message in the rows',
     copyEmails: 'Copy emails (BCC)',
-    copyShortEmails: 'Copy emails of the underpaid (BCC)',
+    copyShortEmails: 'Copy emails of those who paid too little (BCC)',
     emailsCopied: 'Emails copied',
     copyAnyway: 'The OP bank statement has not been added, so those who paid by bank transfer are on the list. Copy anyway?',
     unpaidWithoutEmail: (n: number) =>
@@ -248,13 +248,13 @@ export const taxman: Texts['taxman'] = {
     resolvedRegistrants: (n: number) => `Registrants marked as resolved: ${n} (not included in the expected amount).`,
     unmapped: (n: number) =>
       n === 1
-        ? '1 registrant has no amount in the column mapping, so the payment was not checked.'
-        : `${n} registrants have no amount in the column mapping, so their payments were not checked.`,
+        ? '1 registrant has no amount in the column mapping, so the amount was not checked.'
+        : `${n} registrants have no amount in the column mapping, so their amounts were not checked.`,
     paid: (n: number) => `${n} paid`,
     suggestions: (n: number) => `${n} to confirm`,
     unpaid: (n: number) => `${n} unpaid`,
     unregistered: (n: number) => `${n} without registering`,
-    deviations: (n: number) => (n === 1 ? '1 different amount' : `${n} different amounts`),
+    deviations: (n: number) => (n === 1 ? '1 amount that differs' : `${n} amounts that differ`),
     bookkeeping:
       'In “Sales by reference” in Bookkeeping, MobilePay payments whose message has more than the reference are on the row “Without a reference”.',
     markChecked: 'Mark as checked',
@@ -276,7 +276,7 @@ export const taxman: Texts['taxman'] = {
     move: 'Move to Collection',
     moveOf: (name: string) => `Move to Collection: ${name}`,
     moveAll: 'Move all to Collection',
-    moveShort: 'Move the underpaid to Collection',
+    moveShort: 'Move those who paid too little to Collection',
     moved: (n: number) => `Moved to Collection: ${n}.`,
     noAmount: (n: number) =>
       n === 1

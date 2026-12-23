@@ -114,8 +114,8 @@ describe('in English', () => {
     setLanguage('en');
     expect([0, 1, 2].map(openCount)).toEqual(['', '1 open', '2 open']);
     expect(exportNote(0)).toBe('');
-    expect(exportNote(1)).toBe('1 open collection case is not included in the file. Settle it before the treasurer changes.');
-    expect(exportNote(2)).toBe('2 open collection cases are not included in the file. Settle them before the treasurer changes.');
+    expect(exportNote(1)).toBe('1 open collection case is not included in the file. Deal with it before the treasurer changes.');
+    expect(exportNote(2)).toBe('2 open collection cases are not included in the file. Deal with them before the treasurer changes.');
   });
 
   it('asks about closing a case', () => {

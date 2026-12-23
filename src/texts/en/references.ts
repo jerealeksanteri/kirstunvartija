@@ -33,7 +33,6 @@ export const references: Texts['references'] = {
     checked: 'Checked',
     open: 'Open',
     makeLink: 'Make payment link',
-    edit: 'Edit',
     newEvent: 'New event',
   },
   deletion: {

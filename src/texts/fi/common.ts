@@ -3,12 +3,15 @@ export const common = {
   cancel: 'Peruuta',
   ok: 'OK',
   save: 'Tallenna',
+  edit: 'Muokkaa',
   remove: 'Poista',
   copy: 'Kopioi',
   retry: 'Yritä uudelleen',
   undo: 'Kumoa',
   /** Between the last two things of a list. */
   and: 'ja',
+  /** A text that somebody wrote, in quotation marks. */
+  quoted: (text: string) => `”${text}”`,
   linkOpenFailed: 'Linkkiä ei voitu avata. Kopioi se ja avaa selaimessa.',
   copied: 'Kopioitu',
   copyFailed: 'Kopiointi ei onnistunut.',

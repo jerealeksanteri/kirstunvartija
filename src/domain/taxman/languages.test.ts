@@ -10,7 +10,7 @@ import { base, both, formsXlsx, matti, mpRows, op, paid, reg, registrant, taxEve
 import { runTaxman, type TaxmanInput, type TaxmanRun } from './index';
 import { suggestMapping, type FormMapping } from './mapping';
 import type { MatchResult, RegistrantResult } from './match';
-import { debtMessageValues, personMessageValues, renderMessage, unregisteredTsv } from './messages';
+import { debtMessageValues, eventMessageValues, personMessageValues, renderMessage, unregisteredTsv } from './messages';
 import { previewRegistrants, readRegistrationTable } from './registrations';
 import { DEFAULT_COLLECTION, DEFAULT_REMINDER } from './settings';
 import { emptyState } from './store';
@@ -259,10 +259,13 @@ describe('what goes to the payers', () => {
       return [DEFAULT_REMINDER, DEFAULT_COLLECTION].flatMap((template) => [
         ...unpaid.map((r) => renderMessage(template, personMessageValues(event, org, r))),
         renderMessage(template, debtMessageValues(event, org, debt)),
+        // The message for everybody: no name, and every price of the event.
+        renderMessage(template, eventMessageValues({ ...event, pricesCents: [1500, 2000] }, org)),
       ]);
     });
     expect(fi.length).toBeGreaterThan(4);
     expect(fi[0]).toContain('Esimerkkiyhdistys ry');
+    expect(fi.filter((m) => m.includes('15,00 € / 20,00 €'))).toHaveLength(2);
     expect(en).toEqual(fi);
   });
 });

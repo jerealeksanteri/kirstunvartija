@@ -18,8 +18,8 @@ export const debts: Texts['debts'] = {
   open: (n: number) => `${n} open`,
   notExported: (n: number) =>
     n === 1
-      ? '1 open collection case is not included in the file. Settle it before the treasurer changes.'
-      : `${n} open collection cases are not included in the file. Settle them before the treasurer changes.`,
+      ? '1 open collection case is not included in the file. Deal with it before the treasurer changes.'
+      : `${n} open collection cases are not included in the file. Deal with them before the treasurer changes.`,
   empty: 'No open collection cases. Move an unpaid registrant to Collection from the results of Payment tracking.',
   groups: {
     waiting: 'Waiting for payment',

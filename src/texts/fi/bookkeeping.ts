@@ -164,7 +164,6 @@ export const bookkeeping = {
     creditOf: (description: string, salesPoint: string) => `kredit ${description}, myyntipaikka ${salesPoint}`,
     total: 'Yhteensä',
     totalBalanced: 'Yhteensä (debet = kredit)',
-    quoted: (message: string) => `”${message}”`,
     chooseAccount: 'valitse tili Kitsaassa',
     byReference: 'Myynti viitteittäin',
     byReferenceOf: (salesPoint: string) => `Myynti viitteittäin, myyntipaikka ${salesPoint}`,
