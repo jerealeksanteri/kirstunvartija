@@ -8,6 +8,7 @@ import page from '../index.html?raw';
 import releaseWorkflow from '../.github/workflows/release.yml?raw';
 import capabilities from '../src-tauri/capabilities/default.json?raw';
 import tauriConf from '../src-tauri/tauri.conf.json?raw';
+import { GUIDE_URL } from './config';
 import { headingSlug } from './ui/help/render';
 
 const appSources = import.meta.glob<string>(['./**/*.ts', '!./**/*.test.ts', '!./domain/bookkeeping/**'], { query: '?raw', import: 'default', eager: true });
@@ -83,7 +84,7 @@ const MESSAGES: readonly string[] = [
   'Liite sisältää maksajien nimiä',
   'Liitettä ei voitu tallentaa',
   'Kopiointi ei onnistunut',
-  // Settings (src/domain/settings.ts, src/domain/bookkeeping/settings.ts, src/ui/settings-view.ts)
+  // Settings (src/domain/settings.ts, transfer.ts, src/domain/bookkeeping/settings.ts, src/ui/settings-view.ts)
   'Anna yhdistyksen nimi',
   'Anna tilinumero IBAN-muodossa',
   'Tilinumero ei ole kelvollinen IBAN',
@@ -99,12 +100,35 @@ const MESSAGES: readonly string[] = [
   'Sama nimi on jo toisella rivityypillä',
   'Anna sarakkeen nimi',
   'Tarkista punaisella merkityt kentät',
-  'Asetuksia ei voitu tallentaa tiedostoon',
+  'Tietoja ei voitu tallentaa tiedostoon',
   'Tiedosto ei ole Kirstunvartijan asetustiedosto',
+  'Tiedosto on tallennettu uudemmalla versiolla',
   'Asetukset tuotu – tarkista ja tallenna',
+  'Tallenna tuodut tiedot ennen vientiä',
+  'lisätään, kun tallennat asetukset',
+  'Lisättiin ',
+  'oli jo olemassa',
+  'virheellistä riviä jätettiin pois',
   'Oletukset palautettu',
   'Oletuspohja palautettu',
-  // Maksulinkit (src/domain/amount.ts, reference.ts, payment.ts, template.ts; src/main.ts, src/ui/summary.ts)
+  // Start-up and saving (src/ui/start-view.ts, save-notice.ts, index.html)
+  'Tietokantaa ei voitu avata',
+  'Sovellus on jo auki toisessa ikkunassa',
+  'Tiedot on tallennettu uudemmalla versiolla',
+  'Vanhoja tietoja ei voitu siirtää',
+  'Tietokantaa ei löydy',
+  'Sovellusta ei voitu käynnistää',
+  'Aloitetaanko alusta',
+  'Avaa käyttöohje selaimessa',
+  'Muutoksia ei voitu tallentaa',
+  'Esikatselu – tietoja ei tallenneta',
+  // The move from an older version (src/domain/legacy/migrate.ts)
+  'Tiedot siirrettiin',
+  'vanhaa tietoa ei voitu siirtää',
+  'Tarkista vakioviitteet',
+  'Vakioviite ei selviä tiedoista',
+  'Vanhoja asetuksia ei voitu lukea',
+  // Maksulinkit (src/domain/amount.ts, reference.ts, payment.ts, template.ts, links.ts; src/app.ts, src/ui/summary.ts)
   'Anna summa muodossa 15 tai 12,50',
   'Summan pitää olla yli 0 €',
   'Vakioviite on numero',
@@ -117,14 +141,39 @@ const MESSAGES: readonly string[] = [
   'QR-koodia ei voitu luoda',
   'Tuntematon kenttä',
   'Pohjassa ei ole maksulinkkiä',
+  'Valitse maksun kohde.',
+  'Viitteellä on tapahtumia – valitse tapahtuma',
+  'Linkkiä ei voi palauttaa',
+  // Adding and changing an event (src/domain/catalogue.ts)
+  'Anna vakioviite.',
+  'Anna vakioviitteelle nimi',
+  'Vakioviite on jo luettelossa',
+  'Anna tapahtumalle nimi',
+  'Anna aloituspäivä',
+  'Tarkista eräpäivä',
   'ei voi olla eräpäivän jälkeen',
+  'Samalla vakioviitteellä on jo tapahtuma',
+  'Viitettä ei voi vaihtaa',
+  // Vakioviitteet (src/domain/catalogue.ts, src/ui/references/)
+  'Ei vakioviitteitä. Lisää kirjanpito-ohjelman antama vakioviite',
+  'Kaikki vakioviitteet on arkistoitu',
+  'Ei tapahtumia · ',
+  'linkkiä ilman tapahtumaa',
+  'Numeroa ei voi muuttaa',
+  'Vakioviitettä ei voi poistaa',
+  'Poistetaanko vakioviite',
+  'Samalla poistetaan',
+  'Tätä ei voi perua',
+  'Arkistoitu: ',
+  'Palautettu: ',
+  'Poistettu: ',
   // Maksuvalvonta: events (src/domain/taxman/events.ts, src/ui/taxman/view.ts)
-  'eri tapahtumanimiä',
-  'eri eräpäiviä',
-  'Ei vakioviitettä',
   'Ei eräpäivää',
+  'Ei maksulinkkejä',
   'Eräpäivä ei ole vielä mennyt',
   'Ei tarkistamattomia tapahtumia',
+  'Suljetaanko',
+  'Avataanko',
   'Valitse ensin vähintään yksi tapahtuma',
   'Tämän päivän maksut voivat puuttua',
   // Maksuvalvonta: files (src/domain/taxman/payments.ts, registrations.ts, index.ts)
@@ -136,9 +185,11 @@ const MESSAGES: readonly string[] = [
   'Tilisiirtoja ei tarkistettu',
   'MobilePay-maksuja ei tarkistettu',
   'riviä tuntematonta tyyppiä',
-  'kuuluu tapahtumiin, joita ei valittu',
+  'kuuluu tapahtumiin tai vakioviitteisiin, joita ei valittu',
+  'joiden ilmoittautumiset puuttuvat tai ovat kesken',
+  'on jo käytetty tarkistetuissa tapahtumissa',
   'Tulokset näkyvät tässä',
-  // Maksuvalvonta: mapping (src/domain/taxman/mapping.ts, registrations.ts; src/ui/taxman/mapping.ts, src/main.ts)
+  // Maksuvalvonta: mapping (src/domain/taxman/mapping.ts, registrations.ts; src/ui/taxman/mapping.ts, src/app.ts)
   'Lomake ei vaadi kirjautumista',
   'Käytetään pohjaa',
   'ei ole annettu summaa',
@@ -149,15 +200,19 @@ const MESSAGES: readonly string[] = [
   'Anna pohjalle nimi',
   'Pohja tallennettu',
   'Pohjaa ei voitu tallentaa',
-  'Mäppäystä ei voitu tallentaa',
   'Hintaluokalle "(tyhjä)"',
   'Tarkista hintaluokkien summat ja vahvista ne',
   '”ehdotus”',
   'Vahvista summat',
   'Summat vahvistettu',
-  // Maksuvalvonta: results (src/domain/taxman/match.ts; src/ui/taxman/results.ts)
+  // Maksuvalvonta: results (src/domain/taxman/match.ts, own-event.ts; src/ui/taxman/results.ts)
   'Kaksi yhtä hyvää vaihtoehtoa',
   'Maksussa on tapahtuman',
+  'Samalla viitteellä on avoin tapahtuma',
+  'Viitteellä on myös linkkejä ilman tapahtumaa',
+  'Maksu tuli tapahtuman',
+  'Maksu on jo liitetty tapahtumaan',
+  'Maksu tuli myyntipaikkaan, jota ei ole tapahtuman',
   'Maksussa on useamman tapahtuman viite',
   'puuttuu',
   '€ / odotettu',
@@ -185,7 +240,6 @@ const MESSAGES: readonly string[] = [
   'Ei kopioitavaa',
   'Tapahtuman tallennetut päätökset',
   'Poistetaanko tapahtuman',
-  'Päätöstä ei voitu tallentaa',
   'Sähköpostit kopioitu',
   'Lista kopioitu',
   'Viesti kopioitu',
@@ -238,7 +292,7 @@ describe('docs/kayttoohje.md', () => {
     const seen = new Map<string, number>();
     const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
     const targets = [...page.matchAll(/href="#\/ohje\/([^"]+)"/g)].map((m) => m[1]!);
-    expect(targets).toEqual(['maksulinkit', 'kirjanpito', 'maksuvalvonta']);
+    expect(targets).toEqual(['maksulinkit', 'vakioviitteet', 'kirjanpito', 'maksuvalvonta']);
     expect(targets.filter((id) => !ids.has(id))).toEqual([]);
   });
 
@@ -256,6 +310,18 @@ describe('docs/kayttoohje.md', () => {
     expect(second?.body).toContain('https://github.com/jerealeksanteri/kirstunvartija/blob/main/LICENSE');
   });
 
+  it('tells where the database is on every system and that it can contain names', () => {
+    const s = sections(guide).find((x) => x.title === 'Tietosuoja')!.body;
+    for (const p of [
+      '%LOCALAPPDATA%\\io.github.jerealeksanteri.mobilepay-helper',
+      '~/Library/Application Support/io.github.jerealeksanteri.mobilepay-helper',
+      '~/.local/share/io.github.jerealeksanteri.mobilepay-helper',
+      'kirstunvartija.db',
+    ]) expect(s).toContain(p);
+    expect(s).toMatch(/Tietokannassa ja sen kopiossa on nimiä/);
+    expect(guide).not.toMatch(/[Ss]elainversio/);
+  });
+
   it('links only to web pages that the desktop app may open', () => {
     const permission = JSON.parse(capabilities).permissions.find((p: { identifier?: string }) => p.identifier === 'opener:allow-open-url');
     const allowed = (permission.allow as { url: string }[]).map((a) => a.url.replace(/\*$/, ''));
@@ -265,10 +331,17 @@ describe('docs/kayttoohje.md', () => {
     expect(allowed).toContain(REPO_URL);
   });
 
+  it('is where the start-up error page opens it, at the section on a damaged or missing database', () => {
+    const [address, id] = GUIDE_URL.split('#');
+    expect(address).toBe(`${REPO_URL}blob/main/docs/kayttoohje.md`);
+    expect(headings(guide).map((h) => headingSlug(h)).filter((slug) => slug === id)).toEqual(['tietokanta-on-vioittunut-tai-kadonnut']);
+  });
+
   it('has working internal links and images', () => {
     const seen = new Map<string, number>();
     const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
     expect(ids).toContain('maksulinkit');
+    expect(ids).toContain('vakioviitteet');
     expect(ids).toContain('kirjanpito');
     expect(ids).toContain('maksuvalvonta');
 

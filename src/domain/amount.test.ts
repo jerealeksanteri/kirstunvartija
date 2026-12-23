@@ -23,6 +23,14 @@ describe('parseAmount', () => {
     expect(!r.ok && r.error).toMatch(/muodossa/);
   });
 
+  it('rejects an amount whose cents the database cannot keep exactly', () => {
+    const error = 'Anna summa muodossa 15 tai 12,50.';
+    for (const raw of ['90071992547409,92', '1834183418341834', '1 834 183 418 341 834,00', '9'.repeat(400)]) {
+      expect(parseAmount(raw)).toEqual({ ok: false, error });
+    }
+    expect(parseAmount('90071992547409')).toEqual({ ok: true, value: 90071992547409 });
+  });
+
   it('rejects zero', () => {
     expect(parseAmount('0')).toEqual({ ok: false, error: 'Summan pitää olla yli 0 €.' });
   });

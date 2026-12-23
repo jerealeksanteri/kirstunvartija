@@ -53,6 +53,12 @@ describe('validateDraft', () => {
     expect(r.errors).toEqual({});
   });
 
+  it('blocks the link when the amount is too large to be stored', () => {
+    const v = validateDraft(draft({ amount: '1834183418341834' }));
+    expect(v.payment).toBeNull();
+    expect(v.errors).toEqual({ amount: 'Anna summa muodossa 15 tai 12,50.' });
+  });
+
   it('reports an invalid custom number on the phone field only', () => {
     const r = validateDraft(draft({ customPhone: true, phone: '12' }));
     expect(r.payment).toBeNull();

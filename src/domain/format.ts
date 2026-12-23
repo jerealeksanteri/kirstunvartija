@@ -23,6 +23,24 @@ export function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** True only for a YYYY-MM-DD date that exists. */
+export function isIsoDate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const date = new Date(`${s}T00:00:00Z`);
+  // An impossible day is either invalid or rolls over into the next month.
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(s);
+}
+
+/** "1 linkki", "2 linkkiä" */
+export function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** JSON.parse accepts half of a surrogate pair, but the Rust bridge refuses it, and with it the whole batch. */
+export function wellFormedText(s: string): string {
+  return s.replace(/\p{Surrogate}/gu, '\ufffd');
+}
+
 /** File-name-safe slug: "Pikkujoulut / Christmas" → "pikkujoulut-christmas". */
 export function slugify(text: string, fallback = 'maksulinkki'): string {
   const slug = text

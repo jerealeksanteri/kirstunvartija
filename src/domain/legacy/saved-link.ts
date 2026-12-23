@@ -1,5 +1,5 @@
-import { toIsoDate } from './format';
-import type { Payment } from './payment';
+import { toIsoDate } from '../format';
+import type { Payment } from '../payment';
 
 export type LinkStatus = 'unchecked' | 'checked';
 
@@ -9,11 +9,6 @@ export interface SavedLink extends Payment {
   /** ISO date the payment instruction starts; '' when unknown. */
   readonly start: string;
   readonly status: LinkStatus;
-}
-
-/** Same link for the same event and due date counts as a duplicate. */
-export function isSameLink(a: Payment, b: Payment): boolean {
-  return a.url === b.url && a.event === b.event && a.due === b.due;
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -56,33 +51,4 @@ export function normaliseSavedLink(
     status: hasStatus ? (o.status as LinkStatus) : 'unchecked',
   };
   return { link, migrated: !(hasId && hasStart && hasStatus) };
-}
-
-/** Error text when the start date is after the due date, otherwise null. */
-export function checkStart(start: string, due: string): string | null {
-  return start && due && start > due ? 'Aloituspäivä ei voi olla eräpäivän jälkeen.' : null;
-}
-
-/** Saves a payment at the front; re-saving the same link keeps its id and status. */
-export function withSaved(
-  list: readonly SavedLink[],
-  payment: Payment,
-  start: string,
-  now: number,
-  today: string,
-  newId: () => string,
-): SavedLink[] {
-  const existing = list.find((s) => isSameLink(s, payment));
-  const saved: SavedLink = {
-    ...payment,
-    savedAt: now,
-    id: existing?.id ?? newId(),
-    start: start || today,
-    status: existing?.status ?? 'unchecked',
-  };
-  return [saved, ...list.filter((s) => s !== existing)];
-}
-
-export function setStatus(list: readonly SavedLink[], ids: ReadonlySet<string>, status: LinkStatus): SavedLink[] {
-  return list.map((s) => (ids.has(s.id) && s.status !== status ? { ...s, status } : s));
 }

@@ -7,8 +7,8 @@ import { buildRegistrants, previewRegistrants, readRegistrationTable } from './r
 import type { Sheet } from './xlsx';
 
 const ev = (pricesCents: number[]): TaxEvent => ({
-  reference: '1234', name: 'Sitsit', pricesCents, start: '2026-01-01', due: '2026-02-01',
-  salesPoints: ['12345'], linkIds: [], linkUrl: null, status: 'unchecked', warnings: [],
+  id: '1234', reference: '1234', name: 'Sitsit', title: 'Sitsit', label: 'Sitsit (viite 1234)', pricesCents, start: '2026-01-01', due: '2026-02-01',
+  salesPoints: ['12345'], linkUrl: null, status: 'unchecked',
   selectable: true, blockedReason: null,
 });
 const map = (roles: FormMapping['roles'], prices: FormMapping['prices'] = {}, pricesConfirmed = true): FormMapping => ({
@@ -96,7 +96,7 @@ describe('buildRegistrants', () => {
     const paid = payment({ id: 'mp:sale:1', date: '2026-01-10', payerName: 'Liisa Virtanen', texts: ['1234'] });
     const res = matchEvents({
       events: [{ event: ev([1500, 2000]), registrants: [liisa], notReadyReason: null }],
-      payments: [paid], knownRefs: new Set(['1234']), eventSalesPoint: '12345', today: '2026-02-01', decisions: {},
+      payments: [paid], knownRefs: new Set(['1234']), allEvents: [ev([1500, 2000])], directRefs: new Set(), referencePoints: new Map(), used: [], eventSalesPoint: '12345', today: '2026-02-01', decisions: {},
     });
     expect(res.events[0]!.registrants[0]!.status).toBe('unchecked');
   });
@@ -107,7 +107,7 @@ describe('buildRegistrants', () => {
     expect(r.registrants[0]!.expectedCents).toBe(0);
     const res = matchEvents({
       events: [{ event: ev([1500, 2000]), registrants: r.registrants, notReadyReason: null }],
-      payments: [], knownRefs: new Set(['1234']), eventSalesPoint: '12345', today: '2026-02-01', decisions: {},
+      payments: [], knownRefs: new Set(['1234']), allEvents: [ev([1500, 2000])], directRefs: new Set(), referencePoints: new Map(), used: [], eventSalesPoint: '12345', today: '2026-02-01', decisions: {},
     });
     expect(res.events[0]!.registrants[0]!.status).toBe('paid');
   });

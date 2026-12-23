@@ -2,23 +2,21 @@
  * Kirjanpito view: file intake, summary and the cleaned statement. File contents and results live in
  * memory only; they are dropped when the route is left and on "Tyhjennä".
  */
-import { detectKind, runBookkeeping, type BookkeepingResult, type BookkeepingRun, type FileKind, type FileStatus, type InputFile } from '../../domain/bookkeeping';
+import { detectKind, runBookkeeping, type BookkeepingResult, type BookkeepingRun, type FileKind, type FileStatus } from '../../domain/bookkeeping';
 import { readCsv } from '../../domain/bookkeeping/csv';
 import { formatCents } from '../../domain/bookkeeping/values';
 import { formatDate } from '../../domain/format';
 import type { Settings } from '../../domain/settings';
 import { isDesktop, saveFile } from '../../services/platform';
+import { askConfirm } from '../confirm';
 import { byId, el, icon, type IconName } from '../dom';
 import { toast } from '../toast';
+import { createIntake, type Entry } from './intake';
 import { renderResults } from './results';
 
 export interface BookkeepingView {
   open(): void;
   close(): void;
-}
-
-interface Entry extends InputFile {
-  readonly kind: FileKind;
 }
 
 const KIND_LABELS: Record<FileKind, string> = {
@@ -58,9 +56,7 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
   const summaryBody = byId('bk-summary-body');
   const results = byId('bk-results');
 
-  let entries: Entry[] = [];
-  /** Bumped by every reset so a file read that finishes after leaving the page is ignored. */
-  let generation = 0;
+  const intake = createIntake({ ask: askConfirm, onChange: update });
   let downloading = false;
 
   /* ------------------------------------------------------------ Intake */
@@ -73,9 +69,7 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
     }
   }
 
-  async function addFiles(files: readonly File[]): Promise<void> {
-    if (files.length === 0) return;
-    const gen = generation;
+  async function readFiles(files: readonly File[]): Promise<Entry[]> {
     const incoming: Entry[] = [];
     for (const f of files) {
       let bytes: Uint8Array;
@@ -87,30 +81,15 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
       }
       incoming.push({ name: f.name, bytes, kind: kindOf(bytes) });
     }
-    if (gen !== generation) return;
-
-    for (const entry of incoming) {
-      entries = entries.filter((e) => e.name !== entry.name); // the same file again replaces itself
-      if (entry.kind === 'statement') {
-        const old = entries.find((e) => e.kind === 'statement');
-        if (old) {
-          if (!confirm(`Korvataanko tiliote ${old.name} tiedostolla ${entry.name}?`)) continue;
-          entries = entries.filter((e) => e !== old);
-        }
-      }
-      entries.push(entry);
-    }
-    update();
-  }
-
-  function removeEntry(name: string): void {
-    entries = entries.filter((e) => e.name !== name);
-    update();
+    return incoming;
   }
 
   function reset(): void {
-    generation++;
-    entries = [];
+    intake.clear();
+    showEmpty();
+  }
+
+  function showEmpty(): void {
     input.value = '';
     drop.classList.remove('is-over');
     list.replaceChildren();
@@ -122,8 +101,9 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
 
   /** Re-runs the whole bookkeeping on every add or remove. */
   function update(): void {
+    const entries = intake.entries();
     if (entries.length === 0) {
-      reset();
+      showEmpty();
       return;
     }
     const s = deps.getSettings();
@@ -158,7 +138,7 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
       className: 'btn btn--ghost btn--icon btn--danger file-row__remove',
       attrs: { type: 'button', 'aria-label': `Poista ${f.name}`, title: 'Poista' },
     }, [icon('trash')]);
-    remove.addEventListener('click', () => removeEntry(f.name));
+    remove.addEventListener('click', () => intake.remove(f.name));
     li.append(remove);
     return li;
   }
@@ -302,7 +282,7 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
   input.addEventListener('change', () => {
     const files = Array.from(input.files ?? []);
     input.value = '';
-    void addFiles(files);
+    void intake.add(() => readFiles(files));
   });
   clear.addEventListener('click', reset);
 
@@ -321,7 +301,8 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
     e.preventDefault();
     dragDepth = 0;
     drop.classList.remove('is-over');
-    void addFiles(Array.from(e.dataTransfer?.files ?? []));
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    void intake.add(() => readFiles(files));
   });
 
   return {

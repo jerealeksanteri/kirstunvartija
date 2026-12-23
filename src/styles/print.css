@@ -2,7 +2,7 @@
 @media print {
   :root { color-scheme: light; }
   body { background: #fff; }
-  .topbar, .skip-link, .page-head, .workspace > .panel:first-child,
+  .topbar, .skip-link, .notice, .page-head, .workspace > .panel:first-child,
   .toolbar, .saved, .toast-region, .panel__actions { display: none !important; }
   .instructions__body { background: none; }
   .email-preview { border: 0; box-shadow: none; padding: 0; margin: 0; }

@@ -1,5 +1,6 @@
 import { DEFAULT_BOOKKEEPING, parseBookkeeping, validateBookkeeping, type BookkeepingSettings } from './bookkeeping/settings';
 import { ACCENTS, DEFAULT_ACCENT_ID } from './accents';
+import type { Catalogue } from './catalogue';
 import { formatIban, isValidBic, isValidIban, normaliseBic } from './iban';
 import { isValidPhone } from './payment';
 import { defaultTaxman, parseTaxman, validateTaxman, type TaxmanSettings } from './taxman/settings';
@@ -37,6 +38,8 @@ export type SettingsDraft = Settings;
 export type SettingsErrors = Readonly<Record<string, string>>;
 
 export const SETTINGS_FILE_APP = 'mobilepay-helper';
+/** Version 3 and older have only settings. */
+export const SETTINGS_FILE_VERSION = 4;
 
 export function newId(): string {
   return Math.random().toString(36).slice(2, 10);
@@ -100,21 +103,30 @@ export function validateSettings(d: SettingsDraft): { settings: Settings | null;
   };
 }
 
-/** JSON written by "Vie asetukset". */
-export function toSettingsFile(s: Settings): object {
-  return { app: SETTINGS_FILE_APP, version: 3, ...s, salesPoints: s.salesPoints.map(({ label, number }) => ({ label, number })) };
+/** JSON written by "Vie tiedot". Nothing from Maksuvalvonta but its settings: its decisions have people's names. */
+export function toSettingsFile(s: Settings, c: Catalogue): object {
+  return {
+    app: SETTINGS_FILE_APP,
+    version: SETTINGS_FILE_VERSION,
+    ...s,
+    salesPoints: s.salesPoints.map(({ label, number }) => ({ label, number })),
+    standardRefs: c.refs,
+    events: c.events,
+    links: c.links,
+  };
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 
 /**
  * Reads a settings file (or the stored settings) tolerantly into a draft.
- * Returns null when it does not look like settings at all. The draft still
- * goes through validateSettings before use.
+ * Returns null when it does not look like settings at all, or has a later version
+ * number than this app writes. The draft still goes through validateSettings before use.
  */
 export function parseSettings(data: unknown): SettingsDraft | null {
   if (!data || typeof data !== 'object') return null;
   const o = data as Record<string, unknown>;
+  if (typeof o.version === 'number' && o.version > SETTINGS_FILE_VERSION) return null;
   const org = o.organisation as Record<string, unknown> | undefined;
   if (!org || typeof org !== 'object') return null;
   const points = Array.isArray(o.salesPoints) ? o.salesPoints : [];

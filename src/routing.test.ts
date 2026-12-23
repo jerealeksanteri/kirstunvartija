@@ -6,6 +6,7 @@ describe('parseRoute', () => {
     expect(parseRoute('')).toEqual({ view: 'menu' });
     expect(parseRoute('#/')).toEqual({ view: 'menu' });
     expect(parseRoute('#/linkit')).toEqual({ view: 'links' });
+    expect(parseRoute('#/viitteet')).toEqual({ view: 'references' });
     expect(parseRoute('#/kirjanpito')).toEqual({ view: 'bookkeeping' });
     expect(parseRoute('#/maksuvalvonta')).toEqual({ view: 'taxman' });
     expect(parseRoute('#/asetukset')).toEqual({ view: 'settings', template: false });

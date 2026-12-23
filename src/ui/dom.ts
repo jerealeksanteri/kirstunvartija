@@ -31,7 +31,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 
 export type IconName =
   | 'copy' | 'external' | 'download' | 'bookmark' | 'edit' | 'trash' | 'rotate'
-  | 'check' | 'alert' | 'info' | 'chevron' | 'monitor' | 'sun' | 'moon' | 'x' | 'upload';
+  | 'check' | 'alert' | 'info' | 'chevron' | 'monitor' | 'sun' | 'moon' | 'x' | 'upload' | 'link' | 'plus';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -44,6 +44,12 @@ export function icon(name: IconName, className = 'icon'): SVGSVGElement {
   use.setAttribute('href', `#i-${name}`);
   svg.append(use);
   return svg;
+}
+
+/** Shows a field's error under it; undefined or '' clears it. */
+export function setFieldError(input: HTMLElement, msgEl: HTMLElement, msg: string | undefined): void {
+  msgEl.textContent = msg ?? '';
+  input.setAttribute('aria-invalid', msg ? 'true' : 'false');
 }
 
 /** Enables or disables a <button> or a link-styled-as-button. */

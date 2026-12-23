@@ -8,8 +8,8 @@ import type { MappingTemplate } from './settings';
 import type { Sheet } from './xlsx';
 
 const ev = (pricesCents: number[]): TaxEvent => ({
-  reference: '1234', name: 'Sitsit', pricesCents, start: '2026-01-01', due: '2026-02-01',
-  salesPoints: ['12345'], linkIds: [], linkUrl: null, status: 'unchecked', warnings: [],
+  id: '1234', reference: '1234', name: 'Sitsit', title: 'Sitsit', label: 'Sitsit (viite 1234)', pricesCents, start: '2026-01-01', due: '2026-02-01',
+  salesPoints: ['12345'], linkUrl: null, status: 'unchecked',
   selectable: true, blockedReason: null,
 });
 

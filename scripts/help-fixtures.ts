@@ -1,16 +1,21 @@
 /**
  * Writes realistic, invented files for the user guide screenshots:
+ *   Everything: kirstunvartija-tiedot-esimerkkiyhdistys-ry.json (settings, vakioviitteet, events and links for "Tuo tiedot")
  *   Kirjanpito: tiliote.csv, mobilepay-raportti.csv, mobilepay-raportti-kesken.csv
  *   Maksuvalvonta: taxman-mobilepay.csv, taxman-tiliote.csv, ilmoittautumiset-pikkujoulut.xlsx,
- *               ilmoittautumiset-sitsit.xlsx, taxman-linkit.json (saved links for localStorage)
+ *               ilmoittautumiset-sitsit.xlsx
  * Usage: npm run help:fixtures -- [out-dir]   (default ./help-fixtures, which is git-ignored)
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ledger, mobilePayRef, mpCsv, opCsv, type LedgerDay, type MpRow, type OpRow } from '../src/domain/bookkeeping/fixtures';
+import { DEFAULT_BOOKKEEPING } from '../src/domain/bookkeeping/settings';
+import type { Catalogue, EventItem, LinkItem } from '../src/domain/catalogue';
 import { toIsoDate } from '../src/domain/format';
 import { buildPaymentUrl } from '../src/domain/payment';
+import { toSettingsFile, validateSettings } from '../src/domain/settings';
 import { formsXlsx, taxOpCsv } from '../src/domain/taxman/fixtures';
+import { defaultTaxman } from '../src/domain/taxman/settings';
 
 const outDir = resolve(process.argv[2] ?? 'help-fixtures');
 
@@ -102,31 +107,51 @@ console.log(`Wrote 3 files to ${outDir} (${rows.length} statement rows, ${all.le
 /* ------------------------------------------------------------------------------------------------ Maksuvalvonta */
 // Two events whose due dates have passed, dated relative to today so the files always cover the download range:
 // 1834 Pikkujoulut (15,00 € members / 20,00 € others) and 1847 Sitsit (12,00 €). 1863 Kevätretki is not due yet,
-// 1821 Syysristeily is already checked, and one link has no reference.
+// 1821 Syysristeily and the previous year's Pikkujoulut (also 1834) are already checked, and one link has no reference.
 const today = toIsoDate(new Date()); // the local date, as the app uses
 const day = (n: number) => plusDays(today, n);
 
-interface SeedLink {
-  event: string; phone: string; amount: number; reference: string; due: string; start: string; status: 'unchecked' | 'checked';
+interface SeedEvent {
+  reference: string; ref: string; name: string; start: string; due: string; status: EventItem['status']; euros: readonly number[];
 }
-const seed: SeedLink[] = [
-  { event: 'Pikkujoulut', phone: '12345', amount: 15, reference: '1834', start: day(-40), due: day(-10), status: 'unchecked' },
-  { event: 'Pikkujoulut', phone: '12345', amount: 20, reference: '1834', start: day(-40), due: day(-10), status: 'unchecked' },
-  { event: 'Sitsit', phone: '12345', amount: 12, reference: '1847', start: day(-30), due: day(-3), status: 'unchecked' },
-  { event: 'Kevätretki', phone: '12345', amount: 25, reference: '1863', start: day(-2), due: day(20), status: 'unchecked' },
-  { event: 'Syysristeily', phone: '12345', amount: 30, reference: '1821', start: day(-90), due: day(-60), status: 'checked' },
-  { event: 'Kioskin lahjoitus', phone: '23456', amount: 5, reference: '', start: day(-20), due: '', status: 'unchecked' },
+const withYear = (name: string, start: string) => `${name} ${start.slice(0, 4)}`;
+const seed: SeedEvent[] = [
+  { reference: '1834', ref: 'Pikkujoulut', name: withYear('Pikkujoulut', day(-405)), start: day(-405), due: day(-375), status: 'checked', euros: [12, 18] },
+  { reference: '1834', ref: 'Pikkujoulut', name: withYear('Pikkujoulut', day(-40)), start: day(-40), due: day(-10), status: 'unchecked', euros: [15, 20] },
+  { reference: '1847', ref: 'Sitsit', name: 'Sitsit', start: day(-30), due: day(-3), status: 'unchecked', euros: [12] },
+  { reference: '1863', ref: 'Kevätretki', name: 'Kevätretki', start: day(-2), due: day(20), status: 'unchecked', euros: [25] },
+  { reference: '1821', ref: 'Syysristeily', name: 'Syysristeily', start: day(-90), due: day(-60), status: 'checked', euros: [30] },
 ];
-const links = seed.map((l, i) => {
-  const lock = l.reference !== '';
+const catalogueEvents: EventItem[] = seed.map(({ reference, name, start, due, status }, i) => ({
+  id: `ohje-tapahtuma-${i + 1}`, reference, name, start, due, status,
+}));
+const seedLink = (phone: string, euros: number, reference: string, savedOn: string): Omit<LinkItem, 'id' | 'eventId' | 'label'> => {
+  const lock = reference !== '';
   return {
-    ...l,
-    url: buildPaymentUrl({ phone: l.phone, amount: l.amount, reference: l.reference, lock }),
-    lock,
-    savedAt: Date.parse(`${l.start}T09:00:00Z`) + i * 60_000,
-    id: `ohje-${i + 1}`,
+    reference: null, due: '', url: buildPaymentUrl({ phone, amount: euros, reference, lock }), phone,
+    amountCents: euros * 100, lock, savedAt: Date.parse(`${savedOn}T09:00:00Z`),
   };
+};
+const links: LinkItem[] = [
+  ...seed.flatMap((e, i) => e.euros.map((euros) => ({ ...seedLink('12345', euros, e.reference, e.start), eventId: catalogueEvents[i]!.id, label: '' }))),
+  { ...seedLink('23456', 5, '', day(-20)), eventId: null, label: 'Kioskin lahjoitus' },
+].map((l, i) => ({ ...l, id: `ohje-linkki-${i + 1}`, savedAt: l.savedAt + i * 60_000 }));
+const catalogue: Catalogue = {
+  refs: [...new Map(seed.map((e) => [e.reference, { reference: e.reference, name: e.ref, archived: false }])).values()],
+  events: catalogueEvents,
+  links,
+};
+
+const salesPoints = [
+  { id: '1', label: 'Tapahtumat', number: '12345' },
+  { id: '2', label: 'Kioski', number: '23456' },
+  { id: '3', label: 'Jäsenmaksut', number: '34567' },
+];
+const { settings, errors } = validateSettings({
+  organisation: { name: 'Esimerkkiyhdistys ry', iban: 'FI21 1234 5600 0007 85', bic: '' },
+  salesPoints, accent: 'sininen', template: null, bookkeeping: DEFAULT_BOOKKEEPING, taxman: defaultTaxman(salesPoints),
 });
+if (!settings) throw new Error(`The example settings are not valid: ${JSON.stringify(errors)}`);
 
 // MobilePay payments of 12345 Tapahtumat: [days from today, euros, message, payer].
 const mpSales: [number, string, string, string][] = [
@@ -197,5 +222,5 @@ writeFileSync(join(outDir, 'taxman-mobilepay.csv'), mpCsv(mpRows));
 writeFileSync(join(outDir, 'taxman-tiliote.csv'), taxStatement);
 writeFileSync(join(outDir, 'ilmoittautumiset-pikkujoulut.xlsx'), formsExport(pikkujoulut, serial(day(-39))));
 writeFileSync(join(outDir, 'ilmoittautumiset-sitsit.xlsx'), formsExport(sitsitRows, serial(day(-29))));
-writeFileSync(join(outDir, 'taxman-linkit.json'), JSON.stringify(links));
-console.log(`Wrote 5 Maksuvalvonta files to ${outDir} (${links.length} saved links, ${mpRows.length} MobilePay payments, today ${today}).`);
+writeFileSync(join(outDir, 'kirstunvartija-tiedot-esimerkkiyhdistys-ry.json'), JSON.stringify(toSettingsFile(settings, catalogue), null, 2));
+console.log(`Wrote the transfer file and 4 Maksuvalvonta files to ${outDir} (${seed.length} events, ${links.length} links, ${mpRows.length} MobilePay payments, today ${today}).`);

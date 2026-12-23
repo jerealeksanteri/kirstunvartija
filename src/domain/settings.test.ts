@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOOKKEEPING } from './bookkeeping/settings';
+import { emptyData } from './data';
 import { parseSettings, toSettingsFile, validateSettings, type SettingsDraft } from './settings';
 import { defaultTaxman } from './taxman/settings';
 import { DEFAULT_TEMPLATE } from './template';
@@ -58,7 +59,7 @@ describe('validateSettings', () => {
 describe('settings file', () => {
   it('round-trips through export and import', () => {
     const { settings } = validateSettings(draft({ template: 'Oma {linkki}' }));
-    const file = JSON.parse(JSON.stringify(toSettingsFile(settings!)));
+    const file = JSON.parse(JSON.stringify(toSettingsFile(settings!, emptyData())));
     expect(file.app).toBe('mobilepay-helper');
     const back = validateSettings(parseSettings(file)!).settings;
     expect(back?.organisation).toEqual(settings?.organisation);
@@ -66,11 +67,11 @@ describe('settings file', () => {
     expect(back?.template).toBe('Oma {linkki}');
   });
 
-  it('keeps bookkeeping settings and writes version 3', () => {
+  it('keeps bookkeeping settings and writes version 4', () => {
     const bookkeeping = { ...DEFAULT_BOOKKEEPING, statementExplanation: 'TILISIIRTO' };
     const { settings } = validateSettings(draft({ bookkeeping }));
-    const file = JSON.parse(JSON.stringify(toSettingsFile(settings!))) as { version: number };
-    expect(file.version).toBe(3);
+    const file = JSON.parse(JSON.stringify(toSettingsFile(settings!, emptyData()))) as { version: number };
+    expect(file.version).toBe(4);
     expect(parseSettings(file)?.bookkeeping).toEqual(bookkeeping);
   });
 
@@ -120,15 +121,21 @@ describe('settings file', () => {
     expect(settings?.taxman).toEqual(taxman);
   });
 
+  it('rejects a file with a later version number, whatever app wrote it', () => {
+    const file = toSettingsFile(validateSettings(draft()).settings!, emptyData());
+    expect(parseSettings({ ...file, app: 'another-app', version: 5 })).toBeNull();
+    expect(parseSettings({ ...file, version: 5 })).toBeNull();
+  });
+
   it('rejects files that are not settings', () => {
     expect(parseSettings({ foo: 1 })).toBeNull();
     expect(parseSettings('text')).toBeNull();
   });
 
-  it('exports version 3 with taxman', () => {
+  it('exports version 4 with taxman', () => {
     const { settings } = validateSettings(draft());
-    const file = JSON.parse(JSON.stringify(toSettingsFile(settings!))) as { version: number; taxman: unknown };
-    expect(file.version).toBe(3);
+    const file = JSON.parse(JSON.stringify(toSettingsFile(settings!, emptyData()))) as { version: number; taxman: unknown };
+    expect(file.version).toBe(4);
     expect(file.taxman).toEqual(settings!.taxman);
   });
 
@@ -158,7 +165,7 @@ describe('settings file', () => {
       mappingTemplates: [{ name: 'Sitsit', roles: { Sähköposti: 'email' as const, Hinta: 'price' as const } }],
     };
     const { settings } = validateSettings(draft({ taxman }));
-    const file = JSON.parse(JSON.stringify(toSettingsFile(settings!)));
+    const file = JSON.parse(JSON.stringify(toSettingsFile(settings!, emptyData())));
     expect(parseSettings(file)?.taxman.mappingTemplates).toEqual(taxman.mappingTemplates);
   });
 
@@ -171,6 +178,6 @@ describe('settings file', () => {
 
   it('the settings file has no decisions', () => {
     const { settings } = validateSettings(draft());
-    expect(JSON.stringify(toSettingsFile(settings!))).not.toContain('decisions');
+    expect(JSON.stringify(toSettingsFile(settings!, emptyData()))).not.toContain('decisions');
   });
 });

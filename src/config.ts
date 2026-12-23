@@ -8,15 +8,24 @@ export const APP_NAME = 'Kirstunvartija';
 
 export const MOBILEPAY_LINK_BASE = 'https://mobilepay.fi/Yrityksille/Maksulinkki/maksulinkki-vastaus';
 
+/** The user guide on the web, at the section on a damaged or missing database, for when the app cannot show its own. */
+export const GUIDE_URL =
+  'https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md#tietokanta-on-vioittunut-tai-kadonnut';
+
 /** Select value used for "enter another number". */
 export const OTHER_SALES_POINT = 'other';
 
-/** localStorage keys. Everything stays in this browser only. */
+/**
+ * localStorage keys. The data itself is in the database: only the light/dark mode is still written here, and the old
+ * settings, links and decisions are read once, for the move (services/legacy.ts).
+ */
 export const STORAGE_KEYS = {
   settings: 'mph-settings-v1',
   saved: 'mph-saved-links-v1',
   mode: 'mph-mode',
   taxman: 'mph-taxman-v1',
+  /** Written once this computer has had a finished database, so that a lost file is not taken for a first launch. */
+  database: 'mph-database-v1',
 } as const;
 
 /** The app version, read from package.json at build time. */

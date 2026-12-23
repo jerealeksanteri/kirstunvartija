@@ -1,6 +1,9 @@
 /** Test fixtures for Maksuvalvonta: Forms exports, OP statements and domain objects. Fake data only. */
 import { strToU8, zipSync } from 'fflate';
+import type { EventItem } from '../catalogue';
+import type { UsedPayment } from '../data';
 import type { TaxEvent } from './events';
+import { matchEvents, type MatchInput, type MatchResult } from './match';
 import { nameWords } from './names';
 import type { TaxPayment } from './payments';
 import type { Registrant } from './registrations';
@@ -162,21 +165,76 @@ export function payment(partial: Partial<TaxPayment> & { readonly id: string }):
   };
 }
 
-/** A selectable event with reference 1834 and price 15,00 € by default. */
+/** A selectable event with reference 1834 and price 15,00 € by default; the id defaults to the reference. */
 export function taxEvent(partial: Partial<TaxEvent> = {}): TaxEvent {
+  const { reference = '1834', name = 'Pikkujoulut' } = partial;
   return {
-    reference: '1834',
-    name: 'Pikkujoulut',
+    reference,
+    name,
+    title: name,
+    label: `${name} (viite ${reference})`,
     pricesCents: [1500],
     start: '2026-11-01',
     due: '2026-12-01',
     salesPoints: ['12345'],
-    linkIds: ['link-1'],
     linkUrl: null,
     status: 'unchecked',
-    warnings: [],
     selectable: true,
     blockedReason: null,
     ...partial,
+    id: partial.id ?? reference,
   };
+}
+
+/** Pikkujoulut of two years on the same reference. */
+export const e26: EventItem = {
+  id: 'e26', reference: '1834', name: 'Pikkujoulut', start: '2026-11-01', due: '2026-11-30', status: 'checked',
+};
+export const e27: EventItem = { ...e26, id: 'e27', start: '2027-11-01', due: '2027-11-30', status: 'unchecked' };
+
+export const matti = registrant({ id: 'matti', displayName: 'Matti Meikäläinen' });
+
+/** Matti's MobilePay payment with the reference of both years. */
+export const paid = (date: string, over: Partial<TaxPayment> = {}): TaxPayment =>
+  payment({ id: `mp:sale:${date}`, date, payerName: 'Matti Meikäläinen', texts: ['1834'], ...over });
+
+export interface BothOptions {
+  readonly e26Status?: EventItem['status'];
+  /** Ids of the selected events, in input order; both years by default. */
+  readonly selected?: readonly string[];
+  /** Other events besides the two years. */
+  readonly others?: readonly EventItem[];
+  /** By event id; Matti alone when missing, null = no registrations yet. */
+  readonly registrants?: Readonly<Record<string, readonly Registrant[] | null>>;
+  readonly directRefs?: readonly string[];
+  /** Sales points of an event's own links by event id; 12345 by default. */
+  readonly salesPoints?: Readonly<Record<string, readonly string[]>>;
+  /** Sales points of all links by reference; none by default. */
+  readonly referencePoints?: Readonly<Record<string, readonly string[]>>;
+  readonly used?: readonly UsedPayment[];
+  readonly decisions?: MatchInput['decisions'];
+}
+
+/** Matches the payments against the selected ones of the two years. */
+export function both(payments: TaxPayment | readonly TaxPayment[], o: BothOptions = {}): MatchResult {
+  const allEvents = [e27, { ...e26, status: o.e26Status ?? 'checked' }, ...(o.others ?? [])];
+  return matchEvents({
+    events: (o.selected ?? ['e26', 'e27']).map((id) => {
+      const registrants = o.registrants?.[id];
+      return {
+        event: taxEvent({ ...allEvents.find((e) => e.id === id)!, salesPoints: o.salesPoints?.[id] ?? ['12345'] }),
+        registrants: registrants === undefined ? [matti] : registrants,
+        notReadyReason: registrants === null ? 'Ei valmis.' : null,
+      };
+    }),
+    allEvents,
+    payments: 'id' in payments ? [payments] : payments,
+    knownRefs: new Set([...allEvents.map((e) => e.reference), '2045']),
+    directRefs: new Set(o.directRefs ?? []),
+    referencePoints: new Map(Object.entries(o.referencePoints ?? {}).map(([ref, points]) => [ref, new Set(points)] as const)),
+    used: o.used ?? [],
+    eventSalesPoint: '12345',
+    today: '2027-12-17',
+    decisions: o.decisions ?? {},
+  });
 }

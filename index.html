@@ -32,6 +32,7 @@
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="m16 3-2 18"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
     <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></symbol>
@@ -71,17 +72,25 @@
           <span class="sr-only">Tumma</span>
         </label>
       </fieldset>
-      <a class="btn btn--ghost btn--sm" href="#/ohje" id="help-link" aria-label="Käyttöohje">
+      <a class="btn btn--ghost btn--sm" href="#/ohje" id="help-link" aria-label="Käyttöohje" hidden>
         <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span class="btn__label">Käyttöohje</span>
       </a>
-      <a class="btn btn--ghost btn--sm" href="#/asetukset" id="settings-link">
+      <a class="btn btn--ghost btn--sm" href="#/asetukset" id="settings-link" hidden>
         <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="btn__label">Asetukset</span>
       </a>
       </div>
     </div>
   </header>
 
-  <main id="menu-view" class="container page" tabindex="-1" aria-labelledby="menu-title">
+  <!-- Notices that stay above every view; filled in by main.ts and app.ts -->
+  <div id="save-notice" class="notice notice--error" role="alert"></div>
+  <p id="preview-notice" class="notice notice--warn" hidden>Esikatselu – tietoja ei tallenneta.</p>
+  <div id="migration-notice" class="notice" role="status"></div>
+
+  <!-- Shown instead of the app when the database cannot be opened; every view is hidden until it is -->
+  <main id="start-view" class="container page" tabindex="-1" hidden aria-labelledby="start-title"></main>
+
+  <main id="menu-view" class="container page" tabindex="-1" hidden aria-labelledby="menu-title">
     <div class="page-head">
       <h1 id="menu-title">Mitä haluat tehdä?</h1>
       <p>Valitse työkalu. Asetukset ovat yhteiset kaikille työkaluille.</p>
@@ -92,6 +101,14 @@
         <span class="menu-card__text">
           <span class="menu-card__title">Maksulinkit</span>
           <span class="menu-card__desc">Luo MobilePay-linkki, QR-koodi ja maksuohje tapahtuman maksuille.</span>
+        </span>
+        <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+      </a>
+      <a class="menu-card" href="#/viitteet">
+        <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-hash"/></svg></span>
+        <span class="menu-card__text">
+          <span class="menu-card__title">Vakioviitteet</span>
+          <span class="menu-card__desc">Lisää kirjanpidon vakioviitteet ja niiden tapahtumat, joille teet maksulinkkejä.</span>
         </span>
         <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
       </a>
@@ -134,7 +151,7 @@
   <main id="main" class="container page" tabindex="-1" hidden>
     <div class="page-head">
       <h1>Maksulinkit</h1>
-      <p>Täytä summa ja vakioviite. Saat MobilePay-linkin, QR-koodin ja maksuohjeen suomeksi ja englanniksi.</p>
+      <p>Valitse maksun kohde ja täytä summa. Saat MobilePay-linkin, QR-koodin ja maksuohjeen suomeksi ja englanniksi.</p>
       <a class="page-head__help" href="#/ohje/maksulinkit"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
     </div>
 
@@ -165,8 +182,23 @@
           </div>
 
           <div class="field span-2">
-            <label class="field__label" for="event">Tapahtuma</label>
-            <input class="input" id="event" type="text" placeholder="esim. Pikkujoulut / Christmas party" autocomplete="off">
+            <label class="field__label" for="target">Maksun kohde</label>
+            <div class="target-row">
+              <div class="select">
+                <select class="input" id="target" aria-describedby="target-info reference-error"></select>
+                <svg class="icon select__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </div>
+              <button type="button" class="btn btn--secondary" id="target-new" aria-label="Uusi tapahtuma">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Uusi
+              </button>
+            </div>
+            <p class="field__hint" id="target-info"></p>
+            <p class="field__msg field__msg--error" id="reference-error" aria-live="polite"></p>
+          </div>
+
+          <div class="field span-2" id="event-field" hidden>
+            <label class="field__label" for="event">Nimi</label>
+            <input class="input" id="event" type="text" placeholder="esim. Jäsenmaksu / Membership fee" autocomplete="off">
           </div>
 
           <div class="field">
@@ -179,24 +211,9 @@
             <p class="field__msg field__msg--error" id="amount-error" aria-live="polite"></p>
           </div>
 
-          <div class="field">
+          <div class="field" id="due-field" hidden>
             <label class="field__label" for="due">Eräpäivä <span class="field__optional">valinnainen</span></label>
             <input class="input input--num" id="due" type="date">
-          </div>
-
-          <div class="field">
-            <label class="field__label" for="start">Maksuohjeen aloituspäivä <span class="field__optional">valinnainen</span></label>
-            <input class="input input--num" id="start" type="date" aria-describedby="start-hint start-error">
-            <p class="field__hint" id="start-hint">Tyhjä = tallennuspäivä</p>
-            <p class="field__msg field__msg--error" id="start-error" aria-live="polite"></p>
-          </div>
-
-          <div class="field span-2">
-            <label class="field__label" for="reference">Vakioviite <span class="field__optional">valinnainen</span></label>
-            <input class="input input--num" id="reference" type="text" inputmode="numeric" maxlength="24"
-                   placeholder="esim. 1834" autocomplete="off" aria-describedby="reference-hint reference-error">
-            <p class="field__hint" id="reference-hint">Kirjanpidon vakioviite (esim. Kitsas). Tarkistenumero tarkistetaan automaattisesti.</p>
-            <p class="field__msg field__msg--error" id="reference-error" aria-live="polite"></p>
           </div>
 
           <label class="check span-2" for="lock">
@@ -233,7 +250,7 @@
 
           <div class="field">
             <span class="field__label" id="link-label">Maksulinkki</span>
-            <p class="code" id="payment-link" aria-labelledby="link-label" data-empty="true">Syötä summa ja valitse myyntipaikka.</p>
+            <p class="code" id="payment-link" aria-labelledby="link-label" data-empty="true">Valitse myyntipaikka ja maksun kohde ja syötä summa.</p>
           </div>
 
           <div class="toolbar">
@@ -286,11 +303,38 @@
       <header class="panel__head">
         <div class="panel__titles">
           <h2 id="h-saved">Tallennetut linkit <span class="count" id="saved-count">0</span></h2>
-          <p class="panel__desc">Lista säilyy vain tässä selaimessa.</p>
+          <p class="panel__desc">Lista säilyy vain tällä koneella.</p>
         </div>
       </header>
       <div class="panel__body panel__body--flush" id="saved-list"></div>
     </section>
+  </main>
+
+  <!-- Vakioviitteet; the lists are filled in by its own view module -->
+  <main id="references-view" class="container page" tabindex="-1" hidden aria-labelledby="references-title">
+    <div class="page-head">
+      <h1 id="references-title">Vakioviitteet</h1>
+      <p>Kirjanpito-ohjelman antamat vakioviitteet ja niiden tapahtumat. Maksulinkit ja Maksuvalvonta käyttävät niitä.</p>
+      <a class="page-head__help" href="#/ohje/vakioviitteet"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+    </div>
+
+    <section class="panel" aria-labelledby="rf-title">
+      <header class="panel__head">
+        <h2 id="rf-title" tabindex="-1">Viitteet ja tapahtumat</h2>
+        <button type="button" class="btn btn--primary" id="rf-new">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Uusi vakioviite
+        </button>
+      </header>
+      <div id="rf-list"></div>
+    </section>
+
+    <details class="panel template-panel" id="rf-archived" hidden>
+      <summary class="panel__head">
+        <h2 id="rf-archived-title"></h2>
+        <svg class="icon template-panel__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </summary>
+      <div id="rf-archived-list"></div>
+    </details>
   </main>
 
   <!-- Bookkeeping tool; filled in by its own view module -->
@@ -336,7 +380,7 @@
     <div class="page-head">
       <h1 id="taxman-title">Maksuvalvonta</h1>
       <p>Valitse tapahtumat, joiden eräpäivä on mennyt, ja pudota maksut ja ilmoittautumiset. Sovellus kertoo, ketkä ovat maksaneet ja keneltä maksu pitää periä.</p>
-      <p class="page-head__privacy">Tiedostoja ei tallenneta. Ne unohdetaan, kun poistut tältä sivulta. Vain käsin tekemäsi päätökset muistetaan, kunnes merkitset tapahtuman tarkistetuksi.</p>
+      <p class="page-head__privacy">Tiedostoja ei tallenneta. Ne unohdetaan, kun poistut tältä sivulta. Sovellus muistaa käsin tekemäsi päätökset, kunnes merkitset tapahtuman tarkistetuksi, sekä ilmoittautumisten mäppäyksen ja joidenkin käytettyjen maksujen tunnisteet (ilman nimiä).</p>
       <a class="page-head__help" href="#/ohje/maksuvalvonta"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
     </div>
 
@@ -386,16 +430,16 @@
         <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>Takaisin
       </a>
       <h1 id="settings-title">Asetukset</h1>
-      <p id="settings-intro">Yhdistyksen tiedot, myyntipaikat ja ulkoasu. Asetukset tallentuvat vain tähän selaimeen.</p>
+      <p id="settings-intro">Yhdistyksen tiedot, myyntipaikat ja ulkoasu. Asetukset tallentuvat vain tälle koneelle.</p>
     </div>
 
     <div class="callout" id="import-callout" hidden>
       <div>
-        <p class="callout__title">Onko sinulla asetustiedosto?</p>
-        <p class="callout__text">Jos edellinen käyttäjä vei asetukset tiedostoon, tuo ne tästä, niin kaikki on valmiina.</p>
+        <p class="callout__title">Onko sinulla tiedosto edelliseltä käyttäjältä?</p>
+        <p class="callout__text">Jos edellinen käyttäjä vei tiedot tiedostoon, tuo ne tästä, niin kaikki on valmiina.</p>
       </div>
       <button type="button" class="btn btn--secondary" data-action="import">
-        <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo asetukset
+        <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo tiedot
       </button>
     </div>
 
@@ -595,28 +639,121 @@
         <header class="panel__head">
           <div class="panel__titles">
             <h2 id="h-backup">Varmuuskopio</h2>
-            <p class="panel__desc">Siirrä asetukset toiselle koneelle tai seuraavalle rahastonhoitajalle.</p>
+            <p class="panel__desc">Siirrä tiedot toiselle koneelle tai seuraavalle rahastonhoitajalle.</p>
           </div>
         </header>
         <div class="panel__body toolbar">
-          <button type="button" class="btn btn--secondary" id="settings-export">
-            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Vie asetukset
+          <button type="button" class="btn btn--secondary" id="settings-export" aria-describedby="settings-export-note">
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Vie tiedot
           </button>
           <button type="button" class="btn btn--secondary" data-action="import">
-            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo asetukset
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo tiedot
           </button>
+          <p class="field__hint" id="settings-export-note">Tiedostossa ovat asetukset, vakioviitteet, tapahtumat ja maksulinkit sekä niille kirjoitetut nimet. Maksuvalvonnan päätökset eivät ole mukana.</p>
         </div>
       </section>
     </form>
 
     <div class="savebar">
-      <p class="savebar__note">Tiedot tallentuvat vain tähän selaimeen.</p>
+      <p class="savebar__note">Tiedot tallentuvat vain tälle koneelle.</p>
       <div class="toolbar">
         <a class="btn btn--secondary" href="#/" id="settings-cancel">Peruuta</a>
         <button type="submit" form="settings-form" class="btn btn--primary" id="settings-save">Tallenna asetukset</button>
       </div>
     </div>
   </main>
+
+  <!-- Adding and editing a vakioviite; opened from Vakioviitteet -->
+  <dialog id="ref-dialog" class="dialog" aria-labelledby="ref-dialog-title">
+    <form id="ref-form" novalidate>
+      <header class="panel__head">
+        <h2 id="ref-dialog-title"></h2>
+      </header>
+      <div class="panel__body form">
+        <div class="field">
+          <label class="field__label" for="rd-number">Numero</label>
+          <input class="input input--num" id="rd-number" type="text" inputmode="numeric" maxlength="24"
+                 placeholder="esim. 1834" autocomplete="off" aria-describedby="rd-number-hint rd-number-error">
+          <p class="field__hint" id="rd-number-hint">Kirjanpidosta, esim. Kitsas.</p>
+          <p class="field__msg field__msg--error" id="rd-number-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="rd-name">Nimi</label>
+          <input class="input" id="rd-name" type="text" placeholder="esim. Pikkujoulut" autocomplete="off" aria-describedby="rd-name-error">
+          <p class="field__msg field__msg--error" id="rd-name-error" aria-live="polite"></p>
+        </div>
+        <p class="field__msg field__msg--error span-2" id="rd-delete-error" aria-live="polite"></p>
+      </div>
+      <footer class="dialog__foot">
+        <div class="dialog__manage" id="rd-manage">
+          <button type="button" class="btn btn--ghost" id="rd-archive"></button>
+          <button type="button" class="btn btn--ghost btn--danger" id="rd-delete">Poista</button>
+        </div>
+        <button type="button" class="btn btn--secondary" id="rd-cancel">Peruuta</button>
+        <button type="submit" class="btn btn--primary">Tallenna</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Adding and editing an event; opened from Vakioviitteet and Maksulinkit -->
+  <dialog id="event-dialog" class="dialog" aria-labelledby="event-dialog-title">
+    <form id="event-form" novalidate>
+      <header class="panel__head">
+        <h2 id="event-dialog-title"></h2>
+      </header>
+      <div class="panel__body form">
+        <div class="field span-2">
+          <label class="field__label" for="ev-reference">Vakioviite</label>
+          <div class="select">
+            <select class="input" id="ev-reference" aria-describedby="ev-reference-error"></select>
+            <svg class="icon select__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </div>
+          <p class="field__msg field__msg--error" id="ev-reference-error" aria-live="polite"></p>
+        </div>
+        <div class="dialog__new span-2 form" id="ev-new-ref" hidden>
+          <div class="field">
+            <label class="field__label" for="ev-number">Vakioviitteen numero</label>
+            <input class="input input--num" id="ev-number" type="text" inputmode="numeric" maxlength="24"
+                   placeholder="esim. 1834" autocomplete="off" aria-describedby="ev-number-hint ev-number-error">
+            <p class="field__hint" id="ev-number-hint">Kirjanpidosta, esim. Kitsas.</p>
+            <p class="field__msg field__msg--error" id="ev-number-error" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="ev-ref-name">Vakioviitteen nimi</label>
+            <input class="input" id="ev-ref-name" type="text" placeholder="esim. Pikkujoulut" autocomplete="off" aria-describedby="ev-ref-name-error">
+            <p class="field__msg field__msg--error" id="ev-ref-name-error" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="field span-2">
+          <label class="field__label" for="ev-name">Tapahtuman nimi</label>
+          <input class="input" id="ev-name" type="text" placeholder="esim. Pikkujoulut 2027 / Christmas party 2027" autocomplete="off" aria-describedby="ev-name-error">
+          <p class="field__msg field__msg--error" id="ev-name-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ev-start">Aloituspäivä</label>
+          <input class="input input--num" id="ev-start" type="date" aria-describedby="ev-start-hint ev-start-error">
+          <p class="field__hint" id="ev-start-hint">Päivä, jona lähetät maksuohjeen.</p>
+          <p class="field__msg field__msg--error" id="ev-start-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ev-due">Eräpäivä <span class="field__optional">valinnainen</span></label>
+          <input class="input input--num" id="ev-due" type="date" aria-describedby="ev-due-error">
+          <p class="field__msg field__msg--error" id="ev-due-error" aria-live="polite"></p>
+        </div>
+        <label class="check span-2" for="ev-attach" id="ev-attach-field" hidden>
+          <input id="ev-attach" type="checkbox">
+          <span>
+            <span class="check__title" id="ev-attach-title"></span>
+            <span class="check__desc">Jos et liitä niitä, viitteen maksut ovat Maksuvalvonnassa aina ehdotuksia.</span>
+          </span>
+        </label>
+      </div>
+      <footer class="dialog__foot">
+        <button type="button" class="btn btn--secondary" id="ev-cancel">Peruuta</button>
+        <button type="submit" class="btn btn--primary">Tallenna</button>
+      </footer>
+    </form>
+  </dialog>
 
   <div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
 </body>
