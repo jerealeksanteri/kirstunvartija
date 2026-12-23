@@ -1,7 +1,8 @@
 /**
  * Maksuvalvonta view: event selection, download instructions and file intake. File contents and selections live in
  * memory only; they are dropped when the route is left (except for the guide). Only the manual decisions, the
- * per-event mappings and the status of an event are saved, through the store.
+ * per-event mappings and the status of an event are saved, through the store. The page is drawn again on every change
+ * of the store, whoever made it.
  */
 import type { InputFile } from '../../domain/bookkeeping';
 import { formatCents } from '../../domain/bookkeeping/values';
@@ -73,6 +74,10 @@ function wireDrop(drop: HTMLElement, input: HTMLInputElement, pick: HTMLElement,
   });
 }
 
+/** Tells a control of the results apart from the others, so that it can be found again after a render. */
+const controlKey = (n: HTMLElement): string =>
+  [n.closest<HTMLElement>('[data-card]')?.dataset.card, n.closest('tr')?.textContent, n.getAttribute('aria-label') ?? n.textContent].join('\u0000');
+
 /** Focusable controls of `box` in tab order (DOM order; none of them use a positive tabindex). */
 function tabbables(box: HTMLElement): HTMLElement[] {
   return [...box.querySelectorAll<HTMLElement>('input:not([hidden]):not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex="0"]')];
@@ -104,6 +109,10 @@ export function createTaxmanView(deps: {
   /** Bumped by every reset so a file read that finishes after leaving the page is ignored. */
   let generation = 0;
   let active = false;
+  /** The view itself is changing the store. */
+  let own = false;
+  /** The store was changed from elsewhere while a note was being typed, and the page does not show it yet. */
+  let waiting = false;
   /** The latest render; every one makes a new run. */
   let shownRun = {};
   let checkedOpen = false;
@@ -175,7 +184,7 @@ export function createTaxmanView(deps: {
   function reset(): void {
     clearFiles();
     selected.clear();
-    active = false;
+    active = waiting = false;
     checkedOpen = false;
     pendingFocus = null;
     resultFocus = null;
@@ -189,6 +198,7 @@ export function createTaxmanView(deps: {
   /** Re-renders everything; recalculates whenever at least one event is selected. */
   function render(): void {
     if (!active) return;
+    waiting = false;
     shownRun = {};
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const explicit = pendingFocus !== null;
@@ -225,6 +235,40 @@ export function createTaxmanView(deps: {
     }
     focusResult();
     clear.hidden = paymentFiles.length === 0 && Object.keys(registrations).length === 0;
+  }
+
+  /** Makes the view's own change, which is shown at once: the form it came from is done. */
+  function change(make: () => void): void {
+    own = true;
+    try {
+      make();
+    } finally {
+      own = false;
+    }
+  }
+
+  /** A note or a registrant is being chosen in the results; a render would close the form. */
+  const formOpen = () => results.querySelector('.tx-inline') !== null || unmatched.querySelector('.tx-inline') !== null;
+
+  /** Shows a change made elsewhere, for example the undo of a deleted link: what is typed and focused stays. */
+  function refresh(): void {
+    const names = [...regBox.querySelectorAll<HTMLInputElement>('.tx-template input')].map((n) => ({ id: n.id, value: n.value }));
+    const now = document.activeElement;
+    const control = now instanceof HTMLElement && (results.contains(now) || unmatched.contains(now)) ? now : null;
+    const key = control && controlKey(control);
+    const card = control?.closest<HTMLElement>('[data-card]')?.dataset.card ?? '';
+    render();
+    for (const { id, value } of names) {
+      const field = regBox.querySelector<HTMLInputElement>(`#${CSS.escape(id)}`);
+      if (field) field.value = value;
+    }
+    if (key === null) return;
+    const same = [results, unmatched].flatMap((box) => [...box.querySelectorAll<HTMLElement>('button, h2')]).find((n) => controlKey(n) === key);
+    if (same) same.focus();
+    else {
+      resultFocus = card;
+      focusResult();
+    }
   }
 
   function focusResult(): void {
@@ -289,9 +333,8 @@ export function createTaxmanView(deps: {
       const question = `Suljetaanko ${e.title} tarkistamatta? Tapahtuma merkitään tarkistetuksi, ja sen tallennetut päätökset ` +
         `(${decisionCount(state(), e.id)} kpl) poistetaan.`;
       if (!(await confirmFor(e, question))) return;
-      store.update(markChecked(store.data, e.id, new Map()));
       resultFocus = '';
-      render();
+      change(() => store.update(markChecked(store.data, e.id, new Map())));
     });
     return close;
   }
@@ -300,9 +343,8 @@ export function createTaxmanView(deps: {
     const used = store.data.used.filter((u) => u.eventId === e.id).length;
     const question = `Avataanko ${e.title} uudelleen? ${plural(used, 'muualta liitetty maksu', 'muualta liitettyä maksua')} on taas muiden tapahtumien käytettävissä.`;
     if (used > 0 && !(await confirmFor(e, question))) return;
-    store.update(reopenEvent(store.data, e.id));
     pendingFocus = { ref: e.id, action: 'select' };
-    render();
+    change(() => store.update(reopenEvent(store.data, e.id)));
   }
 
   function eventRow(e: TaxEvent): HTMLElement {
@@ -418,8 +460,7 @@ export function createTaxmanView(deps: {
     const reg = registrations[event.id];
     if (!reg) return;
     registrations = { ...registrations, [event.id]: { ...reg, mapping: m } };
-    store.update({ ...store.data, taxman: setMapping(state(), event.id, m) });
-    render();
+    change(() => store.update({ ...store.data, taxman: setMapping(state(), event.id, m) }));
   }
 
   function renderRegistrations(chosen: readonly TaxEvent[]): void {
@@ -448,10 +489,7 @@ export function createTaxmanView(deps: {
           mapping: reg.mapping,
           notes: reg.notes,
           onChange: (m) => changeMapping(e, m),
-          onSaveTemplate: (name) => {
-            deps.saveTemplate(templateFrom(name, reg.mapping));
-            render();
-          },
+          onSaveTemplate: (name) => change(() => deps.saveTemplate(templateFrom(name, reg.mapping))),
         });
         wrap.append(host);
       }
@@ -465,9 +503,8 @@ export function createTaxmanView(deps: {
   let ownEvents: ReadonlyMap<string, string | null> = new Map();
 
   function persist(next: TaxmanState, focusId: string | null): void {
-    store.update({ ...store.data, taxman: next });
     resultFocus = focusId;
-    render();
+    change(() => store.update({ ...store.data, taxman: next }));
   }
 
   const handlers: ResultHandlers = {
@@ -477,9 +514,8 @@ export function createTaxmanView(deps: {
     undoMany: (items, focusId) => persist(items.reduce((s, i) => removeDecision(s, i.eventId, i.d), state()), focusId ?? items[0]?.eventId ?? null),
     clearDecisions: (id) => persist(clearDecisions(state(), id), id),
     markChecked(r) {
-      store.update(markChecked(store.data, r.event.id, ownEvents));
       resultFocus = '';
-      render();
+      change(() => store.update(markChecked(store.data, r.event.id, ownEvents)));
     },
     copy(text, done) {
       if (text.trim() === '') {
@@ -495,6 +531,9 @@ export function createTaxmanView(deps: {
         // The question told what would change in these results and this data.
         if (yes && active && run === shownRun && data === store.data) change();
       });
+    },
+    formClosed() {
+      if (waiting && !formOpen()) refresh();
     },
   };
 
@@ -534,6 +573,11 @@ export function createTaxmanView(deps: {
     tabTarget = at >= 0 && to >= 0 && to < order.length ? to : null;
     // The change event of the leaving field fires within this task, before the timer.
     window.setTimeout(() => (tabTarget = null), 0);
+  });
+  store.onChange(() => {
+    if (own) render();
+    else if (active && formOpen()) waiting = true;
+    else if (active) refresh();
   });
   wireDrop(drop, input, pick, (files) => void addPaymentFiles(files));
   clear.addEventListener('click', () => {
