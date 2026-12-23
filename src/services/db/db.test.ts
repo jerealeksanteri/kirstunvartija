@@ -121,6 +121,24 @@ describe('reading and writing', () => {
     });
   });
 
+  it('moves an event and a direct link to a new reference and removes the old one', async () => {
+    await changeTo({
+      ...full,
+      refs: [full.refs[1]!, { reference: '2011', name: 'Sitsit', archived: false }],
+      events: full.events.map((e) => ({ ...e, reference: '2011' })),
+      links: full.links.map((l) => (l.reference === null ? l : { ...l, reference: '2011' })),
+    });
+  });
+
+  it('keeps a link that moves off a deleted event', async () => {
+    await changeTo({
+      ...full,
+      events: full.events.filter((e) => e.id !== 'e26'),
+      links: full.links.map((l) => (l.id === 'l1' ? { ...l, eventId: 'e27' } : l)),
+      used: [],
+    });
+  });
+
   it('a decision list is replaced as a whole and keeps its order', async () => {
     const decisions = [full.taxman.decisions.e27![1]!, { type: 'reject', paymentId: 'p2', registrantId: 'r3' }] as const;
     await changeTo({ ...full, taxman: { ...full.taxman, decisions: { e27: decisions } } });

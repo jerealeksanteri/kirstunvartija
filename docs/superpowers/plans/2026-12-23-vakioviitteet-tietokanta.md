@@ -277,7 +277,7 @@ CREATE INDEX events_reference ON events (reference)
 
 - [ ] **Step 4: Implement reading and writing**
 
-`diffStatements` compares per key. Deletes go children first (`used_payments`, `mappings`, `decisions`, `links`, `events`, `standard_refs`), then inserts and updates parents first. Use `INSERT … ON CONFLICT (…) DO UPDATE SET …`, **never `INSERT OR REPLACE`**: replacing an event row would delete its links through the cascade. An event's decisions are deleted and inserted again with new positions. `loadAll` orders links by `saved_at DESC, rowid`, refs by `compareRefs`, events by `rowid`; settings go through `parseSettings` and `validateSettings`, and a null result throws.
+`diffStatements` compares per key. Deletes go children first (`used_payments`, `mappings`, `decisions`, `links`, `events`), then inserts and updates parents first, and `standard_refs` are deleted last: until the updates have run, a moved link or event still points to its old reference. Use `INSERT … ON CONFLICT (…) DO UPDATE SET …`, **never `INSERT OR REPLACE`**: replacing an event row would delete its links through the cascade. An event's decisions are deleted and inserted again with new positions. `loadAll` orders links by `saved_at DESC, rowid`, refs by `compareRefs`, events by `rowid`; settings go through `parseSettings` and `validateSettings`, and a null result throws.
 
 `node.ts` wraps `DatabaseSync` with `BEGIN`/`COMMIT`/`ROLLBACK`. `node-sqlite.d.ts` declares only the used part of `node:sqlite`; `@types/node` would change the global types of the whole app.
 

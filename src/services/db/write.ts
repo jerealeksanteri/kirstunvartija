@@ -92,7 +92,6 @@ export function diffStatements(prev: AppData, next: AppData): Statement[] {
     ...remove('decisions', 'event_id', staleLists),
     ...remove('links', 'id', links.removed),
     ...remove('events', 'id', events.removed),
-    ...remove('standard_refs', 'reference', refs.removed),
     // Inserts and updates, parents first.
     ...(!settingsChanged ? [] : next.settings
       ? [upsert('settings', 'id', { id: 1, json: JSON.stringify(next.settings) })]
@@ -106,6 +105,8 @@ export function diffStatements(prev: AppData, next: AppData): Statement[] {
       sql: 'INSERT INTO used_payments (payment_id, event_id) VALUES (?, ?)',
       params: [u.paymentId, u.eventId],
     })),
+    // References last: until the updates above, links and events may still point to a removed one.
+    ...remove('standard_refs', 'reference', refs.removed),
   ];
 }
 
