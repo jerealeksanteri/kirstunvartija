@@ -118,7 +118,7 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
     const li = el('li', { className: 'file-row' }, [el('div', { className: 'file-row__name', text: f.name }), meta]);
     if (f.error) {
       const msg = el('p', { className: 'file-row__error', text: f.error });
-      if (/sarakkeet/i.test(f.error)) {
+      if (f.missingColumns) {
         msg.append(' ', el('a', { text: words.checkColumns, attrs: { href: '#/asetukset' } }));
       }
       li.append(msg);

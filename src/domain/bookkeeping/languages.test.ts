@@ -132,6 +132,39 @@ describe('the language of the app', () => {
     ]);
   });
 
+  it.each(['fi', 'en'] as const)('marks only the error that lists missing columns, in %s', (language) => {
+    setLanguage(language);
+    const statement = OPEN.statement;
+    const unreadable = { name: 'rikki.csv', get bytes(): Uint8Array { throw new Error('broken'); } };
+    const { files } = runBookkeeping(
+      [
+        file('muu.csv', new TextEncoder().encode('Nimi;Osoite\nTesti;Testikatu 1\n')),
+        unreadable,
+        file('tiliote.csv', statement),
+        file('toinen.csv', statement),
+        file('raportti.csv', mpCsv(OPEN.reports[0]!, { omit: ['Viesti'] })),
+      ],
+      DEFAULT_BOOKKEEPING,
+      [],
+    );
+    expect(files.map((f) => [f.name, f.ok, f.missingColumns ?? false])).toEqual([
+      ['muu.csv', false, true],
+      ['rikki.csv', false, false],
+      ['tiliote.csv', true, false],
+      ['toinen.csv', false, false],
+      ['raportti.csv', false, false],
+    ]);
+  });
+
+  it.each(['fi', 'en'] as const)('gives a reason once even when two rows have it, in %s', (language) => {
+    const row = { amount: '+5,00', payer: 'VIPPS MOBILEPAY AS', explanation: 'VIITESIIRTO' };
+    const missing = (sp: string) => ({ ...row, date: '10.10.2026', ref: mobilePayRef(sp, '2026-10-09').bank });
+    const rows = [missing('12345'), { ...missing('12345'), amount: '+6,00' }, missing('23456')];
+    const { counts, gate } = run({ statement: opCsv(rows), reports: [] }, language);
+    expect(counts.missing).toBe(3);
+    expect(gate.open ? [] : gate.reasons).toHaveLength(2);
+  });
+
   it('names the voucher lines in the chosen language, but the row types as in the file', () => {
     const lines = run(JANUARY, 'en');
     const labels = (list: BookkeepingResult['current']) => list[0]!.voucher.map((l) => l.label);
@@ -168,6 +201,7 @@ describe('a report in English', () => {
     const error = errorOf(bytes, DEFAULT_BOOKKEEPING, 'en');
     expect(error).toMatch(/^Unknown file/);
     expect(error).toContain('Kirjauspäivä, Arvopäivä');
+    expect(error).toMatch(/The app looks for the Finnish column names until you change them\.$/);
     // One known column is enough for the report's.
     const { mpColumns } = DEFAULT_BOOKKEEPING;
     const oneSet = { ...DEFAULT_BOOKKEEPING, mpColumns: { ...mpColumns, shortNumber: ENGLISH_BOOKKEEPING.mpColumns.shortNumber } };

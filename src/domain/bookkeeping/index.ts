@@ -33,6 +33,8 @@ export interface FileStatus {
   readonly salesPoints: readonly string[];
   /** In the chosen language. */
   readonly error: string | null;
+  /** The file was not recognised, and `error` lists the columns that are missing. */
+  readonly missingColumns?: true;
 }
 
 export interface BookkeepingResult extends Reconciliation {
@@ -122,7 +124,7 @@ export function runBookkeeping(
       const kind = detectKind(table.header, settings);
       const rows = table.records.length;
       if (kind === 'unknown') {
-        statuses.push(status(f.name, kind, { error: unknownError(table.header, settings) }));
+        statuses.push(status(f.name, kind, { error: unknownError(table.header, settings), missingColumns: true }));
       } else if (kind === 'statement') {
         if (sawStatement) {
           statuses.push(status(f.name, kind, { rows, error: texts.bookkeeping.errors.secondStatement }));
