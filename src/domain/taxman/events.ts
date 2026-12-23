@@ -68,6 +68,14 @@ export function catalogueInputs(c: Catalogue) {
   return { allEvents: c.events, knownRefs: new Set(c.refs.map((r) => r.reference)), directRefs, referencePoints };
 }
 
+/** What to download from MobilePay; `points` are the names of the sales points, at least one. */
+export function reportInstruction(points: readonly string[]): string {
+  const what = points.length === 1
+    ? `myyntipaikan ${points[0]} raportti`
+    : `myyntipaikkojen ${points.slice(0, -1).join(', ')} ja ${points.at(-1)} raportit`;
+  return `MobilePay: lataa ${what} samalta ajalta ja valitse latauksessa Henkilökohtaiset tiedot.`;
+}
+
 /**
  * The sales points whose reports are needed besides `main`: those of every link on the selected references, because a
  * payment to a selected event may have come through another event's link.

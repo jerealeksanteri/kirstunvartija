@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EventItem, LinkItem, StandardRef } from '../catalogue';
-import { buildEvents, catalogueInputs, downloadRange, otherSalesPoints } from './events';
+import { buildEvents, catalogueInputs, downloadRange, otherSalesPoints, reportInstruction } from './events';
 
 const TODAY = '2026-12-15';
 
@@ -133,5 +133,15 @@ describe('catalogueInputs', () => {
     expect(e26!.salesPoints).toEqual(['12345']);
     expect(otherSalesPoints([e26!], referencePoints, '12345')).toEqual(['23456', '34567']);
     expect(otherSalesPoints([e26!], referencePoints, '34567')).toEqual(['12345', '23456']);
+  });
+});
+
+describe('reportInstruction', () => {
+  it.each([
+    [['Tapahtumat (12345)'], 'lataa myyntipaikan Tapahtumat (12345) raportti'],
+    [['Tapahtumat (12345)', '23456'], 'lataa myyntipaikkojen Tapahtumat (12345) ja 23456 raportit'],
+    [['Tapahtumat (12345)', 'Kioski (23456)', '34567'], 'lataa myyntipaikkojen Tapahtumat (12345), Kioski (23456) ja 34567 raportit'],
+  ])('%j', (points, start) => {
+    expect(reportInstruction(points)).toBe(`MobilePay: ${start} samalta ajalta ja valitse latauksessa Henkilökohtaiset tiedot.`);
   });
 });

@@ -7,7 +7,7 @@ import type { InputFile } from '../../domain/bookkeeping';
 import { formatCents } from '../../domain/bookkeeping/values';
 import { formatDate, toIsoDate } from '../../domain/format';
 import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
-import { buildEvents, catalogueInputs, downloadRange, otherSalesPoints, type TaxEvent } from '../../domain/taxman/events';
+import { buildEvents, catalogueInputs, downloadRange, otherSalesPoints, reportInstruction, type TaxEvent } from '../../domain/taxman/events';
 import { markChecked, reopenEvent } from '../../domain/taxman/lifecycle';
 import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
 import { readRegistrationTable } from '../../domain/taxman/registrations';
@@ -365,15 +365,11 @@ export function createTaxmanView(deps: {
     };
     const main = effectiveSalesPoint(s.taxman, s.salesPoints).value;
     const others = otherSalesPoints(chosen, catalogueInputs(store.data).referencePoints, main);
-    const mp = [label(main), ...others.map(label)];
-    const mpText =
-      `MobilePay: lataa myyntipaikan ${mp[0]} raportti samalta ajalta ja valitse latauksessa Henkilökohtaiset tiedot.` +
-      mp.slice(1).map((m) => ` sekä ${m}`).join('');
     rangeBox.replaceChildren(
       el('p', { className: 'tx-range__title', text: `Lataa tiedostot ajalta ${span(from, to)}` }),
       el('ol', { className: 'tx-steps' }, [
         el('li', { text: `OP: lataa tilin tapahtumat CSV-tiedostona ajalta ${span(from, to)}. Tiliote on valinnainen, mutta ilman sitä tilisiirtoja ei tarkisteta.` }),
-        el('li', { text: mpText }),
+        el('li', { text: reportInstruction([main, ...others].map(label)) }),
       ]),
       el('p', { className: 'panel__desc', text: TODAY_NOTE }),
     );
@@ -465,7 +461,7 @@ export function createTaxmanView(deps: {
 
   /* ---------------------------------------------------------- Results */
 
-  /** Event id → own event of each payment decided in the shown results, see MatchResult. */
+  /** Payment id → id of its own event in the shown results, see MatchResult. */
   let ownEvents: ReadonlyMap<string, string | null> = new Map();
 
   function persist(next: TaxmanState, focusId: string | null): void {
