@@ -104,10 +104,11 @@ describe('reading and writing', () => {
 
   it('deleting an event deletes everything under it', async () => {
     await write();
-    await db.batch([{ sql: 'DELETE FROM events WHERE id = ?', params: ['e26'] }]);
+    await db.batch(['e26', 'e27'].map((id) => ({ sql: 'DELETE FROM events WHERE id = ?', params: [id] })));
     const d = await loadAll(db);
-    expect(d.links.some((l) => l.eventId === 'e26')).toBe(false);
+    expect(d.links.map((l) => l.id)).toEqual(['l4', 'l3']);
     expect(d.used).toEqual([]);
+    expect(d.taxman).toEqual(emptyData().taxman);
   });
 
   it('writes the removal of an event, a reference and the settings', async () => {
@@ -119,6 +120,11 @@ describe('reading and writing', () => {
       links: full.links.filter((l) => l.id === 'l4' || l.id === 'l1'),
       taxman: emptyData().taxman,
     });
+  });
+
+  // The events stay, so no cascade can do these deletes for us.
+  it('writes the removal of used payments, decisions and mappings, and a changed setting', async () => {
+    await changeTo({ ...full, settings: { ...settings, accent: 'sininen' }, used: [], taxman: emptyData().taxman });
   });
 
   it('moves an event and a direct link to a new reference and removes the old one', async () => {
