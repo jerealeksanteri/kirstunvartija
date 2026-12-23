@@ -6,7 +6,7 @@ Code: [`domain/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/b
 
 ## The bookkeeping section
 
-The section "Kirjanpito" is a collapsed panel on the settings page. It is not part of the first-launch setup: the defaults work for [OP](Glossary.md#op) and the Finnish MobilePay portal as they are today. It should only change when a file format changes ([When formats change](When-Formats-Change.md)). "Palauta oletukset" refills the section with the defaults (`Oletukset palautettu – tallenna, jos haluat pitää ne.`); the user still has to save.
+The section "Kirjanpito" is a collapsed panel on the settings page. It is not part of the first-launch setup: the defaults work for [OP](Glossary.md#op) and the Finnish MobilePay portal as they are today. It should only change when a file format changes ([When formats change](When-Formats-Change.md)) or when the files are in English ([below](#names-of-an-english-report)). "Palauta oletukset" refills the section with the defaults (`Oletukset palautettu – tallenna, jos haluat pitää ne.`); the user still has to save.
 
 Every name is compared with the files trimmed and case-insensitively. All OP columns are needed to recognise a statement ([tiliote](Glossary.md#tiliote)) even though only five are read, so that file recognition and its error messages are precise.
 
@@ -51,6 +51,35 @@ Every name is compared with the files trimmed and case-insensitively. All OP col
 What each one does is on [Recognition rules](Recognition-Rules.md) and [File formats](File-Formats.md). Note that the report's customer name and phone column names are not settings: they are fixed in `report.ts`, because they are only used to keep personal data out of the de-duplication key.
 
 The test `has the documented defaults` in [`settings.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/settings.test.ts) pins these values.
+
+### Names of an English report
+
+The app has no setting for the files' language and does not guess it. A treasurer who downloads the MobilePay report in English types the English names over the defaults; the same field then no longer reads a Finnish report. The app's own language does not change these names.
+
+| Field | English name |
+|---|---|
+| `types.sale` | `Capture` |
+| `types.refund` | `Refund` |
+| `types.fees` | `Fees retained` |
+| `types.payout` | `Payout scheduled` |
+| `types.topUp` | `Invoiced top-up` |
+| `types.creditNote` | `Credit note` |
+| `types.correction` | `Correction` |
+| `mpColumns.salesPoint` | `Sales unit` |
+| `mpColumns.shortNumber` | `MSN/MobilePay number`; in reports downloaded from 12.1.2027 on, `MSN/Vipps number` (inferred) |
+| `mpColumns.bookingDate` | `Booking date` |
+| `mpColumns.type` | `Type` |
+| `mpColumns.amount` | `Amount` |
+| `mpColumns.balance` | `Balance` |
+| `mpColumns.message` | `Message` |
+| `mpColumns.payoutReference` | `Order ID/Reference` |
+| `mpColumns.plannedPayoutDate` | `Scheduled payout date` |
+| `customerNameColumn` ([Maksuvalvonta](#the-maksuvalvonta-section)) | `Customer name` |
+| `paymentIdColumn` (Maksuvalvonta) | `PSP reference` |
+
+The names are from [Vipps MobilePay's documentation](https://developer.vippsmobilepay.com/docs/knowledge-base/settlements/) and have not been checked against a real report. [OP](Glossary.md#op)'s English names are not known, nor whether its file changes with the language; `statementExplanation` may then differ too. `ENGLISH_BOOKKEEPING` in [`fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/fixtures.ts) has the first sixteen for tests and the [example files](Testing.md#help-fixtures-and-the-guides-screenshots). The user guide has the same table in "Englanninkieliset tiedostot".
+
+The transfer file carries these names, so a successor who uses MobilePay in the other language must change them after the import.
 
 ### Validation
 

@@ -1,5 +1,7 @@
 # Kirstunvartija – käyttöohje
 
+[In English](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/user-guide.md)
+
 Tämä ohje on yhdistyksen rahastonhoitajalle. Sinun ei tarvitse olla avannut sovellusta aiemmin. Kuvissa ja esimerkeissä on keksityt tiedot: Esimerkkiyhdistys ry ja myyntipaikat 12345 Tapahtumat, 23456 Kioski ja 34567 Jäsenmaksut.
 
 ## Miksi tämä sovellus on olemassa?
@@ -103,7 +105,7 @@ Maksulinkit-sivun painike **Muokkaa pohjaa** avaa suoraan tämän osion.
 
 Kirjanpito-osiossa ovat säännöt, joilla Kirjanpito-työkalu tunnistaa MobilePay-rivit, sekä tiedostojen sarakkeiden nimet. Osio on valinnainen ja oletuksena suljettu. Oletusarvot sopivat OP:n tiliotteeseen ja MobilePayn raporttiin sellaisina kuin ne ovat nyt.
 
-Muuta osiota vain, jos MobilePayn tai OP:n tiedostot muuttuvat. Merkkejä siitä:
+Jos lataat tiedostot englanniksi, katso [Englanninkieliset tiedostot](#englanninkieliset-tiedostot). Muuten muuta osiota vain, jos MobilePayn tai OP:n tiedostot muuttuvat. Merkkejä siitä:
 
 - tiedostolista sanoo ”Tuntematon tiedosto” ja luettelee puuttuvat sarakkeet
 - tiliotteen MobilePay-rivi jää tunnistamatta, koska MobilePay on vaihtanut nimeään
@@ -125,13 +127,61 @@ Osion kentät:
 Maksuvalvonta-osiossa ovat [Maksuvalvonnan](#maksuvalvonta) asetukset. Osio on valinnainen ja oletuksena suljettu. Oletukset sopivat useimmille.
 
 - **Tapahtumamyynnin myyntipaikka:** myyntipaikka, jolle tapahtumien maksut tulevat. Valitse se myyntipaikkojen listasta. Oletus on ensimmäinen myyntipaikka, jonka nimessä on ”tapahtum”. Jos sellaista ei ole, se on ensimmäinen, jonka nimessä on ”event”, ja muuten listan ensimmäinen. Maksuvalvonta vertaa viitteettömiä MobilePay-maksuja vain tämän myyntipaikan maksuihin.
-- **MobilePayn sarake: asiakkaan nimi** ja **MobilePayn sarake: maksun tunniste:** MobilePayn raportin sarakkeet, jotka Maksuvalvonta lukee Kirjanpito-työkalun sarakkeiden lisäksi. Oletukset ovat `Asiakkaan nimi` ja `PSP-viite`. Muuta niitä vain, jos MobilePay nimeää sarakkeet uudelleen.
+- **MobilePayn sarake: asiakkaan nimi** ja **MobilePayn sarake: maksun tunniste:** MobilePayn raportin sarakkeet, jotka Maksuvalvonta lukee Kirjanpito-työkalun sarakkeiden lisäksi. Oletukset ovat `Asiakkaan nimi` ja `PSP-viite`. Muuta niitä vain, jos MobilePay nimeää sarakkeet uudelleen tai [raporttisi on englanniksi](#englanninkieliset-tiedostot).
 - **Muistutuspohja** ja **Perintäpohja:** viestit, jotka Maksuvalvonta ja Perintä täyttävät tapahtuman tiedoilla (ks. [vaihe 7](#7-kopioi-sähköpostit-ja-viestit) ja [Viestin lähettäminen](#viestin-lähettäminen-ja-yhteydenoton-merkitseminen)). Lisää kenttiä tekstikentän yläpuolen painikkeilla.
 - **Mäppäyspohjat:** pohjat, jotka olet tallentanut Maksuvalvonnassa ilmoittautumisten mäppäyksestä (ks. [vaihe 4](#4-mäppää-ilmoittautumisten-sarakkeet)). Poista tarpeeton pohja painikkeella **Poista**. Jos pohjia ei ole, lukee ”Ei tallennettuja pohjia.”
 
 **Palauta oletukset** palauttaa myyntipaikan, sarakkeet ja viestipohjat oletuksiin. Mäppäyspohjat säilyvät. Tallenna sen jälkeen.
 
 Jos poistat tai vaihdat tapahtumamyynnin myyntipaikan myyntipaikkojen listasta, osio avautuu ja näyttää huomautuksen. Katso [Maksuvalvonnan asetukset](#maksuvalvonnan-asetukset).
+
+### Englanninkieliset tiedostot
+
+Jos käytät MobilePayta tai OP:ta englanniksi, tiedostojen sarakkeilla voi olla englanninkieliset nimet. Sovellus etsii suomenkielisiä nimiä, kunnes vaihdat ne asetuksiin. Sovelluksen oma kieli ei vaikuta tähän.
+
+Helpointa on ladata tiedostot suomeksi. Silloin asetuksia ei tarvitse muuttaa. Jos lataat MobilePayn raportin englanniksi, tee näin:
+
+1. Avaa raportin kopio tekstieditorissa (ei Excelissä) ja katso ensimmäinen rivi. Siinä ovat sarakkeiden nimet. Rivityyppien nimet ovat alempana riveillä, tyypin sarakkeessa.
+2. Avaa Asetukset → Kirjanpito. Kirjoita rivityyppien nimet kohtaan **Rivityypit (MobilePayn raportti)** ja sarakkeiden nimet kohtaan **MobilePayn raportti**.
+3. Avaa Asetukset → Maksuvalvonta. Kirjoita nimet kenttiin **MobilePayn sarake: asiakkaan nimi** ja **MobilePayn sarake: maksun tunniste**.
+4. Valitse **Tallenna asetukset** ja pudota raportti uudelleen.
+
+Kirjoita jokainen nimi täsmälleen niin kuin se on tiedostossa. Apuna voit käyttää tätä taulukkoa:
+
+| Asetus | Suomeksi | Englanniksi |
+|---|---|---|
+| Myyntipaikka | `Myyntipaikka` | `Sales unit` |
+| Lyhytnumero (ladattu ennen 12.1.2027) | `MSN/MobilePay-lyhytnumero` | `MSN/MobilePay number` |
+| Lyhytnumero (ladattu 12.1.2027 alkaen) | `MSN/Vipps-numero` | `MSN/Vipps number` |
+| Kirjauspäivä | `Kirjauspäivä` | `Booking date` |
+| Tyyppi | `Tyyppi` | `Type` |
+| Summa | `Summa` | `Amount` |
+| Saldo | `Saldo` | `Balance` |
+| Viesti | `Viesti` | `Message` |
+| Tilitysviite | `Tilaustunnus/Viite` | `Order ID/Reference` |
+| Suunniteltu maksupäivä | `Suunniteltu maksupäivä` | `Scheduled payout date` |
+| Rivityyppi: maksu | `Toteutunut` | `Capture` |
+| Rivityyppi: hyvitys | `Hyvitys` | `Refund` |
+| Rivityyppi: palkkiot | `Palkkiot vähennetty` | `Fees retained` |
+| Rivityyppi: tilitys | `Maksu suunniteltu` | `Payout scheduled` |
+| Rivityyppi: saldon korotus | `Laskutettu saldon korotus` | `Invoiced top-up` |
+| Rivityyppi: hyvityslasku | `Hyvityslasku` | `Credit note` |
+| Rivityyppi: korjaus | `Korjaus` | `Correction` |
+| Maksuvalvonta: asiakkaan nimi | `Asiakkaan nimi` | `Customer name` |
+| Maksuvalvonta: maksun tunniste | `PSP-viite` | `PSP reference` |
+
+**Vertaa nimiä aina omaan tiedostoosi.** Taulukon englanninkieliset nimet ovat MobilePayn omasta ohjeesta (`developer.vippsmobilepay.com`, sivu *Settlements*). Niitä ei ole tarkistettu oikeasta raportista. Nimi `MSN/Vipps number` on päätelty samasta ohjeesta. Jos tiedostossa on eri nimi kuin taulukossa, käytä tiedoston nimeä.
+
+**Henkilökohtaiset tiedot** on MobilePayn latauksessa englanniksi *Personal information*. Valitse se aina.
+
+**OP:n englanninkielisiä nimiä ei tiedetä.** Ei ole myöskään varmistettu, muuttuuko tiliote, kun käytät OP:ta englanniksi. Jos sovellus ei tunnista tiliotetta, katso sarakkeiden nimet tiedoston ensimmäiseltä riviltä ja kirjoita ne kohtaan Asetukset → Kirjanpito → **OP:n tiliote**. Tarkista myös kenttä **Tiliotteen selitys**. Siinä on `VIITESIIRTO`, ja englanninkielisessä tiliotteessa selitys voi olla eri.
+
+**Asetuksissa on yksi kieli kerrallaan.** Et voi käyttää suomenkielistä ja englanninkielistä raporttia yhtä aikaa. Lataa kaikki kuukauden raportit samalla kielellä.
+
+**Kun haluat takaisin suomenkieliset nimet,** kirjoita ne taulukosta samoihin kenttiin tai valitse osion lopusta **Palauta oletukset**. Tallenna sen jälkeen. Painike palauttaa osiosta muutakin:
+
+- **Kirjanpito-osiossa** se palauttaa kaikki osion kentät, siis myös maksajan nimet, tiliotteen selityksen, tilitysviitteen rakenteen ja OP:n sarakkeet.
+- **Maksuvalvonta-osiossa** se palauttaa myös tapahtumamyynnin myyntipaikan, muistutuspohjan ja perintäpohjan. Jos olet muokannut viestipohjia, kirjoita mieluummin nämä kaksi nimeä käsin.
 
 ### Tietojen vienti ja tuonti
 
@@ -147,6 +197,8 @@ Tiedot tallentuvat vain tälle koneelle. Asetusten kohdassa **Varmuuskopio** on 
 Tarkistettu tapahtuma on tarkistettu myös seuraajalla, mutta tieto siinä [jo käytetyistä maksuista](#miten-maksuvalvonta-päättelee-kuka-maksoi) ei siirry. Siksi seuraajan kannattaa vuodenvaihteen lähellä katsoa itse, onko edellisen vuoden myöhässä tullut maksu kohdistunut uuteen tapahtumaan, tai voit antaa hänelle kopion koko tietokannasta. Kopiossa ovat myös kesken olevat päätökset ja perintätapaukset, joissa on ihmisten nimiä.
 
 Tuonti ei muuta eikä poista vakioviitteitä, tapahtumia tai linkkejä, jotka ovat jo koneella. Voit siis tuoda saman tiedoston uudelleen. Tapahtuma on sama, jos sen vakioviite ja aloituspäivä ovat samat. Silloin tiedoston uudet linkit lisätään koneella jo olevaan tapahtumaan.
+
+**Sarakkeiden ja rivityyppien nimet tulevat tiedoston mukana.** Jos edellinen rahastonhoitaja on käyttänyt MobilePayta tai OP:ta eri kielellä kuin sinä, vaihda nimet asetuksiin tuonnin jälkeen (ks. [Englanninkieliset tiedostot](#englanninkieliset-tiedostot)).
 
 Tiedostossa ovat myös Maksuvalvonnan asetukset, viestipohjat ja mäppäyspohjat sekä nimet, jotka olet kirjoittanut vakioviitteille, tapahtumille ja linkeille. Maksuvalvonnan päätökset, käytettyjen maksujen tunnisteet, ilmoittautumisten mäppäykset ja Perinnän tapaukset eivät ole mukana. Teema ja kieli eivät myöskään siirry. Jos haluat siirtää aivan kaiken, kopioi koko tietokanta (ks. [Varmuuskopio ja sen palauttaminen](#varmuuskopio-ja-sen-palauttaminen)).
 
@@ -790,6 +842,7 @@ Useimmat näistä näkyvät tiedostolistassa tiedoston alla. Silloin tiedostoa e
 
 - Tarkista, että pudotit oikean tiedoston ja että se on CSV-tiedosto, ei Excel- tai PDF-tiedosto.
 - Jos tiedosto on avattu ja tallennettu Excelissä, lataa se uudelleen pankista tai MobilePaysta.
+- Jos latasit tiedoston englanniksi, katso [Englanninkieliset tiedostot](#englanninkieliset-tiedostot).
 - Jos MobilePay tai OP on muuttanut sarakkeiden nimiä, korjaa nimet kohdassa Asetukset → Kirjanpito. Katso [Sarakkeiden nimet ovat muuttuneet](#sarakkeiden-nimet-ovat-muuttuneet).
 
 #### Raportista puuttuu Viesti-sarake

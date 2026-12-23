@@ -125,7 +125,9 @@ Use an isolated build instead:
 
 [`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) keeps the user guide and this wiki in step with the app.
 
-- **`covers every user-facing message`:** every fragment in `MESSAGES` must appear in `docs/kayttoohje.md`. The list holds a stable fragment of every message the app shows (blocks, warnings, notices, field errors, error toasts). It does not discover new messages by itself; adding the fragment is part of adding a message ([Development](Development.md#user-facing-messages)).
+- **`covers every user-facing message`:** the Finnish fragment of every pair in `MESSAGES` must appear in `docs/kayttoohje.md`. The list holds a stable fragment, in Finnish and in English, of every message the app shows (blocks, warnings, notices, field errors, error toasts). It does not discover new messages by itself; adding the fragment is part of adding a message ([Development](Development.md#user-facing-messages)).
+- **`every message fragment is a text of the app`:** both fragments of a pair must be in the same text of `src/texts/fi/` and `src/texts/en/`, so a message that is reworded or removed is noticed. The values of a text are markers there, so a fragment may not contain one: shorten it, or make two pairs. Never change a text to fit the test.
+- **The names of an English report:** the table in "Englanninkieliset tiedostot" has every column and row type name of `DEFAULT_BOOKKEEPING` with its name in `ENGLISH_BOOKKEEPING`, and Maksuvalvonta's two columns.
 - **The guide's structure:** it opens with "Miksi tämä sovellus on olemassa?" and the "Käytä omalla harkinnalla" notice (a blockquote that links to the Issues page and the licence).
 - **The guide's links and images:** every `(#id)` link matches a heading slug, every image is an existing `../public/ohje/*.png`, and every "Ohje" link in `index.html` points to an existing section (`maksulinkit`, `vakioviitteet`, `kirjanpito`, `maksuvalvonta`, `perintä`; a heading slug keeps its ä).
 - **The database in the guide:** "Tietosuoja" names the folder on every system and says that the database and its copy contain names.
@@ -166,21 +168,23 @@ Use only the sales points 12345, 23456 and 34567 in tests and fixtures.
 
 ## Help fixtures and the guide's screenshots
 
-The screenshots in [`public/ohje/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/public/ohje) are made from invented files, so they can be retaken whenever the UI changes.
+The screenshots in [`public/ohje/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/public/ohje) (Finnish) and [`public/ohje/en/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/public/ohje/en) (English, with the same names) are made from invented files, so they can be retaken whenever the UI changes.
 
-`npm run help:fixtures -- [out-dir]` runs [`scripts/help-fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/scripts/help-fixtures.ts) with `tsx` and writes these files to `out-dir` (default `./help-fixtures/`, which is git-ignored; never commit it):
+`npm run help:fixtures -- [--lang en] [out-dir]` runs [`scripts/help-fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/scripts/help-fixtures.ts) with `tsx` and writes these files to `out-dir` (default `./help-fixtures/`, or `./help-fixtures/en/` with `--lang en`; both are git-ignored, never commit them):
 
 - `tiliote.csv`: a December 2026 statement with the payouts of three sales points (12345 Tapahtumat and 23456 Kioski weekly, 34567 Jäsenmaksut every two weeks) and a few ordinary rows;
 - `mobilepay-raportti.csv`: one combined report starting eight days before December, so December's first settlements are complete;
 - `mobilepay-raportti-kesken.csv`: the same, but sales point 12345 starts on 4 December, so its first December settlement is incomplete and the download is blocked;
 - for Maksuvalvonta, two invented events, 1834 "Pikkujoulut" (15,00 € / 20,00 €) and 1847 "Sitsit" (12,00 €): `taxman-mobilepay.csv` (the event payments of 12345 Tapahtumat), `taxman-tiliote.csv` (two transfers), `ilmoittautumiset-pikkujoulut.xlsx` and `ilmoittautumiset-sitsit.xlsx` (Forms-like exports), and `kirstunvartija-tiedot-esimerkkiyhdistys-ry.json` (a transfer file with the settings, the vakioviitteet, the events and the links, see below). It also has an event that is not due yet, two checked ones, one of them the previous year's Pikkujoulut on the same vakioviite, and a link without a vakioviite.
 
+With `--lang en` the files have the same names, amounts, dates and people. The sales points are Events, Kiosk and Membership fees, the events Christmas party, Sitsit dinner, Spring trip and Autumn cruise, and the Forms headers and answers are in English. The MobilePay reports have the English names of `ENGLISH_BOOKKEEPING`, and the transfer file has them in the settings, with `Customer name` and `PSP reference` for Maksuvalvonta. The bank statements are the same Finnish ones. The English names of the report's other columns are invented: they are not in MobilePay's documentation.
+
 The script is not covered by `npm run typecheck` (`tsconfig.json` includes only `src`); `tsx` strips its types without checking them.
 
-To retake the screenshots:
+To retake the screenshots, once in each language when both change:
 
-1. Run `npm run help:fixtures` and `npm run dev`.
-2. Open the app in a new tab (the preview starts empty). On the first-launch page select **Tuo tiedot**, choose `kirstunvartija-tiedot-esimerkkiyhdistys-ry.json` and save. Choose the light theme. The script dates the events relative to the day it runs, so run it on the same day.
+1. Run `npm run help:fixtures` (for the English ones `npm run help:fixtures -- --lang en`) and `npm run dev`.
+2. Open the app in a new tab (the preview starts empty). Choose the language with the switch in the top bar first, because changing it forgets the dropped files. The steps below use the Finnish names; in English the pages, buttons and events are the same ones. On the first-launch page select **Tuo tiedot**, choose `kirstunvartija-tiedot-esimerkkiyhdistys-ry.json` and save. Choose the light theme. The script dates the events relative to the day it runs, so run it on the same day.
 3. Hide the preview notice, which the desktop app does not have, in the page only: `document.getElementById('preview-notice').style.display = 'none'`.
 4. Use a 1280 px wide viewport and take the screenshots the guide uses:
    - `aloitusvalikko.png` (start menu, taken last so that Perintä shows its count), `asetukset.png` (settings) and `vakioviitteet.png` (the vakioviitteet and their events);
@@ -189,7 +193,9 @@ To retake the screenshots:
    - for Maksuvalvonta, select Pikkujoulut and Sitsit, drop `taxman-mobilepay.csv` and `taxman-tiliote.csv`, and drop each event's XLSX on its own target. Give the Pikkujoulut column "Maksaja, jos eri" the role "Maksajan nimi". Take `taxman-valinta.png` (the event list and the download range) and `taxman-mappays.png` (the Pikkujoulut mapping with the suggested prices, their "ehdotus" badges, "Vahvista summat" and the preview, before confirming). Then select **Vahvista summat** for Pikkujoulut (a two-price event is not checked before that) and move Pekka Virtanen of Pikkujoulut and Aino Esimerkki of Sitsit to Perintä (**Siirrä perintään**; answer OK to the question about open suggestions);
    - `perinta.png`: in Perintä, record a reminder and a collection contact for Pekka Virtanen and give him a note, and leave Aino Esimerkki without contacts;
    - `taxman-tulokset.png` (the Pikkujoulut result card): go back with **Takaisin Maksuvalvontaan**, so that one row shows its case and the others the transfer button.
+
+   In English some texts take more lines: take `aloitusvalikko.png`, `kirjanpito-yhteenveto.png` and `kirjanpito-estetty.png` with a slightly higher viewport, so that they show the same things as the Finnish ones.
 5. Keep each PNG at most 1280 px wide and ideally under 200 KB. Crop by sizing the viewport to the area you want: `sips -c` crops around the centre and ignores `--cropOffset`. `sips -Z 1280 <file>` scales down.
 6. Look at every image before committing: the tests check the Markdown for real-looking numbers, not the pixels.
 
-**Playwright caveat.** If you drive the browser with the Playwright MCP server, it writes files only inside its allowed roots, which need not include your working copy or worktree; screenshots then land in a `.playwright-mcp/` folder elsewhere. Save them there and copy them into `public/ohje/`. Any installed Chrome works too: start it headless with `--remote-debugging-port` and a temporary `--user-data-dir`, and use `Page.captureScreenshot` with a `clip`. Alternatively, `browser_run_code_unsafe` with `page.screenshot({ path, clip })` writes to an absolute path (for example a scratch folder outside the repository) and can clip one card or panel of a long page. `.playwright-mcp/` is git-ignored; do not commit it, and delete stray copies afterwards.
+**Playwright caveat.** If you drive the browser with the Playwright MCP server, it writes files only inside its allowed roots, which need not include your working copy or worktree; screenshots then land in a `.playwright-mcp/` folder elsewhere. Save them there and copy them into `public/ohje/` or `public/ohje/en/`. Any installed Chrome works too: start it headless with `--remote-debugging-port` and a temporary `--user-data-dir`, and use `Page.captureScreenshot` with a `clip`. Alternatively, `browser_run_code_unsafe` with `page.screenshot({ path, clip })` writes to an absolute path (for example a scratch folder outside the repository) and can clip one card or panel of a long page. `.playwright-mcp/` is git-ignored; do not commit it, and delete stray copies afterwards.
