@@ -206,6 +206,8 @@ interface EventWork {
   readonly rejectedPayments: Set<string>;
   /** resolveRegistrant notes by registrant id. */
   readonly notes: Map<string, string>;
+  /** Payments decided in another event of the reference: the reason to show, by payment id. Never automatic here. */
+  readonly linkedElsewhere: ReadonlyMap<string, string>;
 }
 
 interface Scored {
@@ -269,7 +271,7 @@ function choose(work: EventWork, atBest: readonly Registrant[], amountCents: num
 
 /**
  * §4 "Kohdistus tapahtuman sisällä", steps 2–4. Refunds are never automatic (Ratkaistut kysymykset 2), and nothing is
- * when `gate` tells why a payment with this reference may belong elsewhere.
+ * when `gate` tells why a payment with this reference may belong elsewhere, or the payment is decided in another event.
  */
 function assign(work: EventWork, candidates: readonly Candidate[], gate: string | null): void {
   const scored = candidates.map((c) => {
@@ -288,17 +290,19 @@ function assign(work: EventWork, candidates: readonly Candidate[], gate: string 
     }
     const atBest = tiers.filter((t) => t.tier === best).map((t) => t.r);
     const { pool, unique, pick } = choose(work, atBest, c.payment.amountCents);
+    const linked = work.linkedElsewhere.get(c.payment.id) ?? null;
     if (pick === null) {
       work.suggestions.push({
-        payment: c.payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: c.cross?.reason ?? TIE, crossFrom: c.cross?.from ?? null,
+        payment: c.payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: linked ?? c.cross?.reason ?? TIE, crossFrom: c.cross?.from ?? null,
       });
     } else if (
-      best === 'certain' && unique && c.cross === null && gate === null && c.payment.kind === 'payment' && !work.rejectedPayments.has(c.payment.id)
+      best === 'certain' && unique && c.cross === null && gate === null && linked === null &&
+      c.payment.kind === 'payment' && !work.rejectedPayments.has(c.payment.id)
     ) {
       lock(work, pick, c.payment, 'auto');
     } else {
       work.suggestions.push({
-        payment: c.payment, tier: best, candidates: [pick.id], reason: c.cross?.reason ?? gate, crossFrom: c.cross?.from ?? null,
+        payment: c.payment, tier: best, candidates: [pick.id], reason: linked ?? c.cross?.reason ?? gate, crossFrom: c.cross?.from ?? null,
       });
     }
   }
@@ -314,10 +318,11 @@ function suggestToUnpaid(work: EventWork, payment: TaxPayment, cross: Cross | nu
   if (TIER_RANK[best] < TIER_RANK.weak) return false;
   const atBest = tiers.filter((t) => t.tier === best).map((t) => t.r);
   const { pool, pick } = choose(work, atBest, payment.amountCents);
+  const reason = work.linkedElsewhere.get(payment.id) ?? cross?.reason ?? null;
   work.suggestions.push(
     pick === null
-      ? { payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: cross?.reason ?? TIE, crossFrom: cross?.from ?? null }
-      : { payment, tier: best, candidates: [pick.id], reason: cross?.reason ?? null, crossFrom: cross?.from ?? null },
+      ? { payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: reason ?? TIE, crossFrom: cross?.from ?? null }
+      : { payment, tier: best, candidates: [pick.id], reason, crossFrom: cross?.from ?? null },
   );
   return true;
 }
@@ -392,12 +397,8 @@ function applyDecisions(
   return handled;
 }
 
-/** R12: payments assigned or resolved in two or more events, with the event whose decision was applied. */
-function decisionConflicts(
-  decisions: MatchInput['decisions'],
-  handled: ReadonlyMap<string, string>,
-  order: (ids: ReadonlySet<string>) => string[],
-): DecisionConflict[] {
+/** The ids of the events where each payment is assigned or resolved. */
+function decidedIn(decisions: MatchInput['decisions']): Map<string, Set<string>> {
   const eventsOf = new Map<string, Set<string>>();
   for (const [eventId, list] of Object.entries(decisions)) {
     for (const d of list) {
@@ -407,8 +408,28 @@ function decisionConflicts(
       eventsOf.set(d.paymentId, set);
     }
   }
+  return eventsOf;
+}
+
+/** Why a payment is not automatic in `event`: the treasurer has decided it in another event of the reference. */
+function linkedElsewhere(event: EventItem, all: readonly EventItem[], decided: ReadonlyMap<string, ReadonlySet<string>>): Map<string, string> {
+  const siblings = all.filter((e) => e.reference === event.reference && e.id !== event.id).sort(compareEvents);
+  const out = new Map<string, string>();
+  for (const [paymentId, ids] of decided) {
+    const other = siblings.find((e) => ids.has(e.id));
+    if (other) out.set(paymentId, `Maksu on jo liitetty tapahtumaan ${eventTitle(other, all)}.`);
+  }
+  return out;
+}
+
+/** R12: payments assigned or resolved in two or more events, with the event whose decision was applied. */
+function decisionConflicts(
+  decided: ReadonlyMap<string, ReadonlySet<string>>,
+  handled: ReadonlyMap<string, string>,
+  order: (ids: ReadonlySet<string>) => string[],
+): DecisionConflict[] {
   const out: DecisionConflict[] = [];
-  for (const [paymentId, ids] of eventsOf) {
+  for (const [paymentId, ids] of decided) {
     const winner = handled.get(paymentId);
     if (ids.size < 2 || winner === undefined) continue;
     out.push({ paymentId, eventIds: order(ids), winner });
@@ -505,6 +526,7 @@ export function matchEvents(input: MatchInput): MatchResult {
   const payments = [...input.payments].sort(byPaymentKey);
   const refs = new Map(payments.map((p) => [p.id, findReferences(p.texts.join(' '), input.knownRefs)] as const));
 
+  const decided = decidedIn(input.decisions);
   const works: EventWork[] = input.events.map(({ event, registrants, notReadyReason }) => {
     const sorted = registrants ? [...registrants].sort(byRow) : [];
     return {
@@ -520,6 +542,7 @@ export function matchEvents(input: MatchInput): MatchResult {
       rejected: new Set(),
       rejectedPayments: new Set(),
       notes: new Map(),
+      linkedElsewhere: linkedElsewhere(event, input.allEvents, decided),
     };
   });
   const byId = new Map(works.map((w) => [w.event.id, w] as const));
@@ -643,6 +666,6 @@ export function matchEvents(input: MatchInput): MatchResult {
     },
     ownEvents: new Map(payments.map((p) => [p.id, onlyOwn(p)?.id ?? null] as const)),
     multiRef,
-    conflicts: decisionConflicts(input.decisions, handled, (ids) => inEventOrder(ids, input.allEvents)),
+    conflicts: decisionConflicts(decided, handled, (ids) => inEventOrder(ids, input.allEvents)),
   };
 }

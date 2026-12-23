@@ -250,6 +250,46 @@ describe('its own event is selected but its registrations are not ready', () => 
   });
 });
 
+describe('a payment decided in another event of the reference', () => {
+  const LINKED_27 = 'Maksu on jo liitetty tapahtumaan Pikkujoulut (1.11.2027–30.11.2027).';
+  const p = paid('2027-10-31');
+  const resolve: Decision = { type: 'resolvePayment', paymentId: p.id, note: 'Palautettu' };
+
+  it('is never automatic, but a suggestion that names the event', () => {
+    for (const d of [assign(p, 'matti'), resolve]) {
+      const [e] = both(p, { e26Status: 'unchecked', selected: ['e26'], decisions: { e27: [d] } }).events;
+      expect(locked(e!)).toEqual([]);
+      expect(e!.suggestions).toMatchObject([{ tier: 'certain', candidates: ['matti'], reason: LINKED_27, crossFrom: null }]);
+    }
+  });
+
+  it('also when that event is selected but its decision cannot be applied yet', () => {
+    const res = both(p, { e26Status: 'unchecked', registrants: { e27: null }, decisions: { e27: [assign(p, 'matti')] } });
+    expect(of(res, 'e26').suggestions.map((s) => s.reason)).toEqual([LINKED_27]);
+  });
+
+  it('the reason wins over the others', () => {
+    const later = paid('2027-11-05');
+    const decisions = { e26: [assign(later, 'matti')] };
+    const linked26 = 'Maksu on jo liitetty tapahtumaan Pikkujoulut (1.11.2026–30.11.2026).';
+    const reasons = (payment: TaxPayment, o: BothOptions) =>
+      both(payment, { e26Status: 'unchecked', ...o }).events.flatMap((e) => e.suggestions.map((s) => s.reason));
+    expect(reasons(later, { selected: ['e27'], directRefs: ['1834'], decisions })).toEqual([linked26]);
+    // Its own event is not selected (rule 3), and two registrants fit equally well.
+    expect(reasons(later, { selected: ['e26'], decisions: { e27: [assign(later, 'matti')] } })).toEqual([LINKED_27]);
+    const twins = [matti, { ...matti, id: 'matti-2', row: 3 }];
+    expect(reasons(later, { selected: ['e27'], registrants: { e27: twins }, decisions })).toEqual([linked26]);
+  });
+
+  it('a reject there or a decision in an event of another reference changes nothing', () => {
+    const o: BothOptions = { e26Status: 'unchecked', selected: ['e26'], others: [trip] };
+    const reject: Decision = { type: 'reject', paymentId: p.id, registrantId: 'matti' };
+    for (const [id, d] of [['e27', reject], ['trip', assign(p, 'matti')]] as const) {
+      expect(locked(both(p, { ...o, decisions: { [id]: [d] } }).events[0]!)).toEqual([['matti', p.id, 'auto']]);
+    }
+  });
+});
+
 it("received money is counted once, in the payment's own event", () => {
   const stranger = { payerName: 'Testi Asiakas' };
   for (const [p, own, other] of [

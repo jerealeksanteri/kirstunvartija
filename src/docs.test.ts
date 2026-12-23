@@ -163,6 +163,7 @@ const MESSAGES: readonly string[] = [
   'Samalla viitteellä on avoin tapahtuma',
   'Viitteellä on myös linkkejä ilman tapahtumaa',
   'Maksu tuli tapahtuman',
+  'Maksu on jo liitetty tapahtumaan',
   'Maksussa on useamman tapahtuman viite',
   'puuttuu',
   '€ / odotettu',
