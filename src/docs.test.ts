@@ -297,12 +297,19 @@ const MESSAGES: readonly (readonly [fi: string, en: string])[] = [
   ['perintätapausta ei siirry tiedoston mukana', 'collection cases are not included in the file'],
 ];
 
+/** The Finnish fragments of `MESSAGES` that the guides explain with the tool, not in the chapter on the messages. */
+const IN_THE_TOOL_CHAPTERS: readonly string[] = [
+  'Ei kuulu tälle', // a button, in the table of the decisions
+];
+
 interface Guide {
   readonly language: Language;
   readonly text: string;
   /** The folder of its pictures, as the guide links to them. */
   readonly images: string;
   readonly firstSections: readonly [string, string];
+  /** The chapter that explains the messages. */
+  readonly messages: string;
   readonly privacy: string;
   /** What the privacy section says of the database and its copy. */
   readonly namesInDatabase: string;
@@ -320,6 +327,7 @@ const GUIDES: readonly Guide[] = [
     text: guide,
     images: '../public/ohje/',
     firstSections: ['Miksi tämä sovellus on olemassa?', 'Käytä omalla harkinnalla'],
+    messages: 'Viestit ja niiden korjaaminen',
     privacy: 'Tietosuoja',
     namesInDatabase: 'Tietokannassa ja sen kopiossa on nimiä',
     databaseHeading: '### Tietokanta on vioittunut tai kadonnut',
@@ -331,6 +339,7 @@ const GUIDES: readonly Guide[] = [
     text: englishGuide,
     images: '../public/ohje/en/',
     firstSections: ['Why does this app exist?', 'Use your own judgement'],
+    messages: 'Messages and how to fix them',
     privacy: 'Privacy',
     namesInDatabase: 'The database and its copy contain names',
     databaseHeading: '### The database is damaged or missing',
@@ -480,8 +489,18 @@ describe.each(GUIDES)('the user guide in $language', (g) => {
   });
 
   it('covers every user-facing message', () => {
-    const missing = MESSAGES.map(([f, e]) => (g.language === 'fi' ? f : e)).filter((m) => !g.text.includes(m));
+    // Only the chapter on the messages counts: many of them are also mentioned in the chapters of the tools.
+    const chapter = sections(g.text).find((s) => s.title === g.messages)!.body;
+    const missing = MESSAGES.filter(([f]) => !IN_THE_TOOL_CHAPTERS.includes(f))
+      .map(([f, e]) => (g.language === 'fi' ? f : e))
+      .filter((m) => !chapter.includes(m));
     expect(missing).toEqual([]);
+  });
+
+  it('explains in the chapters of the tools the messages that are buttons there', () => {
+    const buttons = MESSAGES.filter(([f]) => IN_THE_TOOL_CHAPTERS.includes(f)).map(([f, e]) => (g.language === 'fi' ? f : e));
+    expect(buttons).toHaveLength(IN_THE_TOOL_CHAPTERS.length);
+    expect(buttons.filter((m) => !g.text.includes(m))).toEqual([]);
   });
 
   it('explains the mark beside a suggested amount', () => {
