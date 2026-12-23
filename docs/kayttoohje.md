@@ -583,6 +583,8 @@ Kaikki muu on **ehdotus**, jonka hyväksyt tai hylkäät:
 
 **Toisessa tapahtumassa päätetyt maksut.** Jos olet jo liittänyt maksun tapahtumaan, jota et nyt valinnut, tai merkinnyt sen siellä selvitetyksi, sovellus ei kohdista sitä itse muualle. Jos maksaja osuu valitun tapahtuman ilmoittautuneeseen, maksu on ehdotus, jonka syy on ”Maksu on jo liitetty tapahtumaan …”. Muuten maksua ei lasketa valitun tapahtuman saatuun summaan, vaan se on mukana valitsematta jääneiden määrässä. Kaksi poikkeusta: maksu ilman viitettä jää viitteettömien listaan, ja maksu, jossa on useamman tapahtuman viite, näkyy yhä muiden viitteidensä tapahtumissa. Jos liität sellaisen maksun uudelleen, aiempi päätös poistuu.
 
+Sama koskee maksua, jonka olet liittänyt toiseen valittuun tapahtumaan, jos sen ilmoittautuneita ei ole vielä lisätty tai maksaja ei ole niissä: maksu on vain ehdotus, joka kertoo aiemmasta päätöksestä.
+
 **Puuttuvat ilmoittautumiset.** Jos samalla vakioviitteellä on useita tapahtumia ja jonkin valitun tapahtuman ilmoittautumiset puuttuvat tai ovat kesken, sen maksuja ei voi verrata. Niidenkin määrä kerrotaan tulosten yläpuolella. Tee mäppäys valmiiksi, ennen kuin lähetät muistutuksia.
 
 **Jo käytetyt maksut.** Kun liität tapahtumaan maksun, joka tuli toisen tapahtuman aikana, ilman viitettä tai väärällä viitteellä, sovellus muistaa maksun myös, kun olet merkinnyt tapahtuman tarkistetuksi. Näin samaa maksua ei lasketa uudelleen toiseen tapahtumaan. Tulosten yläpuolella kerrotaan, montako tällaista maksua jätettiin pois ja missä tapahtumissa ne on käytetty.

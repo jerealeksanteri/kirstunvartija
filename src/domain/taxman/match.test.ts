@@ -758,6 +758,28 @@ describe('matchEvents, decisions', () => {
     expect(y!.totals.mobilepayNoRef).toEqual({ count: 1, cents: 2000 });
     expect(res.unmatchedNoRef).toEqual([]);
   });
+
+  it('a payment assigned to selected event B is only suggested in event A, also when B does not have the registrant', () => {
+    const linked = 'Maksu on jo liitetty tapahtumaan Kevätretki.';
+    const assigned = (id: string): Record<string, readonly Decision[]> => ({ '1847': [{ type: 'assign', paymentId: id, registrantId: 'matti-y' }] });
+    for (const channel of [{}, { channel: 'transfer', salesPoint: null }] as const) {
+      const p = payment({ id: 'p:1', payerName: 'Matti Meikäläinen', texts: ['1834'], ...channel });
+      for (const yRegs of [null, [liisa]]) {
+        const res = matchEvents(two([matti], yRegs, [p], assigned(p.id)));
+        const [x, y] = res.events;
+        expect(auto(x!, 'matti')).toEqual([]);
+        expect(x!.registrants[0]!.status).toBe('unpaid');
+        expect(x!.suggestions).toMatchObject([{ payment: p, candidates: ['matti'], reason: linked }]);
+        expect(y!.totals.receivedCents).toBe(0);
+        expect(res.otherEventPayments).toBe(0);
+      }
+      // Without the decision it is automatic in A, and with the registrant in B the decision is applied.
+      expect(auto(matchEvents(two([matti], null, [p])).events[0]!, 'matti')).toEqual([['p:1', 'auto']]);
+      const applied = matchEvents(two([matti], [mattiY], [p], assigned(p.id))).events;
+      expect(applied[0]!.suggestions).toEqual([]);
+      expect(auto(applied[1]!, 'matti-y')).toEqual([['p:1', 'decision']]);
+    }
+  });
 });
 
 describe('matchEvents, several references', () => {

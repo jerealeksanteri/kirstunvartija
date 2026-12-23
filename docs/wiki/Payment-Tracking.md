@@ -244,7 +244,7 @@ The candidates of an event are its stage 1 payments (and cross-assigned ones). F
    - the tier is certain;
    - the pool had exactly one registrant before the amount rule (a tie broken only by the amount is a suggestion with the one picked registrant);
    - this is the payment's own event (not cross-assigned), and nothing else could claim the payment ([below](#several-events-on-one-vakioviite));
-   - the payment is not decided in an event that is not selected, nor in another event of the reference;
+   - the payment is not decided in another event, selected or not;
    - it is a payment, not a refund;
    - the payment has no `reject` decision in this event (a rejection signals doubt, so the remaining candidate is never assigned automatically).
 
@@ -276,7 +276,7 @@ When a vakioviite has several events, the date only says which event a payment *
 
 **The sales point rule.** A payment accepted only because some other link on the reference has its sales point is never automatic. When the vakioviite has only one event and no other link has that sales point, the payment came to the event sales point and can be for this event only, so the rule does not apply.
 
-**The decided-elsewhere rule.** A payment that is assigned or resolved in an event that is not selected, whichever its reference is, is never automatic, and every suggestion of it says so, because accepting the suggestion removes the earlier decision. The same goes for a decision in another selected event of the reference that could not be applied (the event is not ready, or the registrant is not in the file). When the payment is not suggested, its money belongs to the unselected event:
+**The decided-elsewhere rule.** A payment that is assigned or resolved in an event that is not selected, whichever its reference is, is never automatic, and every suggestion of it says so, because accepting the suggestion removes the earlier decision. The same goes for a decision in another selected event, whichever its reference is, that could not be applied (the event is not ready, or the registrant is not in the file). When a payment decided in an unselected event is not suggested, its money belongs to that event:
 
 - with one reference, it is counted in the notice about unselected events, not in this event's unregistered list or received total;
 - with several references, it stays listed in the events of the references other than the deciding event's, as it is in no received total. When none of those events is ready, it is counted in the notice;
@@ -286,7 +286,7 @@ A suggestion has one reason. When several apply, the first of these is shown:
 
 | Order | Reason | When |
 |---|---|---|
-| 1 | `Maksu on jo liitetty tapahtumaan ….` | Decided in an event that is not selected, or in another event of the reference |
+| 1 | `Maksu on jo liitetty tapahtumaan ….` | Decided in another event, selected or not |
 | 2 | `Maksu tuli tapahtuman … aikana.` / `Maksussa on tapahtuman … viite.` | Suggested outside its own event: same reference / another reference |
 | 3 | `Kaksi yhtä hyvää vaihtoehtoa.` | No single pick |
 | 4 | `Maksu tuli myyntipaikkaan, jota ei ole tapahtuman … linkeissä.` | The sales point rule |

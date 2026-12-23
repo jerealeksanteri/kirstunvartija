@@ -418,16 +418,16 @@ function decidedIn(decisions: MatchInput['decisions']): Map<string, Set<string>>
 }
 
 /**
- * Why a payment is not automatic in `event`: the treasurer has decided it in an event that is not selected, or in
- * another event of the reference. Accepting it here would remove that decision, so a suggestion always tells it.
+ * Why a payment is not automatic in `event`: the treasurer has decided it in another event. That event may be
+ * selected too, when its decision could not be applied because the registrant is not in this run. Accepting the
+ * payment here would remove that decision, so a suggestion always tells it.
  */
 function linkedElsewhere(
   event: EventItem,
   all: readonly EventItem[],
-  selected: ReadonlySet<string>,
   decided: ReadonlyMap<string, ReadonlySet<string>>,
 ): Map<string, string> {
-  const others = all.filter((e) => e.id !== event.id && (e.reference === event.reference || !selected.has(e.id))).sort(compareEvents);
+  const others = all.filter((e) => e.id !== event.id).sort(compareEvents);
   const out = new Map<string, string>();
   for (const [paymentId, ids] of decided) {
     const other = others.find((e) => ids.has(e.id));
@@ -557,7 +557,7 @@ export function matchEvents(input: MatchInput): MatchResult {
       rejected: new Set(),
       rejectedPayments: new Set(),
       notes: new Map(),
-      linkedElsewhere: linkedElsewhere(event, input.allEvents, selectedIds, decided),
+      linkedElsewhere: linkedElsewhere(event, input.allEvents, decided),
     };
   });
   const byId = new Map(works.map((w) => [w.event.id, w] as const));
