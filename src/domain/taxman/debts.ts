@@ -3,12 +3,15 @@ import { formatCents } from '../bookkeeping/values';
 import { lastContact, type Debt, type NewDebt } from '../debts';
 import { formatDate, plural } from '../format';
 import type { EventResult, RegistrantResult, RegistrantStatus } from './match';
+import { nameWords } from './names';
 import type { Registrant } from './registrations';
 
 export interface EventDebts {
   readonly byRegistrant: ReadonlyMap<string, Debt>;
   /** Registrants whose e-mail has an open case, but it is not clear whose it is. */
   readonly ambiguous: ReadonlySet<string>;
+  /** Registrant ids of the event's cases: the database allows one case per event and id. */
+  readonly taken: ReadonlySet<string>;
   /** Cases of the event that fit nobody in the file. */
   readonly missing: number;
 }
@@ -21,6 +24,9 @@ const euros = (cents: number): string => `${formatCents(cents)} €`;
 /** As the registration reader stores them. */
 const emailKey = (email: string): string => email.trim().toLowerCase();
 
+/** The same words in any order. */
+const nameKey = (name: string): string => nameWords(name).sort().join(' ');
+
 function byEmail<T extends { readonly email: string }>(list: readonly T[]): Map<string, T[]> {
   const groups = new Map<string, T[]>();
   for (const item of list) {
@@ -32,29 +38,43 @@ function byEmail<T extends { readonly email: string }>(list: readonly T[]): Map<
   return groups;
 }
 
+/**
+ * An id made of an e-mail depends on the row order and can move to another person, so a case is linked only when the
+ * name agrees too.
+ */
 export function linkDebts(debts: readonly Debt[], eventId: string, registrants: readonly Registrant[]): EventDebts {
   const cases = new Map(debts.filter((d) => d.eventId === eventId).map((d) => [d.registrantId, d]));
+  const taken = new Set(cases.keys());
   const byRegistrant = new Map<string, Debt>();
   const unlinked: Registrant[] = [];
   for (const r of registrants) {
     const debt = cases.get(r.id);
-    if (!debt) unlinked.push(r);
+    // Without an e-mail the id comes from the file's id column or from the name itself.
+    if (!debt || (r.email !== '' && nameKey(debt.name) !== nameKey(r.displayName))) unlinked.push(r);
     else {
       byRegistrant.set(r.id, debt);
       cases.delete(r.id);
     }
   }
-  // The id changes when the columns are mapped differently, so what is left is matched by e-mail.
+  // The id changes when the columns are mapped differently, so what is left is matched by e-mail and name.
   const people = byEmail(unlinked);
   const ambiguous = new Set<string>();
   let missing = 0;
   for (const [email, group] of byEmail([...cases.values()])) {
-    const candidates = email === '' ? [] : (people.get(email) ?? []);
-    if (candidates.length === 0) missing += group.length;
-    else if (candidates.length === 1 && group.length === 1) byRegistrant.set(candidates[0]!.id, group[0]!);
-    else for (const r of candidates) ambiguous.add(r.id);
+    let candidates = email === '' ? [] : (people.get(email) ?? []);
+    const left: Debt[] = [];
+    for (const debt of group) {
+      const key = nameKey(debt.name);
+      const sameName = candidates.filter((r) => nameKey(r.displayName) === key);
+      if (sameName.length === 1 && group.filter((d) => nameKey(d.name) === key).length === 1) {
+        byRegistrant.set(sameName[0]!.id, debt);
+        candidates = candidates.filter((r) => r !== sameName[0]);
+      } else left.push(debt);
+    }
+    if (left.length > 0) for (const r of candidates) ambiguous.add(r.id);
+    missing += Math.max(left.length - candidates.length, 0);
   }
-  return { byRegistrant, ambiguous, missing };
+  return { byRegistrant, ambiguous, taken, missing };
 }
 
 /** What is still owed; null when the expected amount is not known. */
@@ -73,7 +93,8 @@ export function newDebts(
   let noAmount = 0;
   for (const r of results) {
     const { id, displayName, email } = r.registrant;
-    if (!OWES.includes(r.status) || links.byRegistrant.has(id) || (mode === 'all' && links.ambiguous.has(id))) continue;
+    if (!OWES.includes(r.status) || links.byRegistrant.has(id) || links.taken.has(id)) continue;
+    if (mode === 'all' && links.ambiguous.has(id)) continue;
     const amountCents = missingCents(r);
     if (amountCents === null) noAmount++;
     else add.push({ registrantId: id, name: displayName, email, amountCents });
@@ -99,9 +120,7 @@ export function paidWithDebt(r: EventResult, links: EventDebts): number {
 }
 
 export function leftOut(r: EventResult, links: EventDebts): number {
-  return r.registrants.filter(
-    (p) => OWES.includes(p.status) && !links.byRegistrant.has(p.registrant.id) && !links.ambiguous.has(p.registrant.id),
-  ).length;
+  return r.registrants.filter((p) => OWES.includes(p.status) && !links.byRegistrant.has(p.registrant.id)).length;
 }
 
 /** The question before a transfer when someone on the list may have paid already, or null. */

@@ -17,7 +17,7 @@ const debt = (over: Partial<Debt> = {}): Debt => ({
   ...over,
 });
 
-const person = (id: string, email = '') => registrant({ id, email, displayName: 'Testi Asiakas' });
+const person = (id: string, email = '', displayName = 'Matti Meikäläinen') => registrant({ id, email, displayName });
 
 function result(id: string, status: RegistrantStatus = 'unpaid', paidCents = 0, expected: number | null = 1500): RegistrantResult {
   return {
@@ -33,6 +33,7 @@ function result(id: string, status: RegistrantStatus = 'unpaid', paidCents = 0, 
 const links = (linked: readonly string[] = [], ambiguous: readonly string[] = []): EventDebts => ({
   byRegistrant: new Map(linked.map((id) => [id, debt({ registrantId: id })])),
   ambiguous: new Set(ambiguous),
+  taken: new Set(linked),
   missing: 0,
 });
 
@@ -92,13 +93,22 @@ describe('linkDebts', () => {
     expect(l.missing).toBe(0);
   });
 
-  it('does not choose between two cases with the e-mail', () => {
+  it('does not choose between two cases of the same name, and counts the one that has nobody', () => {
     const l = linkDebts([debt({ registrantId: 'id:7' }), debt({ id: 'd2', registrantId: 'id:8' })], 'e1', [
       person('matti@example.com', 'matti@example.com'),
     ]);
     expect(l.byRegistrant.size).toBe(0);
     expect([...l.ambiguous]).toEqual(['matti@example.com']);
-    expect(l.missing).toBe(0);
+    expect(l.missing).toBe(1);
+  });
+
+  it('counts one of two cases as missing when no name agrees with the only registrant', () => {
+    const l = linkDebts([debt({ registrantId: 'id:7' }), debt({ id: 'd2', registrantId: 'id:8', name: 'Testi Toinen' })], 'e1', [
+      person('matti@example.com', 'matti@example.com', 'Testi Asiakas'),
+    ]);
+    expect(l.byRegistrant.size).toBe(0);
+    expect([...l.ambiguous]).toEqual(['matti@example.com']);
+    expect(l.missing).toBe(1);
   });
 
   it('counts the cases that fit nobody', () => {
@@ -110,6 +120,48 @@ describe('linkDebts', () => {
     expect(l.byRegistrant.size).toBe(0);
     expect(l.ambiguous.size).toBe(0);
     expect(l.missing).toBe(2);
+  });
+
+  const shared = 'x@example.com';
+  const caseOfA = debt({ registrantId: shared, email: shared, name: 'Testi Ensimmäinen' });
+  const personB = (id: string) => person(id, shared, 'Testi Toinen');
+
+  it('does not give the case to the person who has inherited the id', () => {
+    const l = linkDebts([caseOfA], 'e1', [personB(shared)]);
+    expect(l.byRegistrant.size).toBe(0);
+    expect([...l.ambiguous]).toEqual([shared]);
+    expect([...l.taken]).toEqual([shared]);
+    const b = { ...result('b'), registrant: personB(shared) };
+    expect(newDebts([b], l, 'one').add).toEqual([]);
+    expect(leftOut(eventResult([b]), l)).toBe(1);
+  });
+
+  it('does not give the case to the last registrant of the e-mail by elimination', () => {
+    const l = linkDebts([caseOfA], 'e1', [personB(`${shared} #2`)]);
+    expect(l.byRegistrant.size).toBe(0);
+    expect([...l.ambiguous]).toEqual([`${shared} #2`]);
+    const b = { ...result('b'), registrant: personB(`${shared} #2`) };
+    expect(newDebts([b], l, 'one').add.map((d) => d.registrantId)).toEqual([`${shared} #2`]);
+  });
+
+  it('links by name among those who share the e-mail', () => {
+    const l = linkDebts([debt({ registrantId: 'id:7', email: shared, name: 'Testi Toinen' })], 'e1', [
+      person(shared, shared, 'Testi Ensimmäinen'),
+      personB(`${shared} #2`),
+    ]);
+    expect(linked(l)).toEqual([[`${shared} #2`, 'd1']]);
+    expect(l.ambiguous.size).toBe(0);
+    expect(l.missing).toBe(0);
+  });
+
+  it('ignores word order and case in names', () => {
+    const l = linkDebts([debt()], 'e1', [person('matti@example.com', 'matti@example.com', 'MEIKÄLÄINEN matti')]);
+    expect(linked(l)).toEqual([['matti@example.com', 'd1']]);
+  });
+
+  it('trusts the id of a registrant without an e-mail', () => {
+    const l = linkDebts([debt({ registrantId: 'id:7', email: '' })], 'e1', [person('id:7', '', 'Matti Meikalainen-Korjattu')]);
+    expect(linked(l)).toEqual([['id:7', 'd1']]);
   });
 
   it('ignores the cases of other events', () => {
@@ -150,6 +202,13 @@ describe('newDebts', () => {
     const l = links([], ['a']);
     expect(newDebts([result('a')], l, 'all')).toEqual({ add: [], noAmount: 0 });
     expect(newDebts([result('a')], l, 'one').add.map((d) => d.registrantId)).toEqual(['a']);
+  });
+
+  it('never adds a registrant whose id a case already uses', () => {
+    const l = { ...links([], ['a']), taken: new Set(['a', 'b']) };
+    for (const mode of ['one', 'all'] as const) {
+      expect(newDebts([result('a'), result('b', 'unpaid', 0, null)], l, mode)).toEqual({ add: [], noAmount: 0 });
+    }
   });
 });
 
@@ -196,9 +255,9 @@ describe('counts of an event', () => {
     expect(paidWithDebt(r, links(['a', 'b', 'c', 'd', 'e', 'f']))).toBe(4);
   });
 
-  it('leftOut counts the unpaid and short who are not in collection', () => {
+  it('leftOut counts the unpaid and short without a case, the ambiguous too', () => {
     const r = eventResult([result('a'), result('b', 'short'), result('c'), result('d'), result('e', 'paid')]);
-    expect(leftOut(r, links(['c'], ['d']))).toBe(2);
+    expect(leftOut(r, links(['c'], ['d']))).toBe(3);
   });
 });
 
