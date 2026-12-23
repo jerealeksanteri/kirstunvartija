@@ -1,0 +1,216 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_BOOKKEEPING } from '../../domain/bookkeeping/settings';
+import { emptyData, type AppData } from '../../domain/data';
+import { validateSettings } from '../../domain/settings';
+import { defaultTaxman } from '../../domain/taxman/settings';
+import { openNodeDb } from './node';
+import { loadAll, readMeta } from './read';
+import { MIGRATIONS, SCHEMA_VERSION, upgradeSchema, userVersion } from './schema';
+import type { Statement } from './types';
+import { clearStatements, diffStatements, metaStatement } from './write';
+
+const salesPoints = [{ id: 'sp1', label: 'Tapahtumat', number: '12345' }];
+const settings = validateSettings({
+  organisation: { name: 'Esimerkkiyhdistys ry', iban: 'FI21 1234 5600 0007 85', bic: '' },
+  salesPoints,
+  accent: 'violetti',
+  template: null,
+  bookkeeping: DEFAULT_BOOKKEEPING,
+  taxman: defaultTaxman(salesPoints),
+}).settings!;
+
+const link = (id: string, over: Partial<AppData['links'][number]>): AppData['links'][number] => ({
+  id,
+  eventId: null,
+  reference: null,
+  label: '',
+  due: '',
+  url: `https://example.com/${id}`,
+  phone: '12345',
+  amountCents: 1500,
+  lock: true,
+  savedAt: 1,
+  ...over,
+});
+
+/** In the order loadAll returns it. */
+const full: AppData = {
+  settings,
+  refs: [
+    { reference: '1834', name: 'Sitsit', archived: false },
+    { reference: '1847', name: 'Jäsenmaksut', archived: true },
+  ],
+  events: [
+    { id: 'e26', reference: '1834', name: 'Sitsit 2026', start: '2026-10-01', due: '2026-11-01', status: 'checked' },
+    { id: 'e27', reference: '1834', name: 'Sitsit 2027', start: '2027-10-01', due: '', status: 'unchecked' },
+  ],
+  links: [
+    link('l4', { label: 'Lahjoitus', savedAt: 40, lock: false }),
+    link('l3', { reference: '1847', label: 'Jäsenmaksu', due: '2026-09-30', savedAt: 30 }),
+    link('l2', { eventId: 'e27', savedAt: 20 }),
+    link('l1', { eventId: 'e26', savedAt: 10 }),
+  ],
+  taxman: {
+    version: 1,
+    decisions: {
+      e27: [
+        { type: 'assign', paymentId: 'p1', registrantId: 'r1' },
+        { type: 'resolveRegistrant', registrantId: 'r2', note: 'Maksoi käteisellä' },
+      ],
+    },
+    mappings: {
+      e27: { roles: { Sähköposti: 'email', Hinta: 'price' }, prices: { Hinta: { Jäsen: 1500, Muu: 2000 } }, pricesConfirmed: false, suggested: { Hinta: ['Jäsen'] } },
+    },
+  },
+  used: [{ paymentId: 'mp#abc', eventId: 'e26' }],
+};
+
+let db: ReturnType<typeof openNodeDb>;
+
+beforeEach(async () => {
+  db = openNodeDb();
+  await upgradeSchema(db);
+});
+afterEach(() => db.close());
+
+const write = () => db.batch(diffStatements(emptyData(), full));
+
+/** Writes `full`, then the change to `next`, and checks that it reads back. */
+async function changeTo(next: AppData): Promise<void> {
+  await write();
+  await db.batch(diffStatements(full, next));
+  expect(await loadAll(db)).toEqual(next);
+}
+
+describe('reading and writing', () => {
+  it('gives back exactly what was written', async () => {
+    await write();
+    expect(await loadAll(db)).toEqual(full);
+  });
+
+  it('gives an empty database as empty data', async () => {
+    expect(await loadAll(db)).toEqual(emptyData());
+  });
+
+  it('writes only what changed', () => {
+    const next = { ...full, refs: full.refs.map((r) => (r.reference === '1834' ? { ...r, name: 'Uusi' } : r)) };
+    expect(diffStatements(full, next)).toHaveLength(1);
+    expect(diffStatements(full, full)).toEqual([]);
+  });
+
+  it('renaming an event keeps its links, decisions, mapping and used payments', async () => {
+    await changeTo({ ...full, events: full.events.map((e) => ({ ...e, name: `${e.name} (uusi)` })) });
+  });
+
+  it('deleting an event deletes everything under it', async () => {
+    await write();
+    await db.batch([{ sql: 'DELETE FROM events WHERE id = ?', params: ['e26'] }]);
+    const d = await loadAll(db);
+    expect(d.links.some((l) => l.eventId === 'e26')).toBe(false);
+    expect(d.used).toEqual([]);
+  });
+
+  it('writes the removal of an event, a reference and the settings', async () => {
+    await changeTo({
+      ...full,
+      settings: null,
+      refs: full.refs.filter((r) => r.reference !== '1847'),
+      events: full.events.filter((e) => e.id !== 'e27'),
+      links: full.links.filter((l) => l.id === 'l4' || l.id === 'l1'),
+      taxman: emptyData().taxman,
+    });
+  });
+
+  it('a decision list is replaced as a whole and keeps its order', async () => {
+    const decisions = [full.taxman.decisions.e27![1]!, { type: 'reject', paymentId: 'p2', registrantId: 'r3' }] as const;
+    await changeTo({ ...full, taxman: { ...full.taxman, decisions: { e27: decisions } } });
+  });
+
+  it('empties every table', async () => {
+    await write();
+    await db.batch([metaStatement('a', '1'), ...clearStatements()]);
+    expect(await loadAll(db)).toEqual(emptyData());
+    expect(await readMeta(db, 'a')).toBeNull();
+  });
+
+  it('stores, replaces and deletes a meta value', async () => {
+    await db.batch([metaStatement('a', '1')]);
+    await db.batch([metaStatement('a', '2')]);
+    expect(await readMeta(db, 'a')).toBe('2');
+    await db.batch([metaStatement('a', null)]);
+    expect(await readMeta(db, 'a')).toBeNull();
+  });
+
+  it('refuses a link that belongs to both an event and a reference', async () => {
+    await write();
+    const links = full.links.map((l) => (l.id === 'l1' ? { ...l, reference: '1847' } : l));
+    await expect(db.batch(diffStatements(full, { ...full, links }))).rejects.toThrow(/CHECK/);
+  });
+});
+
+describe('rows that cannot be read', () => {
+  it.each(['{', '{}'])('stored settings that cannot be read are an error, not a first launch', async (json) => {
+    await db.batch([{ sql: 'INSERT INTO settings (id, json) VALUES (1, ?)', params: [json] }]);
+    await expect(loadAll(db)).rejects.toThrow();
+  });
+
+  it.each<[string, Statement]>([
+    ['an unknown decision type', { sql: "UPDATE decisions SET type = 'other' WHERE position = 0" }],
+    ['a decision without its payment', { sql: 'UPDATE decisions SET payment_id = NULL WHERE position = 0' }],
+    ['a mapping that is not JSON', { sql: "UPDATE mappings SET json = '{'" }],
+    ['a mapping that is not a mapping', { sql: "UPDATE mappings SET json = '[]'" }],
+    ['a mapping with a damaged role', { sql: 'UPDATE mappings SET json = replace(json, \'"email"\', \'"emial"\')' }],
+    ['a mapping with a damaged amount', { sql: "UPDATE mappings SET json = replace(json, '2000', '\"2000\"')" }],
+  ])('%s is an error, not a silent loss', async (_, damage) => {
+    await write();
+    await db.batch([damage]);
+    await expect(loadAll(db)).rejects.toThrow();
+  });
+});
+
+describe('schema', () => {
+  it('a failing schema step leaves the version and the earlier data as they were', async () => {
+    await write();
+    await expect(upgradeSchema(db, [...MIGRATIONS, ['CREATE TABLE extra (a TEXT) STRICT', 'BROKEN']])).rejects.toThrow();
+    expect(await userVersion(db)).toBe(SCHEMA_VERSION);
+    expect(await loadAll(db)).toEqual(full);
+    await expect(db.select('SELECT a FROM extra')).rejects.toThrow();
+  });
+
+  it('runs only the missing steps', async () => {
+    await upgradeSchema(db);
+    await upgradeSchema(db, [...MIGRATIONS, ['CREATE TABLE extra (a TEXT) STRICT']]);
+    expect(await userVersion(db)).toBe(SCHEMA_VERSION + 1);
+    expect(await db.select('SELECT a FROM extra')).toEqual([]);
+  });
+});
+
+/** The test adapter must refuse what the Rust bridge refuses, or later tests would pass on SQL the app cannot run. */
+describe('openNodeDb', () => {
+  it('undoes the whole batch when one statement fails', async () => {
+    await expect(db.batch([metaStatement('a', '1'), { sql: 'INSERT INTO nope VALUES (1)' }])).rejects.toThrow();
+    expect(await readMeta(db, 'a')).toBeNull();
+    await db.batch([metaStatement('a', '2')]); // no transaction was left open
+    expect(await readMeta(db, 'a')).toBe('2');
+  });
+
+  it.each<[string, Statement]>([
+    ['two statements in one string', { sql: 'DELETE FROM meta; DELETE FROM links' }],
+    ['a missing parameter', { sql: 'DELETE FROM meta WHERE key = ?' }],
+    ['a statement that returns rows', { sql: 'SELECT 1' }],
+  ])('refuses %s in a batch', async (_, statement) => {
+    await expect(db.batch([metaStatement('a', '1'), statement])).rejects.toThrow();
+    expect(await readMeta(db, 'a')).toBeNull();
+  });
+
+  it('refuses to write in select', async () => {
+    await db.batch([metaStatement('a', '1')]);
+    await expect(db.select('DELETE FROM meta')).rejects.toThrow();
+    expect(await readMeta(db, 'a')).toBe('1');
+    await db.batch([metaStatement('a', '2')]); // writing still works afterwards
+  });
+
+  it('binds whole numbers as integers', async () => {
+    expect(await db.select('SELECT typeof(?) AS a, typeof(?) AS b', [1, 1.5])).toEqual([{ a: 'integer', b: 'real' }]);
+  });
+});

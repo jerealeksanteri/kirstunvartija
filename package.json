@@ -36,6 +36,6 @@
     "qrcode-generator": "^2.0.4"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   }
 }
