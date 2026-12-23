@@ -15,6 +15,7 @@ import { reason } from './services/reason';
 import { start, type StartChoice, type StartResult } from './services/startup';
 import { applyAccent, initModeSwitch } from './ui/appearance';
 import { byId } from './ui/dom';
+import { fillPage } from './ui/page-texts';
 import { createStartView } from './ui/start-view';
 
 async function openData(choice: StartChoice): Promise<StartResult> {
@@ -52,6 +53,9 @@ function boot(choice: StartChoice): Promise<void> {
   });
   return opening;
 }
+
+// Before anything else touches the page: some of the texts are replaced later.
+fillPage();
 
 const startView = createStartView((choice) => void boot(choice));
 

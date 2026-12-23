@@ -40,7 +40,7 @@
     <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
   </svg>
 
-  <a class="skip-link" href="#main">Siirry sisältöön</a>
+  <a class="skip-link" href="#main" data-t="skipToContent"></a>
 
   <header class="topbar">
     <div class="container topbar__inner">
@@ -55,28 +55,28 @@
 
       <div class="topbar__actions">
       <fieldset class="segmented" id="theme-switch">
-        <legend class="sr-only">Teema</legend>
-        <label title="Järjestelmän mukaan">
+        <legend class="sr-only" data-t="theme.legend"></legend>
+        <label data-t-title="theme.auto">
           <input type="radio" name="theme" value="auto">
           <svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>
-          <span class="sr-only">Järjestelmän mukaan</span>
+          <span class="sr-only" data-t="theme.auto"></span>
         </label>
-        <label title="Vaalea">
+        <label data-t-title="theme.light">
           <input type="radio" name="theme" value="light">
           <svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>
-          <span class="sr-only">Vaalea</span>
+          <span class="sr-only" data-t="theme.light"></span>
         </label>
-        <label title="Tumma">
+        <label data-t-title="theme.dark">
           <input type="radio" name="theme" value="dark">
           <svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>
-          <span class="sr-only">Tumma</span>
+          <span class="sr-only" data-t="theme.dark"></span>
         </label>
       </fieldset>
-      <a class="btn btn--ghost btn--sm" href="#/ohje" id="help-link" aria-label="Käyttöohje" hidden>
-        <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span class="btn__label">Käyttöohje</span>
+      <a class="btn btn--ghost btn--sm" href="#/ohje" id="help-link" data-t-aria-label="topbar.guide" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span class="btn__label" data-t="topbar.guide"></span>
       </a>
       <a class="btn btn--ghost btn--sm" href="#/asetukset" id="settings-link" hidden>
-        <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="btn__label">Asetukset</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span class="btn__label" data-t="topbar.settings"></span>
       </a>
       </div>
     </div>
@@ -84,7 +84,7 @@
 
   <!-- Notices that stay above every view; filled in by main.ts and app.ts -->
   <div id="save-notice" class="notice notice--error" role="alert"></div>
-  <p id="preview-notice" class="notice notice--warn" hidden>Esikatselu – tietoja ei tallenneta.</p>
+  <p id="preview-notice" class="notice notice--warn" hidden data-t="previewNotice"></p>
   <div id="migration-notice" class="notice" role="status"></div>
 
   <!-- Shown instead of the app when the database cannot be opened; every view is hidden until it is -->
@@ -92,59 +92,59 @@
 
   <main id="menu-view" class="container page" tabindex="-1" hidden aria-labelledby="menu-title">
     <div class="page-head">
-      <h1 id="menu-title">Mitä haluat tehdä?</h1>
-      <p>Valitse työkalu. Asetukset ovat yhteiset kaikille työkaluille.</p>
+      <h1 id="menu-title" data-t="menu.title"></h1>
+      <p data-t="menu.intro"></p>
     </div>
     <section class="menu-group">
-      <h2 class="menu-group__title">Kerää maksuja</h2>
+      <h2 class="menu-group__title" data-t="menu.collect"></h2>
       <div class="menu">
         <a class="menu-card" href="#/viitteet">
           <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-hash"/></svg></span>
           <span class="menu-card__text">
-            <span class="menu-card__title">Vakioviitteet</span>
-            <span class="menu-card__desc">Lisää kirjanpidon vakioviitteet ja niiden tapahtumat, joille teet maksulinkkejä.</span>
+            <span class="menu-card__title" data-t="menu.referencesTitle"></span>
+            <span class="menu-card__desc" data-t="menu.referencesText"></span>
           </span>
           <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
         </a>
         <a class="menu-card" href="#/linkit">
           <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-link"/></svg></span>
           <span class="menu-card__text">
-            <span class="menu-card__title">Maksulinkit</span>
-            <span class="menu-card__desc">Luo MobilePay-linkki, QR-koodi ja maksuohje tapahtuman maksuille.</span>
+            <span class="menu-card__title" data-t="menu.linksTitle"></span>
+            <span class="menu-card__desc" data-t="menu.linksText"></span>
           </span>
           <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
         </a>
       </div>
     </section>
     <section class="menu-group">
-      <h2 class="menu-group__title">Seuraa maksuja</h2>
+      <h2 class="menu-group__title" data-t="menu.follow"></h2>
       <div class="menu">
         <a class="menu-card" href="#/maksuvalvonta">
           <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
           <span class="menu-card__text">
-            <span class="menu-card__title">Maksuvalvonta</span>
-            <span class="menu-card__desc">Tarkista, ketkä ilmoittautuneista ovat maksaneet, ja kopioi muistutukset.</span>
+            <span class="menu-card__title" data-t="menu.taxmanTitle"></span>
+            <span class="menu-card__desc" data-t="menu.taxmanText"></span>
           </span>
           <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
         </a>
         <a class="menu-card" href="#/perinta">
           <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-bookmark"/></svg></span>
           <span class="menu-card__text">
-            <span class="menu-card__title">Perintä <span class="badge" data-tone="neutral" id="menu-debts"></span></span>
-            <span class="menu-card__desc">Muista, keneltä odotat maksua ja milloin otit yhteyttä.</span>
+            <span class="menu-card__title"><span data-t="menu.debtsTitle"></span> <span class="badge" data-tone="neutral" id="menu-debts"></span></span>
+            <span class="menu-card__desc" data-t="menu.debtsText"></span>
           </span>
           <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
         </a>
       </div>
     </section>
     <section class="menu-group">
-      <h2 class="menu-group__title">Tee kirjanpito</h2>
+      <h2 class="menu-group__title" data-t="menu.book"></h2>
       <div class="menu">
         <a class="menu-card" href="#/kirjanpito">
           <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-book"/></svg></span>
           <span class="menu-card__text">
-            <span class="menu-card__title">Kirjanpito</span>
-            <span class="menu-card__desc">Muuta MobilePay-raportit kirjanpitoon tuotavaksi aineistoksi.</span>
+            <span class="menu-card__title" data-t="menu.bookkeepingTitle"></span>
+            <span class="menu-card__desc" data-t="menu.bookkeepingText"></span>
           </span>
           <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
         </a>
@@ -155,8 +155,8 @@
         <a class="menu-card" href="#/ohje">
           <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-help"/></svg></span>
           <span class="menu-card__text">
-            <span class="menu-card__title">Käyttöohje</span>
-            <span class="menu-card__desc">Näin teet kuukauden kirjanpidon ja maksulinkit – myös vianmääritys.</span>
+            <span class="menu-card__title" data-t="menu.guideTitle"></span>
+            <span class="menu-card__desc" data-t="menu.guideText"></span>
           </span>
           <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
         </a>
@@ -164,10 +164,10 @@
     </section>
   </main>
 
-  <main id="help-view" class="container page help" tabindex="-1" hidden aria-label="Käyttöohje">
+  <main id="help-view" class="container page help" tabindex="-1" hidden data-t-aria-label="help.label">
     <p class="help__version" id="help-version"></p>
     <nav class="help__toc panel" aria-labelledby="help-toc-title">
-      <h2 class="help__toc-title" id="help-toc-title">Sisällys</h2>
+      <h2 class="help__toc-title" id="help-toc-title" data-t="help.contents"></h2>
       <ol class="help__toc-list" id="help-toc"></ol>
     </nav>
     <article class="help__content" id="help-content"></article>
@@ -175,24 +175,24 @@
 
   <main id="main" class="container page" tabindex="-1" hidden>
     <div class="page-head">
-      <h1>Maksulinkit</h1>
-      <p>Valitse maksun kohde ja täytä summa. Saat MobilePay-linkin, QR-koodin ja maksuohjeen suomeksi ja englanniksi.</p>
-      <a class="page-head__help" href="#/ohje/maksulinkit"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+      <h1 data-t="links.title"></h1>
+      <p data-t="links.intro"></p>
+      <a class="page-head__help" data-t-href="links.guideHref"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span data-t="guide"></span></a>
     </div>
 
     <div class="workspace">
       <!-- Form -->
       <section class="panel" aria-labelledby="h-form">
         <header class="panel__head">
-          <h2 id="h-form">Maksun tiedot</h2>
+          <h2 id="h-form" data-t="links.details"></h2>
           <button type="button" class="btn btn--ghost btn--sm" id="reset-form">
-            <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Tyhjennä
+            <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg><span data-t="links.clear"></span>
           </button>
         </header>
 
         <form class="panel__body form" id="payment-form" novalidate>
           <div class="field span-2">
-            <label class="field__label" for="sales-point">Myyntipaikka</label>
+            <label class="field__label" for="sales-point" data-t="links.salesPoint"></label>
             <div class="select">
               <select class="input" id="sales-point"></select>
               <svg class="icon select__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
@@ -200,21 +200,21 @@
           </div>
 
           <div class="field span-2" id="custom-number-field" hidden>
-            <label class="field__label" for="custom-number">MobilePay-numero</label>
+            <label class="field__label" for="custom-number" data-t="links.customNumber"></label>
             <input class="input input--num" id="custom-number" type="text" inputmode="numeric" maxlength="6"
-                   placeholder="5–6 numeroa" autocomplete="off" aria-describedby="custom-number-error">
+                   data-t-placeholder="links.customNumberPlaceholder" autocomplete="off" aria-describedby="custom-number-error">
             <p class="field__msg field__msg--error" id="custom-number-error" aria-live="polite"></p>
           </div>
 
           <div class="field span-2">
-            <label class="field__label" for="target">Maksun kohde</label>
+            <label class="field__label" for="target" data-t="links.target"></label>
             <div class="target-row">
               <div class="select">
                 <select class="input" id="target" aria-describedby="target-info reference-error"></select>
                 <svg class="icon select__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
               </div>
-              <button type="button" class="btn btn--secondary" id="target-new" aria-label="Uusi tapahtuma">
-                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Uusi
+              <button type="button" class="btn btn--secondary" id="target-new" data-t-aria-label="links.newEventLabel">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-t="links.newEvent"></span>
               </button>
             </div>
             <p class="field__hint" id="target-info"></p>
@@ -222,30 +222,30 @@
           </div>
 
           <div class="field span-2" id="event-field" hidden>
-            <label class="field__label" for="event">Nimi</label>
-            <input class="input" id="event" type="text" placeholder="esim. Jäsenmaksu / Membership fee" autocomplete="off">
+            <label class="field__label" for="event" data-t="links.name"></label>
+            <input class="input" id="event" type="text" data-t-placeholder="links.namePlaceholder" autocomplete="off">
           </div>
 
           <div class="field">
-            <label class="field__label" for="amount">Summa</label>
+            <label class="field__label" for="amount" data-t="links.amount"></label>
             <div class="input-group">
-              <input class="input input--num" id="amount" type="text" inputmode="decimal" placeholder="15,00"
+              <input class="input input--num" id="amount" type="text" inputmode="decimal" data-t-placeholder="links.amountPlaceholder"
                      autocomplete="off" aria-describedby="amount-error">
-              <span class="input-group__addon" aria-hidden="true">EUR</span>
+              <span class="input-group__addon" aria-hidden="true" data-t="links.currency"></span>
             </div>
             <p class="field__msg field__msg--error" id="amount-error" aria-live="polite"></p>
           </div>
 
           <div class="field" id="due-field" hidden>
-            <label class="field__label" for="due">Eräpäivä <span class="field__optional">valinnainen</span></label>
+            <label class="field__label" for="due"><span data-t="links.due"></span> <span class="field__optional" data-t="optional"></span></label>
             <input class="input input--num" id="due" type="date">
           </div>
 
           <label class="check span-2" for="lock">
             <input id="lock" type="checkbox" checked>
             <span>
-              <span class="check__title">Lukitse viesti</span>
-              <span class="check__desc">Maksaja ei voi muuttaa viitettä. Summaa lukitus ei koske, joten täsmäytä tapahtuman kokonaissumma tilityksestä.</span>
+              <span class="check__title" data-t="links.lock"></span>
+              <span class="check__desc" data-t="links.lockText"></span>
             </span>
           </label>
         </form>
@@ -254,42 +254,42 @@
       <!-- Summary -->
       <section class="panel summary" aria-labelledby="h-summary">
         <header class="panel__head">
-          <h2 id="h-summary">Yhteenveto</h2>
-          <span class="badge" id="summary-status" data-tone="neutral">Keskeneräinen</span>
+          <h2 id="h-summary" data-t="summary.title"></h2>
+          <span class="badge" id="summary-status" data-tone="neutral" data-t="summary.incomplete"></span>
         </header>
 
         <div class="panel__body summary__body">
           <div class="summary__grid">
             <dl class="kv">
-              <div class="kv__row kv__row--lead"><dt>Summa</dt><dd id="s-amount">—</dd></div>
-              <div class="kv__row"><dt>Tapahtuma</dt><dd id="s-event">—</dd></div>
-              <div class="kv__row"><dt>Viite</dt><dd id="s-reference">—</dd></div>
-              <div class="kv__row"><dt>Eräpäivä</dt><dd id="s-due">—</dd></div>
-              <div class="kv__row"><dt>MobilePay-numero</dt><dd id="s-number">—</dd></div>
-              <div class="kv__row"><dt>Viestin lukitus</dt><dd id="s-lock">—</dd></div>
+              <div class="kv__row kv__row--lead"><dt data-t="summary.amount"></dt><dd id="s-amount">—</dd></div>
+              <div class="kv__row"><dt data-t="summary.event"></dt><dd id="s-event">—</dd></div>
+              <div class="kv__row"><dt data-t="summary.reference"></dt><dd id="s-reference">—</dd></div>
+              <div class="kv__row"><dt data-t="summary.due"></dt><dd id="s-due">—</dd></div>
+              <div class="kv__row"><dt data-t="summary.number"></dt><dd id="s-number">—</dd></div>
+              <div class="kv__row"><dt data-t="summary.lock"></dt><dd id="s-lock">—</dd></div>
             </dl>
             <figure class="qr" id="qr" data-empty="true">
-              <span class="qr__placeholder">QR-koodi syntyy, kun tiedot ovat valmiit.</span>
+              <span class="qr__placeholder" data-t="summary.qrPlaceholder"></span>
             </figure>
           </div>
 
           <div class="field">
-            <span class="field__label" id="link-label">Maksulinkki</span>
-            <p class="code" id="payment-link" aria-labelledby="link-label" data-empty="true">Valitse myyntipaikka ja maksun kohde ja syötä summa.</p>
+            <span class="field__label" id="link-label" data-t="summary.link"></span>
+            <p class="code" id="payment-link" aria-labelledby="link-label" data-empty="true" data-t="summary.linkPlaceholder"></p>
           </div>
 
           <div class="toolbar">
             <button type="button" class="btn btn--primary" id="copy-link" disabled>
-              <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Kopioi linkki
+              <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-t="summary.copyLink"></span>
             </button>
             <a class="btn btn--secondary" id="test-link" href="#" target="_blank" rel="noopener" aria-disabled="true" tabindex="-1">
-              <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>Testaa linkki
+              <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg><span data-t="summary.testLink"></span>
             </a>
             <button type="button" class="btn btn--secondary" id="download-qr" disabled>
-              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Lataa QR
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-t="summary.downloadQr"></span>
             </button>
             <button type="button" class="btn btn--secondary" id="save-link" disabled>
-              <svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>Tallenna
+              <svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg><span data-t="summary.save"></span>
             </button>
           </div>
         </div>
@@ -300,26 +300,26 @@
     <section class="panel" aria-labelledby="h-instructions">
       <header class="panel__head">
         <div class="panel__titles">
-          <h2 id="h-instructions">Maksuohje ilmoittautuneille</h2>
-          <p class="panel__desc">Liitä sähköpostiin: muotoilu, maksupainike ja tilitiedot säilyvät.</p>
+          <h2 id="h-instructions" data-t="instructions.title"></h2>
+          <p class="panel__desc" data-t="instructions.intro"></p>
         </div>
         <div class="panel__actions">
           <a class="btn btn--ghost btn--sm" href="#/asetukset/pohja">
-            <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>Muokkaa pohjaa
+            <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg><span data-t="instructions.editTemplate"></span>
           </a>
           <fieldset class="segmented segmented--text" id="instructions-view">
-            <legend class="sr-only">Näkymä</legend>
-            <label><input type="radio" name="instructions-view" value="email" checked>Sähköposti</label>
-            <label><input type="radio" name="instructions-view" value="text">Teksti</label>
+            <legend class="sr-only" data-t="instructions.view"></legend>
+            <label><input type="radio" name="instructions-view" value="email" checked><span data-t="instructions.email"></span></label>
+            <label><input type="radio" name="instructions-view" value="text"><span data-t="instructions.text"></span></label>
           </fieldset>
           <button type="button" class="btn btn--primary" id="copy-instructions" disabled>
-            <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Kopioi maksuohje
+            <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-t="instructions.copy"></span>
           </button>
         </div>
       </header>
       <div class="panel__body instructions__body">
-        <div class="email-preview" id="instructions-preview" aria-label="Sähköpostin esikatselu" role="document" data-empty="true"></div>
-        <textarea class="textarea" id="instructions" readonly aria-label="Maksuohje pelkkänä tekstinä" hidden></textarea>
+        <div class="email-preview" id="instructions-preview" data-t-aria-label="instructions.emailLabel" role="document" data-empty="true"></div>
+        <textarea class="textarea" id="instructions" readonly data-t-aria-label="instructions.textLabel" hidden></textarea>
       </div>
     </section>
 
@@ -327,8 +327,8 @@
     <section class="panel saved" aria-labelledby="h-saved">
       <header class="panel__head">
         <div class="panel__titles">
-          <h2 id="h-saved">Tallennetut linkit <span class="count" id="saved-count">0</span></h2>
-          <p class="panel__desc">Lista säilyy vain tällä koneella.</p>
+          <h2 id="h-saved"><span data-t="saved.title"></span> <span class="count" id="saved-count">0</span></h2>
+          <p class="panel__desc" data-t="saved.intro"></p>
         </div>
       </header>
       <div class="panel__body panel__body--flush" id="saved-list"></div>
@@ -338,16 +338,16 @@
   <!-- Vakioviitteet; the lists are filled in by its own view module -->
   <main id="references-view" class="container page" tabindex="-1" hidden aria-labelledby="references-title">
     <div class="page-head">
-      <h1 id="references-title">Vakioviitteet</h1>
-      <p>Kirjanpito-ohjelman antamat vakioviitteet ja niiden tapahtumat. Maksulinkit ja Maksuvalvonta käyttävät niitä.</p>
-      <a class="page-head__help" href="#/ohje/vakioviitteet"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+      <h1 id="references-title" data-t="references.title"></h1>
+      <p data-t="references.intro"></p>
+      <a class="page-head__help" data-t-href="references.guideHref"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span data-t="guide"></span></a>
     </div>
 
     <section class="panel" aria-labelledby="rf-title">
       <header class="panel__head">
-        <h2 id="rf-title" tabindex="-1">Viitteet ja tapahtumat</h2>
+        <h2 id="rf-title" tabindex="-1" data-t="references.listTitle"></h2>
         <button type="button" class="btn btn--primary" id="rf-new">
-          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Uusi vakioviite
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-t="references.newReference"></span>
         </button>
       </header>
       <div id="rf-list"></div>
@@ -365,34 +365,34 @@
   <!-- Bookkeeping tool; filled in by its own view module -->
   <main id="bookkeeping-view" class="container page" tabindex="-1" hidden aria-labelledby="bookkeeping-title">
     <div class="page-head">
-      <h1 id="bookkeeping-title">Kirjanpito</h1>
-      <p>Pudota tähän kuukauden OP:n tiliote ja MobilePayn raportit (CSV). Sovellus täsmäyttää tilitykset ja puhdistaa tiliotteen.</p>
-      <p class="page-head__privacy">Tiedostoja ei tallenneta. Ne unohdetaan, kun poistut tältä sivulta.</p>
-      <a class="page-head__help" href="#/ohje/kirjanpito"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+      <h1 id="bookkeeping-title" data-t="bookkeeping.title"></h1>
+      <p data-t="bookkeeping.intro"></p>
+      <p class="page-head__privacy" data-t="bookkeeping.privacy"></p>
+      <a class="page-head__help" data-t-href="bookkeeping.guideHref"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span data-t="guide"></span></a>
     </div>
 
     <section class="panel bk-noprint" aria-labelledby="bk-intake-title">
       <div class="panel__head">
-        <h2 id="bk-intake-title">Tiedostot</h2>
+        <h2 id="bk-intake-title" data-t="files.title"></h2>
         <button class="btn btn--ghost btn--sm" type="button" id="bk-clear" hidden>
-          <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Tyhjennä
+          <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg><span data-t="files.clear"></span>
         </button>
       </div>
       <div class="panel__body bk-intake">
         <div class="dropzone" id="bk-drop">
           <svg class="icon dropzone__icon" aria-hidden="true"><use href="#i-upload"/></svg>
-          <p class="dropzone__title">Pudota CSV-tiedostot tähän</p>
-          <p class="dropzone__text">tai valitse ne koneelta</p>
-          <button class="btn btn--secondary" type="button" id="bk-pick">Valitse tiedostot</button>
-          <input type="file" id="bk-input" multiple accept=".csv,text/csv" hidden aria-label="Valitse CSV-tiedostot">
+          <p class="dropzone__title" data-t="bookkeeping.drop"></p>
+          <p class="dropzone__text" data-t="files.orChoose"></p>
+          <button class="btn btn--secondary" type="button" id="bk-pick" data-t="files.choose"></button>
+          <input type="file" id="bk-input" multiple accept=".csv,text/csv" hidden data-t-aria-label="files.chooseCsv">
         </div>
-        <ul class="file-list" id="bk-files" aria-label="Lisätyt tiedostot"></ul>
+        <ul class="file-list" id="bk-files" data-t-aria-label="files.added"></ul>
       </div>
     </section>
 
     <section class="panel" id="bk-summary" aria-labelledby="bk-summary-title" aria-live="polite" hidden>
       <div class="panel__head">
-        <h2 id="bk-summary-title">Yhteenveto</h2>
+        <h2 id="bk-summary-title" data-t="bookkeeping.summary"></h2>
       </div>
       <div class="panel__body" id="bk-summary-body"></div>
     </section>
@@ -403,42 +403,42 @@
   <!-- Maksuvalvonta; filled in by its own view module -->
   <main id="taxman-view" class="container page" tabindex="-1" hidden aria-labelledby="taxman-title">
     <div class="page-head">
-      <h1 id="taxman-title">Maksuvalvonta</h1>
-      <p>Valitse tapahtumat, joiden eräpäivä on mennyt, ja pudota maksut ja ilmoittautumiset. Sovellus kertoo, ketkä ovat maksaneet ja keneltä maksu pitää periä.</p>
-      <p class="page-head__privacy">Tiedostoja ei tallenneta. Ne unohdetaan, kun poistut tältä sivulta. Sovellus muistaa käsin tekemäsi päätökset, kunnes merkitset tapahtuman tarkistetuksi, sekä ilmoittautumisten mäppäyksen ja joidenkin käytettyjen maksujen tunnisteet (ilman nimiä). Perintään siirretyt ihmiset säilyvät, kunnes suljet tapauksen.</p>
-      <a class="page-head__help" href="#/ohje/maksuvalvonta"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+      <h1 id="taxman-title" data-t="taxman.title"></h1>
+      <p data-t="taxman.intro"></p>
+      <p class="page-head__privacy" data-t="taxman.privacy"></p>
+      <a class="page-head__help" data-t-href="taxman.guideHref"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span data-t="guide"></span></a>
     </div>
 
     <section class="panel" aria-labelledby="tx-events-title">
       <div class="panel__head">
-        <h2 id="tx-events-title" tabindex="-1">1. Valitse tapahtumat</h2>
+        <h2 id="tx-events-title" tabindex="-1" data-t="taxman.events"></h2>
       </div>
       <div class="panel__body" id="tx-events"></div>
     </section>
 
     <section class="panel" aria-labelledby="tx-range-title">
       <div class="panel__head">
-        <h2 id="tx-range-title">2. Lataa tiedostot</h2>
+        <h2 id="tx-range-title" data-t="taxman.range"></h2>
       </div>
       <div class="panel__body" id="tx-range"></div>
     </section>
 
     <section class="panel bk-noprint" aria-labelledby="tx-intake-title">
       <div class="panel__head">
-        <h2 id="tx-intake-title">3. Pudota tiedostot</h2>
+        <h2 id="tx-intake-title" data-t="taxman.drop"></h2>
         <button class="btn btn--ghost btn--sm" type="button" id="tx-clear" hidden>
-          <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Tyhjennä
+          <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg><span data-t="files.clear"></span>
         </button>
       </div>
       <div class="panel__body bk-intake">
         <div class="dropzone" id="tx-drop">
           <svg class="icon dropzone__icon" aria-hidden="true"><use href="#i-upload"/></svg>
-          <p class="dropzone__title">Pudota OP:n ja MobilePayn CSV-tiedostot tähän</p>
-          <p class="dropzone__text">tai valitse ne koneelta</p>
-          <button class="btn btn--secondary" type="button" id="tx-pick">Valitse tiedostot</button>
-          <input type="file" id="tx-input" multiple accept=".csv,text/csv" hidden aria-label="Valitse CSV-tiedostot">
+          <p class="dropzone__title" data-t="taxman.dropHere"></p>
+          <p class="dropzone__text" data-t="files.orChoose"></p>
+          <button class="btn btn--secondary" type="button" id="tx-pick" data-t="files.choose"></button>
+          <input type="file" id="tx-input" multiple accept=".csv,text/csv" hidden data-t-aria-label="files.chooseCsv">
         </div>
-        <ul class="file-list" id="tx-files" aria-label="Lisätyt tiedostot"></ul>
+        <ul class="file-list" id="tx-files" data-t-aria-label="files.added"></ul>
         <div class="tx-registrations" id="tx-registrations"></div>
       </div>
     </section>
@@ -451,13 +451,13 @@
   <!-- Perintä; filled in by its own view module -->
   <main id="debts-view" class="container page" tabindex="-1" hidden aria-labelledby="debts-title">
     <div class="page-head">
-      <h1 id="debts-title" tabindex="-1">Perintä</h1>
-      <p>Ihmiset, joiden maksua odotat. Etsi maksu MobilePaysta tai OP:sta ja merkitse se maksetuksi. Silloin tapauksen tiedot poistetaan.</p>
+      <h1 id="debts-title" tabindex="-1" data-t="debts.title"></h1>
+      <p data-t="debts.intro"></p>
       <p class="dt-total" id="dt-total"></p>
-      <a class="page-head__help" href="#/ohje/perintä"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
-      <a class="page-head__help" href="#/maksuvalvonta" id="dt-back" hidden><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>Takaisin Maksuvalvontaan</a>
+      <a class="page-head__help" data-t-href="debts.guideHref"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span data-t="guide"></span></a>
+      <a class="page-head__help" href="#/maksuvalvonta" id="dt-back" hidden><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span data-t="debts.back"></span></a>
     </div>
-    <div class="panel dt-tools bk-noprint" id="dt-tools" role="group" aria-label="Valitut" hidden></div>
+    <div class="panel dt-tools bk-noprint" id="dt-tools" role="group" data-t-aria-label="debts.selected" hidden></div>
     <div id="dt-list"></div>
   </main>
 
@@ -465,19 +465,19 @@
   <main id="settings-view" class="container page settings-page" tabindex="-1" hidden aria-labelledby="settings-title">
     <div class="page-head">
       <a class="btn btn--ghost btn--sm back-link" href="#/" id="settings-back">
-        <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>Takaisin
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span data-t="settings.back"></span>
       </a>
-      <h1 id="settings-title">Asetukset</h1>
-      <p id="settings-intro">Yhdistyksen tiedot, myyntipaikat ja ulkoasu. Asetukset tallentuvat vain tälle koneelle.</p>
+      <h1 id="settings-title" data-t="settings.title"></h1>
+      <p id="settings-intro" data-t="settings.intro"></p>
     </div>
 
     <div class="callout" id="import-callout" hidden>
       <div>
-        <p class="callout__title">Onko sinulla tiedosto edelliseltä käyttäjältä?</p>
-        <p class="callout__text">Jos edellinen käyttäjä vei tiedot tiedostoon, tuo ne tästä, niin kaikki on valmiina.</p>
+        <p class="callout__title" data-t="settings.importTitle"></p>
+        <p class="callout__text" data-t="settings.importText"></p>
       </div>
       <button type="button" class="btn btn--secondary" data-action="import">
-        <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo tiedot
+        <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-t="settings.importData"></span>
       </button>
     </div>
 
@@ -485,25 +485,25 @@
       <section class="panel" aria-labelledby="h-org">
         <header class="panel__head">
           <div class="panel__titles">
-            <h2 id="h-org">Yhdistys</h2>
-            <p class="panel__desc">Näkyy maksuohjeessa tilisiirron tietoina.</p>
+            <h2 id="h-org" data-t="settings.organisation"></h2>
+            <p class="panel__desc" data-t="settings.organisationText"></p>
           </div>
         </header>
         <div class="panel__body form">
           <div class="field span-2">
-            <label class="field__label" for="org-name">Yhdistyksen nimi</label>
-            <input class="input" id="org-name" type="text" autocomplete="organization" placeholder="esim. Esimerkkikilta ry" aria-describedby="err-name">
+            <label class="field__label" for="org-name" data-t="settings.name"></label>
+            <input class="input" id="org-name" type="text" autocomplete="organization" data-t-placeholder="settings.namePlaceholder" aria-describedby="err-name">
             <p class="field__msg field__msg--error" id="err-name"></p>
           </div>
           <div class="field">
-            <label class="field__label" for="org-iban">Tilinumero (IBAN)</label>
-            <input class="input input--num" id="org-iban" type="text" autocomplete="off" spellcheck="false" placeholder="FI00 0000 0000 0000 00" aria-describedby="err-iban">
+            <label class="field__label" for="org-iban" data-t="settings.iban"></label>
+            <input class="input input--num" id="org-iban" type="text" autocomplete="off" spellcheck="false" data-t-placeholder="settings.ibanPlaceholder" aria-describedby="err-iban">
             <p class="field__msg field__msg--error" id="err-iban"></p>
           </div>
           <div class="field">
-            <label class="field__label" for="org-bic">BIC <span class="field__optional">valinnainen</span></label>
-            <input class="input input--num" id="org-bic" type="text" autocomplete="off" spellcheck="false" placeholder="esim. OKOYFIHH" aria-describedby="bic-hint err-bic">
-            <p class="field__hint" id="bic-hint">Tarvitaan ulkomaisiin maksuihin.</p>
+            <label class="field__label" for="org-bic"><span data-t="settings.bic"></span> <span class="field__optional" data-t="optional"></span></label>
+            <input class="input input--num" id="org-bic" type="text" autocomplete="off" spellcheck="false" data-t-placeholder="settings.bicPlaceholder" aria-describedby="bic-hint err-bic">
+            <p class="field__hint" id="bic-hint" data-t="settings.bicHint"></p>
             <p class="field__msg field__msg--error" id="err-bic"></p>
           </div>
         </div>
@@ -512,14 +512,14 @@
       <section class="panel" aria-labelledby="h-sp">
         <header class="panel__head">
           <div class="panel__titles">
-            <h2 id="h-sp">MobilePay-myyntipaikat</h2>
-            <p class="panel__desc">Lyhytnumerot, joihin maksulinkit ohjaavat. Löytyvät MobilePay-yritysportaalista.</p>
+            <h2 id="h-sp" data-t="settings.salesPoints"></h2>
+            <p class="panel__desc" data-t="settings.salesPointsText"></p>
           </div>
         </header>
         <div class="panel__body">
           <div class="sp-list" id="sp-list"></div>
           <button type="button" class="btn btn--secondary btn--sm" id="sp-add">
-            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Lisää myyntipaikka
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-t="settings.addSalesPoint"></span>
           </button>
         </div>
       </section>
@@ -527,13 +527,13 @@
       <section class="panel" aria-labelledby="h-look">
         <header class="panel__head">
           <div class="panel__titles">
-            <h2 id="h-look">Ulkoasu</h2>
-            <p class="panel__desc">Korostusväri näkyy painikkeissa ja maksuohjeen maksupainikkeessa. Vaalean ja tumman tilan voi vaihtaa yläpalkista.</p>
+            <h2 id="h-look" data-t="settings.look"></h2>
+            <p class="panel__desc" data-t="settings.lookText"></p>
           </div>
         </header>
         <div class="panel__body">
           <fieldset class="swatches" id="accent-picker">
-            <legend class="sr-only">Korostusväri</legend>
+            <legend class="sr-only" data-t="settings.accent"></legend>
           </fieldset>
         </div>
       </section>
@@ -541,35 +541,35 @@
       <details class="panel template-panel" id="template-panel">
         <summary class="panel__head">
           <div class="panel__titles">
-            <h2>Maksuohjepohja <span class="field__optional">valinnainen</span></h2>
-            <p class="panel__desc">Muokkaa maksuohjeen tekstiä. Oletuspohja on suomeksi ja englanniksi.</p>
+            <h2><span data-t="settings.template"></span> <span class="field__optional" data-t="optional"></span></h2>
+            <p class="panel__desc" data-t="settings.templateText"></p>
           </div>
           <svg class="icon template-panel__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
         </summary>
         <div class="panel__body template-editor">
           <div class="template-editor__edit">
-            <div class="chips" id="tpl-chips" aria-label="Lisää kenttä"></div>
-            <textarea class="textarea textarea--code" id="tpl-input" spellcheck="false" aria-label="Maksuohjepohja" aria-describedby="tpl-issues"></textarea>
+            <div class="chips" id="tpl-chips" data-t-aria-label="settings.addField"></div>
+            <textarea class="textarea textarea--code" id="tpl-input" spellcheck="false" data-t-aria-label="settings.template" aria-describedby="tpl-issues"></textarea>
             <ul class="tpl-issues" id="tpl-issues" aria-live="polite"></ul>
             <dl class="syntax">
-              <div><dt><code># Otsikko</code></dt><dd>Otsikko</dd></div>
-              <div><dt><code>## Väliotsikko</code></dt><dd>Väliotsikko</dd></div>
-              <div><dt><code>**teksti**</code></dt><dd>Lihavointi</dd></div>
-              <div><dt><code>- Nimi: arvo</code></dt><dd>Tietotaulukon rivi</dd></div>
-              <div><dt><code>&gt; teksti</code></dt><dd>Pieni harmaa huomautus</dd></div>
-              <div><dt><code>---</code></dt><dd>Erotinviiva</dd></div>
-              <div><dt><code>[ … ]</code></dt><dd>Näytetään vain, jos sen kentillä on arvo</dd></div>
+              <div><dt><code data-t="syntax.headingExample"></code></dt><dd data-t="syntax.heading"></dd></div>
+              <div><dt><code data-t="syntax.subheadingExample"></code></dt><dd data-t="syntax.subheading"></dd></div>
+              <div><dt><code data-t="syntax.boldExample"></code></dt><dd data-t="syntax.bold"></dd></div>
+              <div><dt><code data-t="syntax.rowExample"></code></dt><dd data-t="syntax.row"></dd></div>
+              <div><dt><code data-t="syntax.noteExample"></code></dt><dd data-t="syntax.note"></dd></div>
+              <div><dt><code>---</code></dt><dd data-t="syntax.divider"></dd></div>
+              <div><dt><code>[ … ]</code></dt><dd data-t="syntax.optional"></dd></div>
             </dl>
-            <p class="field__hint">Rivi, jonka kenttä on tyhjä (esim. ei eräpäivää), jätetään pois automaattisesti.</p>
+            <p class="field__hint" data-t="syntax.hint"></p>
             <div>
               <button type="button" class="btn btn--ghost btn--sm" id="tpl-reset">
-                <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Palauta oletuspohja
+                <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg><span data-t="settings.resetTemplate"></span>
               </button>
             </div>
           </div>
           <div class="template-editor__preview">
-            <p class="field__label">Esikatselu <span class="field__optional">esimerkkimaksulla</span></p>
-            <div class="email-preview" id="tpl-preview" role="document" aria-label="Pohjan esikatselu"></div>
+            <p class="field__label"><span data-t="settings.preview"></span> <span class="field__optional" data-t="settings.previewNote"></span></p>
+            <div class="email-preview" id="tpl-preview" role="document" data-t-aria-label="settings.previewLabel"></div>
           </div>
         </div>
       </details>
@@ -577,42 +577,42 @@
       <details class="panel template-panel" id="bookkeeping-panel">
         <summary class="panel__head">
           <div class="panel__titles">
-            <h2>Kirjanpito <span class="field__optional">valinnainen</span></h2>
-            <p class="panel__desc">Tunnistussäännöt ja sarakenimet. Muuta vain, jos MobilePayn tai OP:n tiedostot muuttuvat.</p>
+            <h2><span data-t="bookkeepingSettings.title"></span> <span class="field__optional" data-t="optional"></span></h2>
+            <p class="panel__desc" data-t="bookkeepingSettings.intro"></p>
           </div>
           <svg class="icon template-panel__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
         </summary>
         <div class="panel__body bk-form">
           <div class="field">
-            <label class="field__label" for="bk-payer-names">Maksajan nimet (yksi per rivi)</label>
+            <label class="field__label" for="bk-payer-names" data-t="bookkeepingSettings.payerNames"></label>
             <textarea class="textarea" id="bk-payer-names" rows="3" spellcheck="false" data-field="bk:payerNames"></textarea>
             <p class="field__msg field__msg--error" data-error="bk:payerNames"></p>
           </div>
           <div class="field">
-            <label class="field__label" for="bk-explanation">Tiliotteen selitys</label>
+            <label class="field__label" for="bk-explanation" data-t="bookkeepingSettings.explanation"></label>
             <input class="input" id="bk-explanation" type="text" autocomplete="off" data-field="bk:statementExplanation">
             <p class="field__msg field__msg--error" data-error="bk:statementExplanation"></p>
           </div>
           <div class="field">
-            <label class="field__label" for="bk-pattern">Tilitysviitteen rakenne</label>
+            <label class="field__label" for="bk-pattern" data-t="bookkeepingSettings.pattern"></label>
             <input class="input input--mono" id="bk-pattern" type="text" spellcheck="false" autocomplete="off" data-field="bk:referencePattern">
-            <p class="field__hint"><span>Säännöllinen lauseke. Ryhmä <code>(?&lt;myyntipaikka&gt;…)</code> on pakollinen, <code>(?&lt;paiva&gt;…)</code> (PPKKVV) valinnainen.</span></p>
+            <p class="field__hint"><span><span data-t="bookkeepingSettings.patternStart"></span> <code>(?&lt;myyntipaikka&gt;…)</code> <span data-t="bookkeepingSettings.patternRequired"></span> <code>(?&lt;paiva&gt;…)</code> <span data-t="bookkeepingSettings.patternOptional"></span></span></p>
             <p class="field__msg field__msg--error" data-error="bk:referencePattern"></p>
           </div>
           <label class="check" for="bk-ignore-spaces">
             <input id="bk-ignore-spaces" type="checkbox">
-            <span><span class="check__title">Poista välilyönnit</span></span>
+            <span><span class="check__title" data-t="bookkeepingSettings.ignoreSpaces"></span></span>
           </label>
           <label class="check" for="bk-ignore-zeros">
             <input id="bk-ignore-zeros" type="checkbox">
-            <span><span class="check__title">Poista etunollat</span></span>
+            <span><span class="check__title" data-t="bookkeepingSettings.ignoreZeros"></span></span>
           </label>
-          <fieldset class="bk-group"><legend class="field__label">Rivityypit (MobilePayn raportti)</legend><div class="bk-grid" id="bk-types"></div></fieldset>
-          <fieldset class="bk-group"><legend class="field__label">OP:n tiliote</legend><div class="bk-grid" id="bk-op"></div></fieldset>
-          <fieldset class="bk-group"><legend class="field__label">MobilePayn raportti</legend><div class="bk-grid" id="bk-mp"></div></fieldset>
+          <fieldset class="bk-group"><legend class="field__label" data-t="bookkeepingSettings.rowTypes"></legend><div class="bk-grid" id="bk-types"></div></fieldset>
+          <fieldset class="bk-group"><legend class="field__label" data-t="bookkeepingSettings.op"></legend><div class="bk-grid" id="bk-op"></div></fieldset>
+          <fieldset class="bk-group"><legend class="field__label" data-t="bookkeepingSettings.mobilePay"></legend><div class="bk-grid" id="bk-mp"></div></fieldset>
           <div>
             <button type="button" class="btn btn--ghost btn--sm" id="bk-reset">
-              <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Palauta oletukset
+              <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg><span data-t="settings.resetDefaults"></span>
             </button>
           </div>
         </div>
@@ -621,14 +621,14 @@
       <details class="panel template-panel" id="taxman-panel">
         <summary class="panel__head">
           <div class="panel__titles">
-            <h2>Maksuvalvonta <span class="field__optional">valinnainen</span></h2>
-            <p class="panel__desc">Maksuseuranta: myyntipaikka, sarakkeet ja viestipohjat. Muuta vain tarvittaessa.</p>
+            <h2><span data-t="taxmanSettings.title"></span> <span class="field__optional" data-t="optional"></span></h2>
+            <p class="panel__desc" data-t="taxmanSettings.intro"></p>
           </div>
           <svg class="icon template-panel__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
         </summary>
         <div class="panel__body bk-form">
           <div class="field">
-            <label class="field__label" for="tx-sales-point">Tapahtumamyynnin myyntipaikka</label>
+            <label class="field__label" for="tx-sales-point" data-t="taxmanSettings.salesPoint"></label>
             <div class="select">
               <select class="input" id="tx-sales-point" data-field="tx:salesPoint"></select>
               <svg class="icon select__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
@@ -639,35 +639,35 @@
             </div>
           </div>
           <div class="field">
-            <label class="field__label" for="tx-customer-name">MobilePayn sarake: asiakkaan nimi</label>
+            <label class="field__label" for="tx-customer-name" data-t="taxmanSettings.customerName"></label>
             <input class="input" id="tx-customer-name" type="text" autocomplete="off" data-field="tx:customerNameColumn">
             <p class="field__msg field__msg--error" data-error="tx:customerNameColumn"></p>
           </div>
           <div class="field">
-            <label class="field__label" for="tx-payment-id">MobilePayn sarake: maksun tunniste</label>
+            <label class="field__label" for="tx-payment-id" data-t="taxmanSettings.paymentId"></label>
             <input class="input" id="tx-payment-id" type="text" autocomplete="off" data-field="tx:paymentIdColumn">
             <p class="field__msg field__msg--error" data-error="tx:paymentIdColumn"></p>
           </div>
           <div class="field">
-            <label class="field__label" for="tx-reminder">Muistutuspohja</label>
-            <div class="chips" id="tx-reminder-chips" aria-label="Lisää kenttä muistutuspohjaan"></div>
+            <label class="field__label" for="tx-reminder" data-t="taxmanSettings.reminder"></label>
+            <div class="chips" id="tx-reminder-chips" data-t-aria-label="taxmanSettings.reminderFields"></div>
             <textarea class="textarea textarea--code" id="tx-reminder" rows="10" spellcheck="false" aria-describedby="tx-reminder-issues"></textarea>
             <ul class="tpl-issues" id="tx-reminder-issues" aria-live="polite"></ul>
           </div>
           <div class="field">
-            <label class="field__label" for="tx-collection">Perintäpohja</label>
-            <div class="chips" id="tx-collection-chips" aria-label="Lisää kenttä perintäpohjaan"></div>
+            <label class="field__label" for="tx-collection" data-t="taxmanSettings.collection"></label>
+            <div class="chips" id="tx-collection-chips" data-t-aria-label="taxmanSettings.collectionFields"></div>
             <textarea class="textarea textarea--code" id="tx-collection" rows="10" spellcheck="false" aria-describedby="tx-collection-issues"></textarea>
             <ul class="tpl-issues" id="tx-collection-issues" aria-live="polite"></ul>
           </div>
           <fieldset class="bk-group">
-            <legend class="field__label">Mäppäyspohjat</legend>
-            <p class="sp-empty" id="tx-mt-empty">Ei tallennettuja pohjia.</p>
+            <legend class="field__label" data-t="taxmanSettings.mappings"></legend>
+            <p class="sp-empty" id="tx-mt-empty" data-t="taxmanSettings.noMappings"></p>
             <ul class="tx-mt-list" id="tx-mt-list"></ul>
           </fieldset>
           <div>
             <button type="button" class="btn btn--ghost btn--sm" id="tx-reset">
-              <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Palauta oletukset
+              <svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg><span data-t="settings.resetDefaults"></span>
             </button>
           </div>
         </div>
@@ -676,28 +676,28 @@
       <section class="panel" aria-labelledby="h-backup">
         <header class="panel__head">
           <div class="panel__titles">
-            <h2 id="h-backup">Varmuuskopio</h2>
-            <p class="panel__desc">Siirrä tiedot toiselle koneelle tai seuraavalle rahastonhoitajalle.</p>
+            <h2 id="h-backup" data-t="settings.backup"></h2>
+            <p class="panel__desc" data-t="settings.backupText"></p>
           </div>
         </header>
         <div class="panel__body toolbar">
           <button type="button" class="btn btn--secondary" id="settings-export" aria-describedby="settings-export-note settings-export-debts">
-            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Vie tiedot
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-t="settings.exportData"></span>
           </button>
           <button type="button" class="btn btn--secondary" data-action="import">
-            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo tiedot
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-t="settings.importData"></span>
           </button>
-          <p class="field__hint" id="settings-export-note">Tiedostossa ovat asetukset, vakioviitteet, tapahtumat ja maksulinkit sekä niille kirjoitetut nimet. Maksuvalvonnan päätökset ja Perinnän tapaukset eivät ole mukana.</p>
+          <p class="field__hint" id="settings-export-note" data-t="settings.exportNote"></p>
           <p class="field__hint" id="settings-export-debts"></p>
         </div>
       </section>
     </form>
 
     <div class="savebar">
-      <p class="savebar__note">Tiedot tallentuvat vain tälle koneelle.</p>
+      <p class="savebar__note" data-t="settings.savedHere"></p>
       <div class="toolbar">
-        <a class="btn btn--secondary" href="#/" id="settings-cancel">Peruuta</a>
-        <button type="submit" form="settings-form" class="btn btn--primary" id="settings-save">Tallenna asetukset</button>
+        <a class="btn btn--secondary" href="#/" id="settings-cancel" data-t="settings.cancel"></a>
+        <button type="submit" form="settings-form" class="btn btn--primary" id="settings-save" data-t="settings.save"></button>
       </div>
     </div>
   </main>
@@ -710,15 +710,15 @@
       </header>
       <div class="panel__body form">
         <div class="field">
-          <label class="field__label" for="rd-number">Numero</label>
+          <label class="field__label" for="rd-number" data-t="referenceDialog.number"></label>
           <input class="input input--num" id="rd-number" type="text" inputmode="numeric" maxlength="24"
-                 placeholder="esim. 1834" autocomplete="off" aria-describedby="rd-number-hint rd-number-error">
-          <p class="field__hint" id="rd-number-hint">Kirjanpidosta, esim. Kitsas.</p>
+                 data-t-placeholder="referenceDialog.numberPlaceholder" autocomplete="off" aria-describedby="rd-number-hint rd-number-error">
+          <p class="field__hint" id="rd-number-hint" data-t="referenceDialog.numberHint"></p>
           <p class="field__msg field__msg--error" id="rd-number-error" aria-live="polite"></p>
         </div>
         <div class="field">
-          <label class="field__label" for="rd-name">Nimi</label>
-          <input class="input" id="rd-name" type="text" placeholder="esim. Pikkujoulut" autocomplete="off" aria-describedby="rd-name-error">
+          <label class="field__label" for="rd-name" data-t="referenceDialog.name"></label>
+          <input class="input" id="rd-name" type="text" data-t-placeholder="referenceDialog.namePlaceholder" autocomplete="off" aria-describedby="rd-name-error">
           <p class="field__msg field__msg--error" id="rd-name-error" aria-live="polite"></p>
         </div>
         <p class="field__msg field__msg--error span-2" id="rd-delete-error" aria-live="polite"></p>
@@ -726,10 +726,10 @@
       <footer class="dialog__foot">
         <div class="dialog__manage" id="rd-manage">
           <button type="button" class="btn btn--ghost" id="rd-archive"></button>
-          <button type="button" class="btn btn--ghost btn--danger" id="rd-delete">Poista</button>
+          <button type="button" class="btn btn--ghost btn--danger" id="rd-delete" data-t="dialog.remove"></button>
         </div>
-        <button type="button" class="btn btn--secondary" id="rd-cancel">Peruuta</button>
-        <button type="submit" class="btn btn--primary">Tallenna</button>
+        <button type="button" class="btn btn--secondary" id="rd-cancel" data-t="dialog.cancel"></button>
+        <button type="submit" class="btn btn--primary" data-t="dialog.save"></button>
       </footer>
     </form>
   </dialog>
@@ -742,7 +742,7 @@
       </header>
       <div class="panel__body form">
         <div class="field span-2">
-          <label class="field__label" for="ev-reference">Vakioviite</label>
+          <label class="field__label" for="ev-reference" data-t="eventDialog.reference"></label>
           <div class="select">
             <select class="input" id="ev-reference" aria-describedby="ev-reference-error"></select>
             <svg class="icon select__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
@@ -751,31 +751,31 @@
         </div>
         <div class="dialog__new span-2 form" id="ev-new-ref" hidden>
           <div class="field">
-            <label class="field__label" for="ev-number">Vakioviitteen numero</label>
+            <label class="field__label" for="ev-number" data-t="eventDialog.number"></label>
             <input class="input input--num" id="ev-number" type="text" inputmode="numeric" maxlength="24"
-                   placeholder="esim. 1834" autocomplete="off" aria-describedby="ev-number-hint ev-number-error">
-            <p class="field__hint" id="ev-number-hint">Kirjanpidosta, esim. Kitsas.</p>
+                   data-t-placeholder="referenceDialog.numberPlaceholder" autocomplete="off" aria-describedby="ev-number-hint ev-number-error">
+            <p class="field__hint" id="ev-number-hint" data-t="referenceDialog.numberHint"></p>
             <p class="field__msg field__msg--error" id="ev-number-error" aria-live="polite"></p>
           </div>
           <div class="field">
-            <label class="field__label" for="ev-ref-name">Vakioviitteen nimi</label>
-            <input class="input" id="ev-ref-name" type="text" placeholder="esim. Pikkujoulut" autocomplete="off" aria-describedby="ev-ref-name-error">
+            <label class="field__label" for="ev-ref-name" data-t="eventDialog.referenceName"></label>
+            <input class="input" id="ev-ref-name" type="text" data-t-placeholder="referenceDialog.namePlaceholder" autocomplete="off" aria-describedby="ev-ref-name-error">
             <p class="field__msg field__msg--error" id="ev-ref-name-error" aria-live="polite"></p>
           </div>
         </div>
         <div class="field span-2">
-          <label class="field__label" for="ev-name">Tapahtuman nimi</label>
-          <input class="input" id="ev-name" type="text" placeholder="esim. Pikkujoulut 2027 / Christmas party 2027" autocomplete="off" aria-describedby="ev-name-error">
+          <label class="field__label" for="ev-name" data-t="eventDialog.name"></label>
+          <input class="input" id="ev-name" type="text" data-t-placeholder="eventDialog.namePlaceholder" autocomplete="off" aria-describedby="ev-name-error">
           <p class="field__msg field__msg--error" id="ev-name-error" aria-live="polite"></p>
         </div>
         <div class="field">
-          <label class="field__label" for="ev-start">Aloituspäivä</label>
+          <label class="field__label" for="ev-start" data-t="eventDialog.start"></label>
           <input class="input input--num" id="ev-start" type="date" aria-describedby="ev-start-hint ev-start-error">
-          <p class="field__hint" id="ev-start-hint">Päivä, jona lähetät maksuohjeen.</p>
+          <p class="field__hint" id="ev-start-hint" data-t="eventDialog.startHint"></p>
           <p class="field__msg field__msg--error" id="ev-start-error" aria-live="polite"></p>
         </div>
         <div class="field">
-          <label class="field__label" for="ev-due">Eräpäivä <span class="field__optional">valinnainen</span></label>
+          <label class="field__label" for="ev-due"><span data-t="eventDialog.due"></span> <span class="field__optional" data-t="optional"></span></label>
           <input class="input input--num" id="ev-due" type="date" aria-describedby="ev-due-error">
           <p class="field__msg field__msg--error" id="ev-due-error" aria-live="polite"></p>
         </div>
@@ -783,13 +783,13 @@
           <input id="ev-attach" type="checkbox">
           <span>
             <span class="check__title" id="ev-attach-title"></span>
-            <span class="check__desc">Jos et liitä niitä, viitteen maksut ovat Maksuvalvonnassa aina ehdotuksia.</span>
+            <span class="check__desc" data-t="eventDialog.attachText"></span>
           </span>
         </label>
       </div>
       <footer class="dialog__foot">
-        <button type="button" class="btn btn--secondary" id="ev-cancel">Peruuta</button>
-        <button type="submit" class="btn btn--primary">Tallenna</button>
+        <button type="button" class="btn btn--secondary" id="ev-cancel" data-t="dialog.cancel"></button>
+        <button type="submit" class="btn btn--primary" data-t="dialog.save"></button>
       </footer>
     </form>
   </dialog>

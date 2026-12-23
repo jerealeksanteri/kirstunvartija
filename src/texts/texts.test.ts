@@ -12,10 +12,19 @@ const both = [
 ] as const;
 
 /** Keys of English texts that keep a Finnish name on purpose, such as a MobilePay column in brackets. */
-const ENGLISH_WITH_FINNISH: readonly string[] = [];
+const ENGLISH_WITH_FINNISH: readonly string[] = [
+  // The event name goes to the payers, so the example shows it in both languages.
+  'page.links.namePlaceholder',
+];
 
 /** Keys of texts that are the same in English as in Finnish on purpose, such as a name. */
-const SAME_IN_BOTH: readonly string[] = ['common.ok'];
+const SAME_IN_BOTH: readonly string[] = [
+  'common.ok',
+  'page.links.amountPlaceholder',
+  'page.links.currency',
+  'page.settings.ibanPlaceholder',
+  'page.settings.bic',
+];
 
 /** Keys of the texts that do not use the same values in both languages. */
 function differentValues(first: ReadonlyMap<string, string>, second: ReadonlyMap<string, string>): string[] {

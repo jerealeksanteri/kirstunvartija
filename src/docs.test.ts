@@ -11,6 +11,7 @@ import capabilities from '../src-tauri/capabilities/default.json?raw';
 import tauriConf from '../src-tauri/tauri.conf.json?raw';
 import { GUIDE_URL } from './config';
 import { headingSlug } from './ui/help/render';
+import { pageText } from './ui/page-texts';
 
 const appSources = import.meta.glob<string>(['./**/*.ts', '!./**/*.test.ts', '!./domain/bookkeeping/**'], { query: '?raw', import: 'default', eager: true });
 const wiki = import.meta.glob<string>('../docs/wiki/*.md', { query: '?raw', import: 'default', eager: true });
@@ -322,7 +323,7 @@ describe('docs/kayttoohje.md', () => {
   it('has a section for every Ohje link in the app', () => {
     const seen = new Map<string, number>();
     const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
-    const targets = [...page.matchAll(/href="#\/ohje\/([^"]+)"/g)].map((m) => m[1]!);
+    const targets = [...page.matchAll(/data-t-href="([^"]+)"/g)].map((m) => pageText(m[1]!).replace('#/ohje/', ''));
     expect(targets).toEqual(['maksulinkit', 'vakioviitteet', 'kirjanpito', 'maksuvalvonta', 'perintä']);
     expect(targets.filter((id) => !ids.has(id))).toEqual([]);
   });

@@ -77,6 +77,7 @@ src/
     debts/                  Perintä: view.ts, rows.ts (texts)
     references/             Vakioviitteet: view.ts, rows.ts (texts and order), dialog.ts
     help/                   render.ts (Markdown → HTML, heading slugs), view.ts
+    page-texts.ts           Fills index.html with the texts it names
     start-view.ts           The start-up error and its choices
     save-notice.ts          "Muutoksia ei voitu tallentaa", until the changes are written
     confirm.ts              askConfirm, the only way to ask a question, with an optional tick box
@@ -92,6 +93,8 @@ src-tauri/                  Desktop shell: tauri.conf.json, capabilities/default
 ## Texts
 
 `src/texts/index.ts` exports `texts`, the texts of the chosen language, and `language`. Both are live bindings: `setLanguage` reassigns them, and every module that imported them sees the new value. A value copied from them at module level would keep the old language, so a text is read inside a function, when it is used. The language is Finnish unless `setLanguage` has been called. The English areas are typed as `Texts[…]`, so the type check fails on a missing or extra text; see [User-facing messages](Development.md#user-facing-messages) for the rules.
+
+`index.html` has no texts of its own: an element names one in `data-t` (its text) or `data-t-aria-label`, `data-t-title`, `data-t-placeholder` or `data-t-href`, as a path under `texts.page`. `fillPage()` in [`src/ui/page-texts.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/page-texts.ts) puts them in and sets `<html lang>`, first thing in `main.ts`; `page-texts.test.ts` fails on a text written in the page.
 
 ## Domain and UI are separate
 
