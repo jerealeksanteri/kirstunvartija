@@ -74,6 +74,8 @@ function computer(old: Readonly<Record<string, unknown>> = OLD) {
     file,
     items,
     locked: false,
+    /** localStorage takes nothing new. */
+    full: false,
     stop: null as Stop | null,
     /** The steps of the latest start, in order. */
     steps: [] as string[],
@@ -98,7 +100,10 @@ function computer(old: Readonly<Record<string, unknown>> = OLD) {
 
       const storage = {
         getItem: (key: string) => items.get(key) ?? null,
-        setItem: (key: string, value: string) => void items.set(key, value),
+        setItem: (key: string, value: string) => {
+          if (machine.full) throw new Error('quota exceeded');
+          items.set(key, value);
+        },
         removeItem: (key: string) => void items.delete(key),
       } as Storage;
       const real = browserLegacy(storage);
@@ -196,7 +201,7 @@ async function lose(machine = mac): Promise<void> {
 }
 
 describe('startup states', () => {
-  it('new database, old data: migrates, then removes the names and writes the marker', async () => {
+  it('new database, old data: migrates, then writes the marker and removes the names', async () => {
     const before = oldData();
     const r = await mac.start();
     expect(r).toMatchObject({ ok: true, report: { refs: 1, events: 1, links: 3, skipped: 0, skippedRefs: [] } });
@@ -378,8 +383,8 @@ const POINTS = {
   'reading the counts back': 'select 2',
   'marking it done': 'batch 3',
   'loading the finished data': 'select 3',
-  'removing the old decisions': 'removeTaxman',
   'writing the marker': 'setMarker',
+  'removing the old decisions': 'removeTaxman',
   'marking the cleanup done': 'batch 4',
 };
 const cases = Object.entries(POINTS).flatMap(([point, step]) =>
@@ -405,6 +410,8 @@ describe('interrupted migration', () => {
     expect(oldData().slice(0, 2)).toEqual(before.slice(0, 2));
     if (!done) expect(oldData()).toEqual(before);
     if (!done) expect(mac.items.has(MARKER)).toBe(false);
+    // Without the marker a lost file would look like a first launch, so the decisions must still be there to move.
+    if (!mac.items.has(MARKER)) expect(oldData()).toEqual(before);
 
     mac.stop = null;
     const again = await mac.start();
@@ -415,7 +422,7 @@ describe('interrupted migration', () => {
     expect(await mac.meta('cleanup')).toBe('done');
   });
 
-  it.each(['removing the old decisions', 'writing the marker', 'marking the cleanup done'] as const)(
+  it.each(['writing the marker', 'removing the old decisions', 'marking the cleanup done'] as const)(
     'an error in %s does not keep the app from starting',
     async (point) => {
       mac.stop = { step: POINTS[point], when: 'before' };
@@ -423,6 +430,47 @@ describe('interrupted migration', () => {
       expect(await mac.meta('cleanup')).toBe('pending');
     },
   );
+
+  describe('stopped after the marker, before the old decisions are removed', () => {
+    let before: ReturnType<typeof oldData>;
+    beforeEach(async () => {
+      before = oldData();
+      mac.stop = { step: 'removeTaxman', when: 'before' };
+      await mac.start();
+      mac.stop = null;
+      expect(mac.items.has(MARKER)).toBe(true);
+      expect(oldData()).toEqual(before);
+    });
+
+    it('the next start finishes the cleanup', async () => {
+      expect(dataOf(await mac.start()).links).toHaveLength(3);
+      expect(mac.items.has(TAXMAN)).toBe(false);
+      expect(await mac.meta('cleanup')).toBe('done');
+    });
+
+    it('a file lost at that point is missing, and restore brings the decisions too', async () => {
+      mac.close();
+      rmSync(mac.file);
+      expect(await mac.start()).toMatchObject({ ok: false, failure: { kind: 'missing', canRestore: true } });
+      expect(oldData()).toEqual(before);
+      const { taxman: moved, events } = dataOf(await mac.start('restore'));
+      expect(moved).toEqual({ version: 1, decisions: { [events[0]!.id]: [assign, resolve] }, mappings: { [events[0]!.id]: mapping } });
+      expect(mac.items.has(TAXMAN)).toBe(false);
+    });
+  });
+
+  it('a marker that cannot be written keeps the old decisions, and the next start tries again', async () => {
+    const before = oldData();
+    mac.full = true;
+    expect(dataOf(await mac.start()).links).toHaveLength(3);
+    expect(mac.steps).not.toContain('removeTaxman');
+    expect(oldData()).toEqual(before);
+    expect(await mac.meta('cleanup')).toBe('pending');
+    mac.full = false;
+    await mac.start();
+    expect(mac.items.has(MARKER)).toBe(true);
+    expect(mac.items.has(TAXMAN)).toBe(false);
+  });
 
   it.each(['settings', 'standard_refs', 'events', 'links', 'decisions', 'mappings'])(
     'counts that differ after writing (%s): kind migration, old data untouched, next start tries again',

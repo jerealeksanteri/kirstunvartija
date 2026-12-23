@@ -79,8 +79,9 @@ async function writeFirstData(db: Db, data: AppData, report: MigrationReport | n
 async function finishCleanup(db: Db, legacy: LegacyStorage, marker: boolean): Promise<void> {
   try {
     if ((await readMeta(db, 'cleanup')) === 'pending') {
-      legacy.removeTaxman();
+      // The marker first: with the decisions gone and no marker, a lost file would look like a first launch.
       legacy.setMarker();
+      legacy.removeTaxman();
       await db.batch([metaStatement('cleanup', 'done')]);
     } else if (!marker) legacy.setMarker();
   } catch (error) {

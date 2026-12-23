@@ -624,7 +624,7 @@ The harness uses a temporary database file through `openNodeDb(path)`, so "close
 
 ```ts
 describe('startup states', () => {
-  it('new database, old data: migrates, then removes the names and writes the marker', async () => {
+  it('new database, old data: migrates, then writes the marker and removes the names', async () => {
     const r = await start(deps);
     expect(r).toMatchObject({ ok: true, report: { refs: 1, events: 1, links: 3, skipped: 0, skippedRefs: [] } });
     expect(legacy.has('mph-taxman-v1')).toBe(false);
@@ -647,7 +647,7 @@ describe('interrupted migration', () => {
   // Each case: stop there, then start again normally. The second start must give the same data as an uninterrupted one.
   it.each([
     'creating the schema', 'writing the rows', 'reading the counts back', 'marking it done',
-    'removing the old decisions', 'writing the marker', 'marking the cleanup done',
+    'writing the marker', 'removing the old decisions', 'marking the cleanup done',
   ])('continues after stopping at: %s', async (point) => {
     await stopAt(point);
     if (beforeDone(point)) expect(legacy.has('mph-taxman-v1')).toBe(true);           // old data untouched until done
@@ -682,8 +682,8 @@ Expected: FAIL, `startup` not found.
 4. `upgradeSchema`. If `migration` is `done`: `loadAll`, then step 8. The choice is ignored.
 5. `marker` and choice `normal` → `missing`.
 6. `raw = legacy.read()`. With old data and a choice other than `fresh`, `migrateLegacy`; otherwise `emptyData()`.
-7. One batch: `clearStatements()`, the rows, `migration = pending`. Read back with `loadAll` and compare the count of every collection, decisions included, and the settings JSON; a difference → `migration`. Then one batch: `migration = done`, `cleanup = pending`, and `report` when something was migrated.
-8. If `cleanup` is `pending`: `removeTaxman()`, `setMarker()`, `cleanup = done`. Otherwise only write a missing marker. An error here is swallowed; the next start continues.
+7. One batch: `clearStatements()`, the rows, `migration = pending`. Read back with `loadAll` and compare the count of every collection, decisions included, and the settings JSON; a difference → `migration`. Then one batch: `migration = done`, `cleanup`, and `report` when something was migrated. `cleanup` is `pending` only when old data was moved, otherwise `done`: decisions that this database never moved are not removed.
+8. If `cleanup` is `pending`: `setMarker()`, `removeTaxman()`, `cleanup = done`. The marker comes first: with the decisions gone and no marker, a lost file would look like a first launch. If it cannot be written, nothing is removed. Otherwise only write a missing marker. An error here is swallowed; the next start continues.
 
 Any other exception → `failed` before the row batch, `migration` from it on until `done`. `detail` is the error's message; it never contains row values. `reportShown` deletes `report`.
 
