@@ -1,0 +1,14 @@
+import type { Texts } from '..';
+
+export const common: Texts['common'] = {
+  cancel: 'Cancel',
+  ok: 'OK',
+  save: 'Save',
+  remove: 'Delete',
+  copy: 'Copy',
+  retry: 'Try again',
+  linkOpenFailed: 'The link could not be opened. Copy it and open it in a browser.',
+  copyBlocked: 'The browser blocked copying. Select the text and copy it yourself.',
+  closeNotice: 'Close notification',
+  saveFailed: 'The changes could not be saved. Do not close the app until saving succeeds.',
+};

@@ -20,6 +20,10 @@ src/
   app.ts                    runApp: views, routing, wiring of Maksulinkit
   routing.ts                Hash → route
   config.ts                 APP_NAME, MobilePay link base, storage keys, APP_VERSION
+  texts/                    The user-visible texts in two languages (see Texts below)
+    index.ts                Language, the live bindings `texts` and `language`, setLanguage
+    fi/, en/                One file per area (common), joined by index.ts
+    render.ts               For tests only: every text of a language as plain strings
   docs.test.ts, menu.test.ts  Keep the guide and the wiki honest, and the start menu grouped (see Testing)
   domain/                   Pure logic, no DOM; everything is unit-tested
     amount.ts, reference.ts, iban.ts, payment.ts, template.ts, instructions.ts, format.ts, accents.ts
@@ -84,6 +88,10 @@ src-tauri/                  Desktop shell: tauri.conf.json, capabilities/default
   db/                       The crate kirstunvartija-db: opens the SQLite file and runs statements
 .github/workflows/          ci.yml (every push and PR) and release.yml (desktop builds on version tags)
 ```
+
+## Texts
+
+`src/texts/index.ts` exports `texts`, the texts of the chosen language, and `language`. Both are live bindings: `setLanguage` reassigns them, and every module that imported them sees the new value. A value copied from them at module level would keep the old language, so a text is read inside a function, when it is used. The language is Finnish unless `setLanguage` has been called. The English areas are typed as `Texts[…]`, so the type check fails on a missing or extra text; see [User-facing messages](Development.md#user-facing-messages) for the rules.
 
 ## Domain and UI are separate
 

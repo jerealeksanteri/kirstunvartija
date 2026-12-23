@@ -2,6 +2,7 @@
  * The app's only way to ask for a confirmation. The browser's own dialogs must not be used: the desktop app replaces
  * them with functions that show nothing and return a promise, so every answer would look like a yes.
  */
+import { texts } from '../texts';
 import { el } from './dom';
 
 /** A choice that belongs to the question. */
@@ -45,8 +46,8 @@ function tickBox(tick: Tick): HTMLElement {
 }
 
 function showDialog(question: string, answer: (ok: boolean) => void, tick?: Tick): void {
-  const cancel = el('button', { className: 'btn btn--secondary', text: 'Peruuta', attrs: { type: 'button' } });
-  const ok = el('button', { className: 'btn btn--primary', text: 'OK', attrs: { type: 'button' } });
+  const cancel = el('button', { className: 'btn btn--secondary', text: texts.common.cancel, attrs: { type: 'button' } });
+  const ok = el('button', { className: 'btn btn--primary', text: texts.common.ok, attrs: { type: 'button' } });
   // A new element each time, so a late event of an earlier question cannot answer this one.
   const dialog = el('dialog', { className: 'dialog dialog--confirm', attrs: { 'aria-labelledby': 'confirm-question' } }, [
     el('p', { className: 'panel__body', text: question, attrs: { id: 'confirm-question' } }),

@@ -1,3 +1,4 @@
+import { texts } from '../texts';
 import { byId, el, icon } from './dom';
 
 export type ToastTone = 'success' | 'error' | 'info';
@@ -42,7 +43,7 @@ export function toast(message: string, opts: ToastOptions = {}): void {
     node.append(btn);
   }
 
-  const close = el('button', { className: 'toast__close', attrs: { type: 'button', 'aria-label': 'Sulje ilmoitus' } }, [icon('x')]);
+  const close = el('button', { className: 'toast__close', attrs: { type: 'button', 'aria-label': texts.common.closeNotice } }, [icon('x')]);
   close.addEventListener('click', dismiss);
   node.append(close);
 
