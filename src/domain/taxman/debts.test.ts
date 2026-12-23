@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Debt } from '../debts';
-import { amountDiffers, debtHints, debtNote, leftOut, leftOutNote, linkDebts, missingCents, newDebts, paidWithDebt, transferQuestion, type EventDebts } from './debts';
+import { amountDiffers, debtHints, debtNote, leftOut, leftOutNote, linkDebts, missingCents, newDebts, noAmountNote, paidWithDebt, transferQuestion, type EventDebts } from './debts';
 import { both, registrant, taxEvent } from './fixtures';
 import type { EventResult, RegistrantResult, RegistrantStatus } from './match';
 
@@ -293,6 +293,14 @@ describe('debtHints', () => {
       '1 maksaneella on yhä avoin perintätapaus.',
       '2 perintätapausta ei löydy ilmoittautumisista. Tarkista ne Perinnästä.',
     ]);
+  });
+});
+
+describe('noAmountNote', () => {
+  it('follows the toast, or is empty', () => {
+    expect(noAmountNote(0)).toBe('');
+    expect(noAmountNote(1)).toBe(' 1 ilmoittautuneen summa puuttuu, joten häntä ei siirretty.');
+    expect(noAmountNote(3)).toBe(' 3 ilmoittautuneen summa puuttuu, joten heitä ei siirretty.');
   });
 });
 

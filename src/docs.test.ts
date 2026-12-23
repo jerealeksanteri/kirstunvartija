@@ -250,6 +250,7 @@ const MESSAGES: readonly string[] = [
   'MobilePaylla maksaneet ovat listalla',
   'voi olla jo maksanut',
   'Siirretty perintään',
+  'joten häntä ei siirretty',
   'joten heitä ei siirretty',
   'puuttuu nyt',
   'Perintätapaus on yhä auki',

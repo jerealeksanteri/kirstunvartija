@@ -10,7 +10,7 @@ import { addDebts, setDebtAmount } from '../../domain/debts';
 import { formatDate, toIsoDate } from '../../domain/format';
 import { newId } from '../../domain/settings';
 import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
-import { linkDebts, newDebts, transferQuestion } from '../../domain/taxman/debts';
+import { linkDebts, newDebts, noAmountNote, transferQuestion } from '../../domain/taxman/debts';
 import { buildEvents, catalogueInputs, downloadRange, otherSalesPoints, reportInstruction, type TaxEvent } from '../../domain/taxman/events';
 import { markChecked, reopenEvent } from '../../domain/taxman/lifecycle';
 import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
@@ -574,8 +574,7 @@ export function createTaxmanView(deps: {
       const move = () => {
         resultFocus = id;
         change(() => store.update(addDebts(store.data, id, add, today(), newId)));
-        const left = noAmount > 0 ? ` ${noAmount} ilmoittautuneen summa puuttuu, joten heitä ei siirretty.` : '';
-        toast(`Siirretty perintään: ${add.length}.${left}`);
+        toast(`Siirretty perintään: ${add.length}.${noAmountNote(noAmount)}`);
       };
       const question = transferQuestion({ hasStatement: card.hasStatement, hasReport: card.hasReport, suggestions: r.suggestions.length });
       if (question !== null) handlers.ifConfirmed(question, move);

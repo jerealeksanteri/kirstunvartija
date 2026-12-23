@@ -137,6 +137,12 @@ export function debtHints(r: EventResult, links: EventDebts): string[] {
   return hints;
 }
 
+/** The end of the toast after a transfer: `n` people were not moved. */
+export function noAmountNote(n: number): string {
+  if (n === 0) return '';
+  return ` ${n} ilmoittautuneen summa puuttuu, joten ${n === 1 ? 'häntä' : 'heitä'} ei siirretty.`;
+}
+
 /** The end of the question that marks the event checked: `n` people would be forgotten. */
 export function leftOutNote(n: number): string {
   if (n === 0) return '';
