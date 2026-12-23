@@ -366,6 +366,11 @@ describe('docs/kayttoohje.md', () => {
     expect(missing).toEqual([]);
   });
 
+  it('explains the mark beside a suggested amount', () => {
+    // The word alone is all over the guide, so its pair in MESSAGES would not notice a missing explanation.
+    expect(guide).toContain('”ehdotus”');
+  });
+
   it('gives the names of an English report and the default ones they replace', () => {
     const section = sectionFrom(guide, '### Englanninkieliset tiedostot');
     const rows = [...section.matchAll(/^\|(.+)\|$/gm)].map((m) => m[1]!.split('|').map((cell) => cell.trim()));

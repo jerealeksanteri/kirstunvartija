@@ -144,7 +144,7 @@ Helpointa on ladata tiedostot suomeksi. Silloin asetuksia ei tarvitse muuttaa. J
 1. Avaa raportin kopio tekstieditorissa (ei Excelissä) ja katso ensimmäinen rivi. Siinä ovat sarakkeiden nimet. Rivityyppien nimet ovat alempana riveillä, tyypin sarakkeessa.
 2. Avaa Asetukset → Kirjanpito. Kirjoita rivityyppien nimet kohtaan **Rivityypit (MobilePayn raportti)** ja sarakkeiden nimet kohtaan **MobilePayn raportti**.
 3. Avaa Asetukset → Maksuvalvonta. Kirjoita nimet kenttiin **MobilePayn sarake: asiakkaan nimi** ja **MobilePayn sarake: maksun tunniste**.
-4. Valitse **Tallenna asetukset** ja pudota raportti uudelleen.
+4. Valitse **Tallenna asetukset** ja palaa työkaluun. Pudota tiliote ja raportti uudelleen (Maksuvalvonnassa myös ilmoittautumiset), koska sovellus unohtaa tiedostot, kun siirryt asetuksiin.
 
 Kirjoita jokainen nimi täsmälleen niin kuin se on tiedostossa. Apuna voit käyttää tätä taulukkoa:
 
