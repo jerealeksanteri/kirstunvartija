@@ -5,10 +5,7 @@
   display: flex; align-items: center; gap: 10px; min-width: 0;
   font-size: 14px; color: var(--ink); text-decoration: none; border-radius: var(--radius);
 }
-.brand__mark {
-  width: 28px; height: 28px; flex: none; border-radius: var(--radius);
-  background: var(--accent); color: var(--accent-ink); display: grid; place-items: center;
-}
+.brand__mark { width: 28px; height: 28px; flex: none; }
 .brand__name { font-weight: 600; white-space: nowrap; }
 .brand__sep { color: var(--line-strong); }
 .brand__org { color: var(--ink-muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
