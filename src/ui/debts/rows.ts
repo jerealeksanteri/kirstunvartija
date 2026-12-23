@@ -16,6 +16,13 @@ export function openCount(n: number): string {
   return n === 0 ? '' : plural(n, 'avoin', 'avointa');
 }
 
+/** Beside Vie tiedot: the file has no cases. '' when nothing is open. */
+export function exportNote(n: number): string {
+  if (n === 0) return '';
+  const cases = n === 1 ? '1 avoin perintätapaus' : `${n} avointa perintätapausta`;
+  return `${cases} ei siirry tiedoston mukana. Selvitä ${n === 1 ? 'se' : 'ne'} ennen kuin rahastonhoitaja vaihtuu.`;
+}
+
 export function totalLine(debts: readonly Debt[]): string {
   if (debts.length === 0) return '';
   return `${openCount(debts.length)} · ${euros(debts.reduce((sum, d) => sum + d.amountCents, 0))}`;

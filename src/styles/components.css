@@ -31,6 +31,10 @@
 /* ======================================================================
    Start menu
    ====================================================================== */
+.menu-group__title {
+  margin-bottom: 8px; font-size: 13px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--ink-muted);
+}
 .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .menu-card {
   display: flex; align-items: center; gap: 16px; padding: 20px; min-width: 0;
@@ -46,6 +50,8 @@
 }
 .menu-card__text { display: grid; gap: 2px; min-width: 0; flex: 1; }
 .menu-card__title { font-size: 16px; font-weight: 600; }
+.menu-card__title .badge { margin-left: 8px; vertical-align: 1px; }
+.menu-card__title .badge:empty { display: none; }
 .menu-card__desc { font-size: 13px; color: var(--ink-muted); }
 .menu-card__go { flex: none; color: var(--ink-subtle); }
 .menu-card:hover .menu-card__go { color: var(--accent); }
@@ -160,6 +166,8 @@
 }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+#settings-export-debts { flex-basis: 100%; color: var(--ink); }
+#settings-export-debts:empty { display: none; }
 
 /* ======================================================================
    Notices above every view, and the page shown when the database cannot be opened

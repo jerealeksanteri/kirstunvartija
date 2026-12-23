@@ -20,6 +20,7 @@ import { createEventDialog } from './ui/event-dialog';
 import { createInstructions } from './ui/instructions';
 import { createPaymentForm } from './ui/payment-form';
 import { createBookkeepingView } from './ui/bookkeeping/view';
+import { openCount } from './ui/debts/rows';
 import { createDebtsView } from './ui/debts/view';
 import { createTaxmanView } from './ui/taxman/view';
 import { createHelpView } from './ui/help/view';
@@ -80,7 +81,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   const taxmanView = createTaxmanView({ store, saveTemplate });
   const debtsView = createDebtsView({ store, hasTaxmanFiles: taxmanView.hasFiles });
   const helpView = createHelpView();
-  const settingsView = createSettingsView({ onSave: saveSettings, getCatalogue: () => store.data, onAccentPreview: applyAccent });
+  const settingsView = createSettingsView({ onSave: saveSettings, getData: () => store.data, onAccentPreview: applyAccent });
 
   function instructionContext(s: Settings): InstructionContext {
     return { organisation: s.organisation, template: s.template, accent: accentById(s.accent).light };
@@ -113,6 +114,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     form.setCatalogue(store.data);
     savedList.render(linkRows(store.data), flash);
     flash = null;
+    byId('menu-debts').textContent = openCount(store.data.debts.length);
     update();
   }
 

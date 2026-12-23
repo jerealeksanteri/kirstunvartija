@@ -1021,6 +1021,7 @@ Nämä eivät estä latausta.
 | ”Tiedosto ei ole Kirstunvartijan asetustiedosto.” | Valittua tiedostoa ei ole tehty painikkeella Vie tiedot. | Valitse tiedosto, jonka nimi on esim. `kirstunvartija-tiedot-….json` (aiemmissa versioissa `kirstunvartija-asetukset-….json` tai `mobilepay-asetukset-….json`). |
 | ”Tiedosto on tallennettu uudemmalla versiolla. Päivitä sovellus.” | Tiedosto on tehty uudemmalla sovelluksella, eikä tämä versio osaa lukea sitä. Mitään ei tuotu. | Asenna uusin versio ja tuo tiedosto uudelleen. |
 | ”Tietoja ei voitu tallentaa tiedostoon.” | Tietojen vienti epäonnistui. | Yritä uudelleen ja valitse toinen tallennuspaikka. |
+| ”1 avoin perintätapaus ei siirry tiedoston mukana. Selvitä se ennen kuin rahastonhoitaja vaihtuu.” tai ”`<määrä>` avointa perintätapausta ei siirry tiedoston mukana. Selvitä ne ennen kuin rahastonhoitaja vaihtuu.” | Lukee **Vie tiedot** -painikkeen luona, kun [Perinnässä](#perintä) on avoimia tapauksia. | Jos olet luovuttamassa tehtävää, sulje tapaukset Perinnässä. Muuten ei vaadi toimia. |
 
 Maksuvalvonta-osion viestit on selitetty kohdassa [Maksuvalvonnan asetukset](#maksuvalvonnan-asetukset).
 

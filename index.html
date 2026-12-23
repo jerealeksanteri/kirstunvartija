@@ -95,48 +95,73 @@
       <h1 id="menu-title">Mitä haluat tehdä?</h1>
       <p>Valitse työkalu. Asetukset ovat yhteiset kaikille työkaluille.</p>
     </div>
-    <div class="menu">
-      <a class="menu-card" href="#/linkit">
-        <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-link"/></svg></span>
-        <span class="menu-card__text">
-          <span class="menu-card__title">Maksulinkit</span>
-          <span class="menu-card__desc">Luo MobilePay-linkki, QR-koodi ja maksuohje tapahtuman maksuille.</span>
-        </span>
-        <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-      </a>
-      <a class="menu-card" href="#/viitteet">
-        <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-hash"/></svg></span>
-        <span class="menu-card__text">
-          <span class="menu-card__title">Vakioviitteet</span>
-          <span class="menu-card__desc">Lisää kirjanpidon vakioviitteet ja niiden tapahtumat, joille teet maksulinkkejä.</span>
-        </span>
-        <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-      </a>
-      <a class="menu-card" href="#/kirjanpito">
-        <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-book"/></svg></span>
-        <span class="menu-card__text">
-          <span class="menu-card__title">Kirjanpito</span>
-          <span class="menu-card__desc">Muuta MobilePay-raportit kirjanpitoon tuotavaksi aineistoksi.</span>
-        </span>
-        <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-      </a>
-      <a class="menu-card" href="#/maksuvalvonta">
-        <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
-        <span class="menu-card__text">
-          <span class="menu-card__title">Maksuvalvonta</span>
-          <span class="menu-card__desc">Tarkista, ketkä ilmoittautuneista ovat maksaneet, ja kopioi muistutukset.</span>
-        </span>
-        <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-      </a>
-      <a class="menu-card" href="#/ohje">
-        <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-help"/></svg></span>
-        <span class="menu-card__text">
-          <span class="menu-card__title">Käyttöohje</span>
-          <span class="menu-card__desc">Näin teet kuukauden kirjanpidon ja maksulinkit – myös vianmääritys.</span>
-        </span>
-        <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-      </a>
-    </div>
+    <section class="menu-group">
+      <h2 class="menu-group__title">Kerää maksuja</h2>
+      <div class="menu">
+        <a class="menu-card" href="#/viitteet">
+          <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-hash"/></svg></span>
+          <span class="menu-card__text">
+            <span class="menu-card__title">Vakioviitteet</span>
+            <span class="menu-card__desc">Lisää kirjanpidon vakioviitteet ja niiden tapahtumat, joille teet maksulinkkejä.</span>
+          </span>
+          <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a class="menu-card" href="#/linkit">
+          <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-link"/></svg></span>
+          <span class="menu-card__text">
+            <span class="menu-card__title">Maksulinkit</span>
+            <span class="menu-card__desc">Luo MobilePay-linkki, QR-koodi ja maksuohje tapahtuman maksuille.</span>
+          </span>
+          <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+      </div>
+    </section>
+    <section class="menu-group">
+      <h2 class="menu-group__title">Seuraa maksuja</h2>
+      <div class="menu">
+        <a class="menu-card" href="#/maksuvalvonta">
+          <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span class="menu-card__text">
+            <span class="menu-card__title">Maksuvalvonta</span>
+            <span class="menu-card__desc">Tarkista, ketkä ilmoittautuneista ovat maksaneet, ja kopioi muistutukset.</span>
+          </span>
+          <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a class="menu-card" href="#/perinta">
+          <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-bookmark"/></svg></span>
+          <span class="menu-card__text">
+            <span class="menu-card__title">Perintä <span class="badge" data-tone="neutral" id="menu-debts"></span></span>
+            <span class="menu-card__desc">Muista, keneltä odotat maksua ja milloin otit yhteyttä.</span>
+          </span>
+          <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+      </div>
+    </section>
+    <section class="menu-group">
+      <h2 class="menu-group__title">Tee kirjanpito</h2>
+      <div class="menu">
+        <a class="menu-card" href="#/kirjanpito">
+          <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-book"/></svg></span>
+          <span class="menu-card__text">
+            <span class="menu-card__title">Kirjanpito</span>
+            <span class="menu-card__desc">Muuta MobilePay-raportit kirjanpitoon tuotavaksi aineistoksi.</span>
+          </span>
+          <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+      </div>
+    </section>
+    <section class="menu-group">
+      <div class="menu">
+        <a class="menu-card" href="#/ohje">
+          <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-help"/></svg></span>
+          <span class="menu-card__text">
+            <span class="menu-card__title">Käyttöohje</span>
+            <span class="menu-card__desc">Näin teet kuukauden kirjanpidon ja maksulinkit – myös vianmääritys.</span>
+          </span>
+          <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+      </div>
+    </section>
   </main>
 
   <main id="help-view" class="container page help" tabindex="-1" hidden aria-label="Käyttöohje">
@@ -656,13 +681,14 @@
           </div>
         </header>
         <div class="panel__body toolbar">
-          <button type="button" class="btn btn--secondary" id="settings-export" aria-describedby="settings-export-note">
+          <button type="button" class="btn btn--secondary" id="settings-export" aria-describedby="settings-export-note settings-export-debts">
             <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Vie tiedot
           </button>
           <button type="button" class="btn btn--secondary" data-action="import">
             <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo tiedot
           </button>
-          <p class="field__hint" id="settings-export-note">Tiedostossa ovat asetukset, vakioviitteet, tapahtumat ja maksulinkit sekä niille kirjoitetut nimet. Maksuvalvonnan päätökset eivät ole mukana.</p>
+          <p class="field__hint" id="settings-export-note">Tiedostossa ovat asetukset, vakioviitteet, tapahtumat ja maksulinkit sekä niille kirjoitetut nimet. Maksuvalvonnan päätökset ja Perinnän tapaukset eivät ole mukana.</p>
+          <p class="field__hint" id="settings-export-debts"></p>
         </div>
       </section>
     </form>

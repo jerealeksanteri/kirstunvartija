@@ -274,6 +274,8 @@ const MESSAGES: readonly string[] = [
   'Merkitty maksetuksi. Tiedot poistettu',
   'Saatavasta luovuttu',
   'Ei avoimia perintätapauksia',
+  'perintätapaus ei siirry tiedoston mukana',
+  'perintätapausta ei siirry tiedoston mukana',
 ];
 
 /** Text outside fenced code blocks. */

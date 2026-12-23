@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Debt, DebtContact, DebtRow } from '../../domain/debts';
 import type { TaxEvent } from '../../domain/taxman/events';
 import type { MessageTemplates } from '../taxman/copy';
-import { closeQuestion, CONTACT_LABELS, debtMessage, historyLine, openCount, shownName, stillOpen, totalLine } from './rows';
+import { closeQuestion, CONTACT_LABELS, debtMessage, exportNote, historyLine, openCount, shownName, stillOpen, totalLine } from './rows';
 
 const debt = (over: Partial<Debt> = {}): Debt => ({
   id: 'd1',
@@ -38,6 +38,12 @@ const row = (over: Partial<Debt> = {}): DebtRow => ({ debt: debt(over), event, o
 describe('counts and sums', () => {
   it('tells how many are open, and nothing when none are', () => {
     expect([0, 1, 3].map(openCount)).toEqual(['', '1 avoin', '3 avointa']);
+  });
+
+  it('tells that the open cases are not exported', () => {
+    expect(exportNote(0)).toBe('');
+    expect(exportNote(1)).toBe('1 avoin perintätapaus ei siirry tiedoston mukana. Selvitä se ennen kuin rahastonhoitaja vaihtuu.');
+    expect(exportNote(3)).toBe('3 avointa perintätapausta ei siirry tiedoston mukana. Selvitä ne ennen kuin rahastonhoitaja vaihtuu.');
   });
 
   it('adds the sum of the open cases', () => {
