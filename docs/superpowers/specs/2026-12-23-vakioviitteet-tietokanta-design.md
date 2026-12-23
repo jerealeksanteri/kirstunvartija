@@ -204,13 +204,14 @@ Siirto tehdään työpöytäsovelluksessa käynnistyksessä. Periaate: siirtoa y
 | Linkit, joilla on sama viite ja ainakin yhdellä eräpäivä | vakioviite ja yksi tapahtuma. Nimi, aloitus, eräpäivä ja tila päätellään kuten nyt (`groupEvents`) |
 | Linkit, joilla on viite mutta ei yhtään eräpäivää | vakioviite, linkit suoraan sen alla |
 | Linkit ilman viitettä | linkit ilman vakioviitettä |
-| Päätökset ja mäppäykset viitteittäin | saman tapahtuman alle. Viitteettömiksi jääneet jätetään pois, kuten nytkin |
+| Päätökset ja mäppäykset viitteittäin | saman tapahtuman alle. Päätökset, joiden viitteellä ei ole enää yhtään linkkiä, jätetään pois, kuten nytkin |
 
 - Vakioviitteen nimeksi tulee päätelty tapahtuman nimi. Rahastonhoitaja voi muuttaa sen.
 - Jos vanhat linkit ovat kahdelta vuodelta, niistä tulee yksi tapahtuma. Sovellus ei arvaa jakoa.
 - Tiedot kirjoitetaan yhdessä transaktiossa tilassa *kesken*. Sen jälkeen määrät luetaan takaisin ja verrataan, ja vasta sitten tila on *valmis*. Jos jokin epäonnistuu, vanhaan ei kosketa, avausvirhe kertoo siitä, ja seuraava käynnistys yrittää uudelleen.
 - **Onnistuneen siirron jälkeen** `mph-taxman-v1` poistetaan, koska siinä on nimiä. Asetukset ja linkit jätetään vanhaan paikkaan varmuuskopioksi, eikä niitä enää päivitetä. Lopuksi `localStorage`en kirjoitetaan `mph-database-v1`. Se kirjoitetaan myös ensimmäisen käynnistyksen jälkeen, kun vanhoja tietoja ei ole.
-- Siirron jälkeen näytetään kerran: `Tiedot siirrettiin: N vakioviitettä, N tapahtumaa ja N linkkiä. Tarkista ne Vakioviitteissä.`
+- Siirron jälkeen näytetään, kunnes se kuitataan napilla **Selvä**: `Tiedot siirrettiin: N vakioviitettä, N tapahtumaa ja N linkkiä. Tarkista ne Vakioviitteissä.`
+- **Tiedot, joita ei voi siirtää,** jätetään pois, ja sama ilmoitus kertoo niiden määrän ja vakioviitteet (rahastonhoitaja 23.12.2026): `N vanhaa tietoa ei voitu siirtää. Tarkista vakioviitteet: 1834, 1847.` Näitä ovat vioittuneet rivit sekä sellaisen viitteen päätökset ja mäppäys, josta ei tule tapahtumaa. Päätökset poistetaan vanhasta paikasta, joten niitä ei saa takaisin. Rivi, jonka viitettä ei voi lukea, vain lasketaan. Ilmoituksessa ei ole ihmisten nimiä.
 
 ## 7. Siirtotiedosto
 
