@@ -124,6 +124,8 @@ Tiedot tallentuvat vain tälle koneelle. Asetusten kohdassa **Varmuuskopio** on 
 
 **Kun rahastonhoitaja vaihtuu,** vie tiedot tiedostoon ja anna tiedosto seuraajalle. Seuraaja tuo sen omalla koneellaan. Tee sama, jos vaihdat konetta.
 
+Tarkistettu tapahtuma on tarkistettu myös seuraajalla, mutta tieto siinä [jo käytetyistä maksuista](#miten-maksuvalvonta-päättelee-kuka-maksoi) ei siirry. Siksi seuraajan kannattaa vuodenvaihteen lähellä katsoa itse, onko edellisen vuoden myöhässä tullut maksu kohdistunut uuteen tapahtumaan, tai voit antaa hänelle kopion koko tietokannasta.
+
 Tuonti ei muuta eikä poista vakioviitteitä, tapahtumia tai linkkejä, jotka ovat jo koneella. Voit siis tuoda saman tiedoston uudelleen. Tapahtuma on sama, jos sen vakioviite ja aloituspäivä ovat samat. Silloin tiedoston uudet linkit lisätään koneella jo olevaan tapahtumaan.
 
 Tiedostossa ovat myös Maksuvalvonnan asetukset, viestipohjat ja mäppäyspohjat sekä nimet, jotka olet kirjoittanut vakioviitteille, tapahtumille ja linkeille. Maksuvalvonnan päätökset, käytettyjen maksujen tunnisteet ja ilmoittautumisten mäppäykset eivät ole mukana. Teema ei myöskään siirry. Jos haluat siirtää aivan kaiken, kopioi koko tietokanta (ks. [Varmuuskopio ja sen palauttaminen](#varmuuskopio-ja-sen-palauttaminen)).
@@ -1345,7 +1347,7 @@ Jos tiedosto katoaa, sovellus ei aloita huomaamatta tyhjästä, vaan kertoo siit
 
 Jos sovellus ei saa tietokantaa auki, se näyttää valikon sijaan virhesivun. Kaikki sivun viestit on selitetty kohdassa [Käynnistyksen ja tallennuksen viestit](#käynnistyksen-ja-tallennuksen-viestit). Tässä ovat kaksi hankalinta tilannetta.
 
-**”Tietokantaa ei löydy, vaikka se on ollut tällä koneella.”** Sivulla on enintään kolme vaihtoehtoa:
+**”Tietokantaa ei löydy, vaikka se on ollut tällä koneella.”** Sivulla on enintään kolme vaihtoehtoa painikkeen **Avaa käyttöohje selaimessa** lisäksi:
 
 | Painike | Mitä se tekee |
 |---|---|
