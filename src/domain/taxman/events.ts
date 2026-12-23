@@ -2,6 +2,8 @@ import type { SavedLink } from '../saved-link';
 import { normaliseRef } from './references';
 
 export interface TaxEvent {
+  /** The key of the event's decisions, mapping and files; for now the reference. */
+  readonly id: string;
   readonly reference: string;
   readonly name: string;
   readonly pricesCents: readonly number[];
@@ -81,6 +83,7 @@ function buildEvent(reference: string, links: readonly SavedLink[], today: strin
   }
 
   return {
+    id: reference,
     reference,
     name,
     pricesCents: prices,

@@ -24,7 +24,7 @@ export interface RegistrationInput {
 export interface TaxmanInput {
   readonly selected: readonly TaxEvent[];
   readonly paymentFiles: readonly InputFile[];
-  /** By reference; missing = no file yet. */
+  /** By event id; missing = no file yet. */
   readonly registrations: Readonly<Record<string, RegistrationInput>>;
   readonly links: readonly SavedLink[];
   readonly state: TaxmanState;
@@ -59,7 +59,7 @@ export function runTaxman(input: TaxmanInput): TaxmanRun {
   }
 
   const events = input.selected.map((event) => {
-    const reg = input.registrations[event.reference];
+    const reg = input.registrations[event.id];
     if (!reg) return { event, registrants: null, notReadyReason: NO_REGISTRATIONS };
     if (!reg.table.ok) return { event, registrants: null, notReadyReason: reg.table.error };
     const built = buildRegistrants(reg.table.sheet, reg.mapping, event);

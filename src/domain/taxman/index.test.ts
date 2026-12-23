@@ -128,3 +128,16 @@ describe('runTaxman', () => {
     });
   });
 });
+
+describe('runTaxman, event ids that differ from the references', () => {
+  it('finds the registrations, their mapping and the decisions by event id', () => {
+    const run = runTaxman(base({
+      selected: [taxEvent({ id: 'e1' })],
+      registrations: { e1: reg([['Matti Meikäläinen'], ['Maija Maksamaton']]) },
+      state: { ...emptyState(), decisions: { e1: [{ type: 'resolveRegistrant', registrantId: 'nimi:maija maksamaton', note: 'Käteinen' }] } },
+    }));
+    const x = run.match!.events[0]!;
+    expect(x.ready).toBe(true);
+    expect(x.registrants.map((r) => r.status)).toEqual(['paid', 'resolved']);
+  });
+});

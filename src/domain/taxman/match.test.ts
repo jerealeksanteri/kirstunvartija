@@ -790,7 +790,7 @@ describe('matchEvents, conflicting decisions', () => {
       '2045': [{ type: 'assign', paymentId: p.id, registrantId: 'muu' }],
     }));
     // The assignment wins over the resolution (assignments are applied first).
-    expect(res.conflicts).toEqual([{ paymentId: p.id, refs: ['1834', '1847', '2045'], winner: '1847' }]);
+    expect(res.conflicts).toEqual([{ paymentId: p.id, eventIds: ['1834', '1847', '2045'], winner: '1847' }]);
   });
 
   it('the smaller reference wins between two assignments, sorted by payment id', () => {
@@ -799,8 +799,8 @@ describe('matchEvents, conflicting decisions', () => {
       '1834': [{ type: 'assign', paymentId: p.id, registrantId: 'matti' }, { type: 'resolvePayment', paymentId: q.id, note: 'x' }],
     }));
     expect(res.conflicts).toEqual([
-      { paymentId: q.id, refs: ['1834', '1847'], winner: '1834' },
-      { paymentId: p.id, refs: ['1834', '1847'], winner: '1834' },
+      { paymentId: q.id, eventIds: ['1834', '1847'], winner: '1834' },
+      { paymentId: p.id, eventIds: ['1834', '1847'], winner: '1834' },
     ]);
   });
 
@@ -837,5 +837,48 @@ describe('matchEvents, stage 2 determinism', () => {
     expect(a.unmatchedNoRef.map((p) => p.id)).toEqual(['mp:sale:3']);
     expect(a.multiRef.map((p) => p.id)).toEqual(['mp:sale:4']);
     expect(a.otherEventPayments).toBe(1);
+  });
+});
+
+describe('matchEvents, event ids that differ from the references', () => {
+  // The ids sort the other way round than the references.
+  const X1 = taxEvent({ id: 'e2' });
+  const Y1 = taxEvent({ ...Y, id: 'e1' });
+  const both = (payments: readonly TaxPayment[], decisions: MatchInput['decisions'] = {}, yRegs = [liisa]): MatchInput => ({
+    ...two([matti], yRegs, payments, decisions),
+    events: [
+      { event: X1, registrants: [matti], notReadyReason: null },
+      { event: Y1, registrants: yRegs, notReadyReason: null },
+    ],
+  });
+
+  it('finds decisions by event id, not by reference', () => {
+    const event = taxEvent({ id: 'e1' });
+    const p = payment({ id: 'mp:sale:1', payerName: 'Testi Asiakas', texts: ['1834'] });
+    const d: Decision = { type: 'assign', paymentId: p.id, registrantId: 'matti' };
+    const of = (key: string) => matchEvents({ ...input([matti], [p], { event }), decisions: { [key]: [d] } }).events[0]!;
+    expect(auto(of('e1'), 'matti')).toEqual([[p.id, 'decision']]);
+    expect(auto(of('1834'), 'matti')).toEqual([]);
+  });
+
+  it('names the events of a conflict by id, and the smaller reference still wins', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Matti Meikäläinen', texts: ['kiitos'], salesPoint: '34567' });
+    const res = matchEvents(both([p], {
+      e1: [{ type: 'assign', paymentId: p.id, registrantId: 'matti-y' }],
+      e2: [{ type: 'assign', paymentId: p.id, registrantId: 'matti' }],
+    }, [mattiY]));
+    expect(res.conflicts).toEqual([{ paymentId: p.id, eventIds: ['e1', 'e2'], winner: 'e2' }]);
+    expect(auto(res.events[0]!, 'matti')).toEqual([[p.id, 'decision']]);
+  });
+
+  it('a cross suggestion names the event of the reference by id, and a reject under the other id removes it', () => {
+    const p = payment({ id: 'mp:sale:1', payerName: 'Liisa Virtanen', texts: ['1834'] });
+    const y = matchEvents(both([p])).events[1]!;
+    expect(y.suggestions).toEqual([
+      { payment: p, tier: 'certain', candidates: ['liisa'], reason: 'Maksussa on tapahtuman Pikkujoulut viite.', crossFrom: 'e2' },
+    ]);
+    const rejected = matchEvents(both([p], { e1: [{ type: 'reject', paymentId: p.id, registrantId: 'liisa' }] })).events[1]!;
+    expect(rejected.suggestions).toEqual([]);
+    expect(rejected.rejected).toEqual([p]);
   });
 });

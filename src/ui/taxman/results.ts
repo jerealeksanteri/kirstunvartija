@@ -1,6 +1,7 @@
 /** Maksuvalvonta's result cards (one per event) and the run-level list of payments without a reference. */
 import { centsForClipboard, formatCents } from '../../domain/bookkeeping/values';
 import { formatDate } from '../../domain/format';
+import type { TaxEvent } from '../../domain/taxman/events';
 import type { DecisionConflict, EventResult, RegistrantResult, RegistrantStatus, Suggestion } from '../../domain/taxman/match';
 import type { TaxPayment } from '../../domain/taxman/payments';
 import type { Decision } from '../../domain/taxman/store';
@@ -11,13 +12,13 @@ import {
 } from './copy';
 
 export interface ResultHandlers {
-  decide(ref: string, d: Decision): void;
-  decideAll(ref: string, ds: readonly Decision[]): void;
-  undo(ref: string, d: Decision): void;
-  /** Removes several decisions with one write and one render; focus goes to `focusRef`'s card, else the first item's. */
-  undoMany(items: readonly { ref: string; d: Decision }[], focusRef?: string): void;
+  decide(eventId: string, d: Decision): void;
+  decideAll(eventId: string, ds: readonly Decision[]): void;
+  undo(eventId: string, d: Decision): void;
+  /** Removes several decisions with one write and one render; focus goes to `focusId`'s card, else the first item's. */
+  undoMany(items: readonly { eventId: string; d: Decision }[], focusId?: string): void;
   markChecked(r: EventResult): void;
-  clearDecisions(ref: string): void;
+  clearDecisions(eventId: string): void;
   copy(text: string, toastText: string): void;
 }
 
@@ -28,9 +29,9 @@ export interface CardContext {
   /** Ids of payments that carry several events' references. */
   readonly multiRef: ReadonlySet<string>;
   readonly templates: MessageTemplates;
-  /** References whose per-row message button is set to the collection text. Toggled in place. */
+  /** Ids of the events whose per-row message button is set to the collection text. Toggled in place. */
   readonly collectionMode: Set<string>;
-  /** All stored decisions by event reference (for the rejected-suggestion notes). */
+  /** All stored decisions by event id (for the rejected-suggestion notes). */
   readonly stored: Readonly<Record<string, readonly Decision[]>>;
   /** Every event of the run: a ❓ payment can be linked to a registrant of any ready event. */
   readonly events: readonly EventResult[];
@@ -65,13 +66,13 @@ const STATUSES: Record<RegistrantStatus, { label: string; tone: Tone; icon: Icon
 const DEVIATIONS: readonly RegistrantStatus[] = ['short', 'double', 'multiple', 'over', 'unchecked'];
 
 /** The reject decisions a payment has, in the given events. */
-function rejectsOf(stored: CardContext['stored'], refs: readonly string[], paymentId: string): { ref: string; d: Decision }[] {
-  return refs.flatMap((ref) =>
-    (stored[ref] ?? []).filter((d) => d.type === 'reject' && d.paymentId === paymentId).map((d) => ({ ref, d })));
+function rejectsOf(stored: CardContext['stored'], ids: readonly string[], paymentId: string): { eventId: string; d: Decision }[] {
+  return ids.flatMap((eventId) =>
+    (stored[eventId] ?? []).filter((d) => d.type === 'reject' && d.paymentId === paymentId).map((d) => ({ eventId, d })));
 }
 
 /** The "Hylätty ehdotus" note with its undo button; null when the payment has no rejections. */
-function rejectedNote(items: readonly { ref: string; d: Decision }[], h: ResultHandlers, who: string): HTMLElement | null {
+function rejectedNote(items: readonly { eventId: string; d: Decision }[], h: ResultHandlers, who: string): HTMLElement | null {
   if (items.length === 0) return null;
   return el('div', { className: 'tx-rejected' }, [
     el('span', { className: 'bk-hint', text: 'Hylätty ehdotus' }),
@@ -148,16 +149,16 @@ function noteForm(close: () => void, onSave: (note: string) => void, what: strin
 }
 
 export interface LinkGroup {
-  readonly ref: string;
+  readonly eventId: string;
   readonly name: string;
   readonly registrants: readonly { id: string; label: string }[];
 }
 
-function linkForm(groups: readonly LinkGroup[], close: () => void, onSave: (ref: string, registrantId: string) => void): { node: HTMLElement; focus: HTMLElement } {
+function linkForm(groups: readonly LinkGroup[], close: () => void, onSave: (eventId: string, registrantId: string) => void): { node: HTMLElement; focus: HTMLElement } {
   const select = el('select', { className: 'input bk-private', attrs: { 'aria-label': 'Ilmoittautunut' } }, [el('option', { text: 'Valitse ilmoittautunut', attrs: { value: '' } })]);
   for (const g of groups) {
     const host = groups.length > 1 ? el('optgroup', { attrs: { label: g.name } }) : select;
-    for (const r of g.registrants) host.append(el('option', { text: r.label, attrs: { value: `${g.ref}\u0000${r.id}` } }));
+    for (const r of g.registrants) host.append(el('option', { text: r.label, attrs: { value: `${g.eventId}\u0000${r.id}` } }));
     if (host !== select) select.append(host);
   }
   const save = button('Liitä', 'primary', () => {
@@ -165,8 +166,8 @@ function linkForm(groups: readonly LinkGroup[], close: () => void, onSave: (ref:
       select.focus();
       return;
     }
-    const [ref, id] = select.value.split('\u0000');
-    onSave(ref!, id!);
+    const [eventId, registrantId] = select.value.split('\u0000');
+    onSave(eventId!, registrantId!);
   });
   select.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') close();
@@ -176,7 +177,7 @@ function linkForm(groups: readonly LinkGroup[], close: () => void, onSave: (ref:
 }
 
 const registrantGroup = (r: EventResult): LinkGroup => ({
-  ref: r.event.reference,
+  eventId: r.event.id,
   name: r.event.name,
   registrants: r.registrants.map((x) => ({ id: x.registrant.id, label: x.registrant.email ? `${x.registrant.displayName} · ${x.registrant.email}` : x.registrant.displayName })),
 });
@@ -188,17 +189,17 @@ const linkGroups = (events: readonly EventResult[]): LinkGroup[] => events.filte
 
 /** One payment without a registrant: link and resolve buttons. `groups` are the registrants it can be linked to. */
 function paymentRow(
-  p: TaxPayment, groups: readonly LinkGroup[], resolveRef: string, h: ResultHandlers, multi: boolean,
-  rejects: readonly { ref: string; d: Decision }[],
+  p: TaxPayment, groups: readonly LinkGroup[], resolveId: string, h: ResultHandlers, multi: boolean,
+  rejects: readonly { eventId: string; d: Decision }[],
 ): HTMLElement {
   const actions = el('div', { className: 'tx-actions' });
   if (groups.length > 0) {
     const link = button('Liitä ilmoittautuneeseen…', 'secondary', () =>
-      openInline(actions, link, (close) => linkForm(groups, close, (ref, registrantId) => h.decide(ref, { type: 'assign', paymentId: p.id, registrantId }))));
+      openInline(actions, link, (close) => linkForm(groups, close, (eventId, registrantId) => h.decide(eventId, { type: 'assign', paymentId: p.id, registrantId }))));
     actions.append(link);
   }
   const resolve = button('Merkitse selvitetyksi…', 'secondary', () =>
-    openInline(actions, resolve, (close) => noteForm(close, (note) => h.decide(resolveRef, { type: 'resolvePayment', paymentId: p.id, note }), p.payerName)));
+    openInline(actions, resolve, (close) => noteForm(close, (note) => h.decide(resolveId, { type: 'resolvePayment', paymentId: p.id, note }), p.payerName)));
   actions.append(resolve);
   const message = el('td', { attrs: { 'data-label': 'Viesti' } }, [priv(p.texts.join(' ').trim() || '—')]);
   if (multi) message.append(el('span', { className: 'bk-hint', text: MULTI_NOTE }));
@@ -220,13 +221,13 @@ export function renderUnmatched(
   list: readonly TaxPayment[], events: readonly EventResult[], h: ResultHandlers, stored: CardContext['stored'] = {},
 ): HTMLElement {
   const groups = linkGroups(events);
-  const resolveRef = (events.find((e) => e.ready) ?? events[0])?.event.reference ?? '';
-  const refs = events.map((e) => e.event.reference);
+  const resolveId = (events.find((e) => e.ready) ?? events[0])?.event.id ?? '';
+  const ids = events.map((e) => e.event.id);
   const title = el('h2', { text: 'Viitteettömät maksut, joille ei löytynyt ilmoittautunutta', attrs: { id: 'tx-unmatched-title' } });
   return el('section', { className: 'panel tx-card', attrs: { 'aria-labelledby': 'tx-unmatched-title' } }, [
     el('div', { className: 'panel__head' }, [title]),
     el('div', { className: 'panel__body panel__body--flush' }, [
-      table('Viitteettömät maksut', PAYMENT_HEAD, list.map((p) => paymentRow(p, groups, resolveRef, h, false, rejectsOf(stored, refs, p.id)))),
+      table('Viitteettömät maksut', PAYMENT_HEAD, list.map((p) => paymentRow(p, groups, resolveId, h, false, rejectsOf(stored, ids, p.id)))),
     ]),
   ]);
 }
@@ -235,7 +236,7 @@ export function renderUnmatched(
 
 /** The payment of a conflict, from the event whose decision took it. */
 function conflictPayment(c: DecisionConflict, events: readonly EventResult[]): TaxPayment | null {
-  const e = events.find((x) => x.event.reference === c.winner);
+  const e = events.find((x) => x.event.id === c.winner);
   if (!e) return null;
   const assigned = e.registrants.flatMap((r) => r.payments.map((l) => l.payment));
   return [...assigned, ...e.resolvedPayments.map((x) => x.payment)].find((p) => p.id === c.paymentId) ?? null;
@@ -245,23 +246,27 @@ function conflictPayment(c: DecisionConflict, events: readonly EventResult[]): T
  * R12: a payment decided in several events. Says where it counts; the button removes the other events' decisions
  * (Kumoa in the event it counts in moves it to the other event instead).
  */
-export function renderConflict(c: DecisionConflict, events: readonly EventResult[], h: ResultHandlers, stored: CardContext['stored']): HTMLElement {
-  const name = (ref: string) => events.find((e) => e.event.reference === ref)?.event.name ?? `viite ${ref}`;
-  const title = `Sama maksu on päätetty useammassa tapahtumassa (${c.refs.map(name).join(', ')}). ` +
+export function renderConflict(
+  c: DecisionConflict, events: readonly EventResult[], known: readonly TaxEvent[], h: ResultHandlers, stored: CardContext['stored'],
+): HTMLElement {
+  // An event that is not selected has no result: its reference comes from `known`, every event of the saved links.
+  const reference = (id: string) => known.find((e) => e.id === id)?.reference ?? id;
+  const name = (id: string) => events.find((e) => e.event.id === id)?.event.name ?? `viite ${reference(id)}`;
+  const title = `Sama maksu on päätetty useammassa tapahtumassa (${c.eventIds.map(name).join(', ')}). ` +
     `Se lasketaan tapahtumaan ${name(c.winner)}. Poista ylimääräinen päätös.`;
   const body = el('div', { className: 'callout__body' }, [el('p', { className: 'callout__title', text: title })]);
   const p = conflictPayment(c, events);
   if (p) {
     body.append(el('p', { className: 'callout__text' }, [priv(p.payerName || '—'), ` · ${euros(p.amountCents)} · ${formatDate(p.date)} · ${CHANNEL[p.channel]}`]));
   }
-  const extra = c.refs.filter((ref) => ref !== c.winner).flatMap((ref) =>
-    (stored[ref] ?? []).filter((d) => (d.type === 'assign' || d.type === 'resolvePayment') && d.paymentId === c.paymentId).map((d) => ({ ref, d })));
+  const extra = c.eventIds.filter((id) => id !== c.winner).flatMap((eventId) =>
+    (stored[eventId] ?? []).filter((d) => (d.type === 'assign' || d.type === 'resolvePayment') && d.paymentId === c.paymentId).map((d) => ({ eventId, d })));
   if (extra.length > 0) {
-    const losers = [...new Set(extra.map((x) => x.ref))];
-    const selected = (ref: string) => events.some((e) => e.event.reference === ref);
+    const losers = [...new Set(extra.map((x) => x.eventId))];
+    const selected = (id: string) => events.some((e) => e.event.id === id);
     // A decision in an event that is not selected is invisible now (and would win if that event were selected).
     const question = `Poistetaanko maksun päätös tapahtumista ${losers.map(name).join(', ')}? Maksu lasketaan sen jälkeen vain tapahtumaan ${name(c.winner)}.` +
-      losers.filter((ref) => !selected(ref)).map((ref) => ` Tapahtumaa ${ref} ei ole valittu, joten et näe sen päätöstä nyt.`).join('');
+      losers.filter((id) => !selected(id)).map((id) => ` Tapahtumaa ${reference(id)} ei ole valittu, joten et näe sen päätöstä nyt.`).join('');
     const who = p ? p.payerName || `${euros(p.amountCents)}, ${formatDate(p.date)}` : c.paymentId;
     body.append(el('div', { className: 'tx-confirm' }, [
       button('Poista ylimääräinen päätös', 'secondary', () => {
@@ -279,22 +284,22 @@ function candidateName(r: EventResult, id: string): string {
 }
 
 function suggestionRow(r: EventResult, s: Suggestion, h: ResultHandlers, stored: CardContext['stored']): HTMLElement {
-  const ref = r.event.reference;
+  const id = r.event.id;
   const tier = TIERS[s.tier];
   const p = s.payment;
   const accept = s.candidates.map((c) =>
     button(
       s.candidates.length > 1 ? `Hyväksy: ${candidateName(r, c)}` : 'Hyväksy',
       'primary',
-      () => h.decide(ref, { type: 'assign', paymentId: p.id, registrantId: c }),
+      () => h.decide(id, { type: 'assign', paymentId: p.id, registrantId: c }),
       `Hyväksy: ${candidateName(r, c)}, maksaja ${p.payerName}`,
     ),
   );
-  const reject = button('Hylkää', 'ghost', () => h.decideAll(ref, s.candidates.map((c): Decision => ({ type: 'reject', paymentId: p.id, registrantId: c }))), `Hylkää ehdotus, maksaja ${p.payerName}`);
+  const reject = button('Hylkää', 'ghost', () => h.decideAll(id, s.candidates.map((c): Decision => ({ type: 'reject', paymentId: p.id, registrantId: c }))), `Hylkää ehdotus, maksaja ${p.payerName}`);
   const names = s.candidates.map((c) => candidateName(r, c));
   const who = el('td', { attrs: { 'data-label': 'Ehdotus' } }, [priv(names.join(' / '))]);
   const reasonCell = td('Syy', s.reason ?? '—');
-  const rejected = rejectedNote(rejectsOf(stored, [ref], p.id), h, p.payerName);
+  const rejected = rejectedNote(rejectsOf(stored, [id], p.id), h, p.payerName);
   if (rejected) reasonCell.append(rejected);
   return el('tr', {}, [
     td('Taso', pill(tier.tone, tier.icon, tier.label)),
@@ -329,9 +334,9 @@ function suggestionsSection(r: EventResult, h: ResultHandlers, stored: CardConte
 /** Payments whose suggestion was rejected and that are in no other list; Kumoa brings them back. */
 function rejectedSection(r: EventResult, h: ResultHandlers, stored: CardContext['stored']): HTMLElement | null {
   if (r.rejected.length === 0) return null;
-  const ref = r.event.reference;
+  const id = r.event.id;
   const rows = r.rejected.map((p) => {
-    const note = rejectedNote(rejectsOf(stored, [ref], p.id), h, p.payerName);
+    const note = rejectedNote(rejectsOf(stored, [id], p.id), h, p.payerName);
     return el('tr', {}, [
       td('Päivä', formatDate(p.date), 'is-tabular'),
       td('Summa', euros(p.amountCents), 'is-num'),
@@ -349,15 +354,15 @@ function rejectedSection(r: EventResult, h: ResultHandlers, stored: CardContext[
 
 /** Remaining amount rows: name, e-mail, expected, and the actions of an unpaid or short registrant. */
 function registrantRow(r: EventResult, rr: RegistrantResult, h: ResultHandlers, ctx: CardContext, opts: { message: boolean; status: boolean }): HTMLElement {
-  const ref = r.event.reference;
+  const id = r.event.id;
   const name = rr.registrant.displayName;
   const actions = el('div', { className: 'tx-actions' });
   if (opts.message) {
     actions.append(button('Kopioi viesti', 'secondary', () =>
-      h.copy(personMessage(r, rr, ctx.templates, ctx.collectionMode.has(ref)), 'Viesti kopioitu'), `Kopioi viesti: ${name}`));
+      h.copy(personMessage(r, rr, ctx.templates, ctx.collectionMode.has(id)), 'Viesti kopioitu'), `Kopioi viesti: ${name}`));
   }
   const resolve = button('Merkitse selvitetyksi…', 'secondary', () =>
-    openInline(actions, resolve, (close) => noteForm(close, (note) => h.decide(ref, { type: 'resolveRegistrant', registrantId: rr.registrant.id, note }), name)));
+    openInline(actions, resolve, (close) => noteForm(close, (note) => h.decide(id, { type: 'resolveRegistrant', registrantId: rr.registrant.id, note }), name)));
   actions.append(resolve);
   const cells = [
     td('Nimi', priv(name || '—'), 'is-strong'),
@@ -382,11 +387,11 @@ function paymentsList(r: EventResult, rr: RegistrantResult, h: ResultHandlers): 
     const li = el('li', {}, [`${formatDate(l.payment.date)} · ${CHANNEL[l.payment.channel]} · ${euros(l.payment.amountCents)} · ${how}`]);
     if (l.how === 'auto') {
       const d: Decision = { type: 'reject', paymentId: l.payment.id, registrantId: rr.registrant.id };
-      li.append(' ', button('Ei kuulu tälle', 'ghost', () => h.decide(r.event.reference, d), `Ei kuulu tälle: ${rr.registrant.displayName}, ${euros(l.payment.amountCents)}`));
+      li.append(' ', button('Ei kuulu tälle', 'ghost', () => h.decide(r.event.id, d), `Ei kuulu tälle: ${rr.registrant.displayName}, ${euros(l.payment.amountCents)}`));
     }
     if (l.how === 'decision') {
       const d: Decision = { type: 'assign', paymentId: l.payment.id, registrantId: rr.registrant.id };
-      li.append(' ', button('Kumoa', 'ghost', () => h.undo(r.event.reference, d), `Kumoa kohdistus: ${rr.registrant.displayName}, ${euros(l.payment.amountCents)}`));
+      li.append(' ', button('Kumoa', 'ghost', () => h.undo(r.event.id, d), `Kumoa kohdistus: ${rr.registrant.displayName}, ${euros(l.payment.amountCents)}`));
     }
     return li;
   }));
@@ -402,16 +407,16 @@ function bccBlock(label: string, noun: string, text: string, missing: string[], 
   return wrap;
 }
 
-function modeToggle(ref: string, ctx: CardContext): HTMLElement {
+function modeToggle(id: string, ctx: CardContext): HTMLElement {
   const make = (label: string, collection: boolean) => {
-    const b = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button', 'aria-pressed': String(ctx.collectionMode.has(ref) === collection) }, text: label });
+    const b = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button', 'aria-pressed': String(ctx.collectionMode.has(id) === collection) }, text: label });
     return b;
   };
   const remind = make('Muistutus', false);
   const collect = make('Perintä', true);
   const set = (collection: boolean) => {
-    if (collection) ctx.collectionMode.add(ref);
-    else ctx.collectionMode.delete(ref);
+    if (collection) ctx.collectionMode.add(id);
+    else ctx.collectionMode.delete(id);
     remind.setAttribute('aria-pressed', String(!collection));
     collect.setAttribute('aria-pressed', String(collection));
   };
@@ -427,7 +432,7 @@ function messageTools(r: EventResult, h: ResultHandlers, ctx: CardContext): HTML
       button('Kopioi muistutusviesti', 'secondary', () => h.copy(eventMessage(r, ctx.templates, false), 'Viesti kopioitu')),
       button('Kopioi perintäviesti', 'secondary', () => h.copy(eventMessage(r, ctx.templates, true), 'Viesti kopioitu')),
     ]),
-    modeToggle(r.event.reference, ctx),
+    modeToggle(r.event.id, ctx),
   ];
 }
 
@@ -453,7 +458,7 @@ function unregisteredSection(r: EventResult, h: ResultHandlers, ctx: CardContext
     heading('info', 'Maksaneet ilman ilmoittautumista', r.unregistered.length),
     el('div', { className: 'tx-toolbar' }, [button('Kopioi lista', 'secondary', () => h.copy(unregisteredText(r), 'Lista kopioitu'), undefined, 'copy')]),
     table('Maksaneet ilman ilmoittautumista', PAYMENT_HEAD,
-      r.unregistered.map((p) => paymentRow(p, groups, r.event.reference, h, ctx.multiRef.has(p.id), rejectsOf(ctx.stored, [r.event.reference], p.id)))),
+      r.unregistered.map((p) => paymentRow(p, groups, r.event.id, h, ctx.multiRef.has(p.id), rejectsOf(ctx.stored, [r.event.id], p.id)))),
   ]);
 }
 
@@ -476,8 +481,8 @@ function deviationsSection(r: EventResult, h: ResultHandlers, ctx: CardContext):
 function resolvedSection(r: EventResult, h: ResultHandlers): HTMLElement | null {
   const people = r.registrants.filter((x) => x.status === 'resolved');
   if (people.length + r.resolvedPayments.length === 0) return null;
-  const ref = r.event.reference;
-  const undo = (d: Decision, what: string) => button('Kumoa', 'ghost', () => h.undo(ref, d), `Kumoa selvitys: ${what}`);
+  const id = r.event.id;
+  const undo = (d: Decision, what: string) => button('Kumoa', 'ghost', () => h.undo(id, d), `Kumoa selvitys: ${what}`);
   const rows = [
     ...people.map((rr) => el('tr', {}, [
       td('Selvitetty', priv(rr.registrant.displayName || '—'), 'is-strong'),
@@ -554,9 +559,9 @@ function summary(r: EventResult, h: ResultHandlers): HTMLElement {
 }
 
 export function renderEventCard(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement {
-  const ref = r.event.reference;
-  const name = `${r.event.name} (viite ${ref})`;
-  const title = el('h2', { text: name, attrs: { tabindex: '-1' }, dataset: { heading: ref } });
+  const id = r.event.id;
+  const name = `${r.event.name} (viite ${r.event.reference})`;
+  const title = el('h2', { text: name, attrs: { tabindex: '-1' }, dataset: { heading: id } });
   const head = el('div', { className: 'panel__head' }, [title]);
   const actions = el('div', { className: 'tx-actions bk-noprint' });
   actions.append(button('Merkitse tarkistetuksi', 'primary', () => {
@@ -564,7 +569,7 @@ export function renderEventCard(r: EventResult, h: ResultHandlers, ctx: CardCont
   }, `Merkitse tarkistetuksi: ${r.event.name}`));
   if (ctx.decisions > 0) {
     actions.append(button('Poista tallennetut päätökset', 'ghost', () => {
-      if (window.confirm(`Poistetaanko tapahtuman ${r.event.name} tallennetut päätökset (${ctx.decisions} kpl)?`)) h.clearDecisions(ref);
+      if (window.confirm(`Poistetaanko tapahtuman ${r.event.name} tallennetut päätökset (${ctx.decisions} kpl)?`)) h.clearDecisions(id);
     }, `Poista tallennetut päätökset: ${r.event.name}`, 'trash'));
   }
   head.append(actions);
@@ -580,5 +585,5 @@ export function renderEventCard(r: EventResult, h: ResultHandlers, ctx: CardCont
     ];
     body.append(...parts.filter((p): p is HTMLElement => p !== null));
   }
-  return el('section', { className: 'panel tx-card', dataset: { card: ref }, attrs: { 'aria-label': name } }, [head, body]);
+  return el('section', { className: 'panel tx-card', dataset: { card: id }, attrs: { 'aria-label': name } }, [head, body]);
 }

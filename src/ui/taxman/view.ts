@@ -10,7 +10,7 @@ import type { SavedLink } from '../../domain/saved-link';
 import { setStatus } from '../../domain/saved-link';
 import type { Settings } from '../../domain/settings';
 import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
-import { downloadRange, groupEvents, knownReferences, type TaxEvent } from '../../domain/taxman/events';
+import { downloadRange, groupEvents, type TaxEvent } from '../../domain/taxman/events';
 import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
 import { readRegistrationTable } from '../../domain/taxman/registrations';
 import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/settings';
@@ -105,9 +105,9 @@ export function createTaxmanView(deps: {
   let generation = 0;
   let active = false;
   let checkedOpen = false;
-  /** Where focus goes after the next render, when it cannot be read from the focused control. */
+  /** Where focus goes after the next render, when it cannot be read from the focused control. `ref` is an event id. */
   let pendingFocus: { ref: string; action: string } | null = null;
-  /** Reference of the result card whose heading takes focus after the next render. */
+  /** Event id of the result card whose heading takes focus after the next render. */
   let resultFocus: string | null = null;
   /** Tabbable index (within the registrations) of the control a Tab press is moving focus to. */
   let tabTarget: number | null = null;
@@ -146,18 +146,18 @@ export function createTaxmanView(deps: {
     const bytes = await readBytes(file);
     if (!bytes || gen !== generation) return;
     const table = readRegistrationTable(file.name, bytes);
-    let mapping = state.mappings[event.reference] ?? EMPTY_MAPPING;
+    let mapping = state.mappings[event.id] ?? EMPTY_MAPPING;
     let notes: readonly string[] = [];
     if (table.ok) {
       const suggestion = suggestMapping(table.sheet, event, deps.getSettings().taxman.mappingTemplates);
-      const stored = state.mappings[event.reference];
+      const stored = state.mappings[event.id];
       // The template note is true only when the template was applied, i.e. there is no stored mapping.
       const templateNote = suggestion.templateName === null ? null : `Käytetään pohjaa "${suggestion.templateName}".`;
       notes = stored ? suggestion.notes.filter((n) => n !== templateNote) : suggestion.notes;
       // Headers the stored mapping does not know (a changed form) get the suggested roles.
       mapping = stored ? completeMapping(stored, suggestion.mapping, table.sheet.header) : suggestion.mapping;
     }
-    registrations = { ...registrations, [event.reference]: { fileName: file.name, table, mapping, notes } };
+    registrations = { ...registrations, [event.id]: { fileName: file.name, table, mapping, notes } };
     render();
   }
 
@@ -197,17 +197,17 @@ export function createTaxmanView(deps: {
     pendingFocus = null;
     const links = deps.getLinks();
     const { events, ungrouped } = groupEvents(links, today());
-    for (const ref of [...selected]) {
-      if (!events.some((e) => e.reference === ref && e.selectable)) selected.delete(ref);
+    for (const id of [...selected]) {
+      if (!events.some((e) => e.id === id && e.selectable)) selected.delete(id);
     }
-    const chosen = events.filter((e) => selected.has(e.reference));
+    const chosen = events.filter((e) => selected.has(e.id));
 
     renderEvents(events, ungrouped);
     renderRange(chosen);
     const run = chosen.length > 0 ? runTaxman(inputFor(chosen, links)) : null;
     renderFiles(run);
     renderRegistrations(chosen);
-    renderResults(run);
+    renderResults(run, events);
     // A blur-triggered re-render lets the browser finish moving focus first, so it never pulls focus back.
     if (keep) {
       if (explicit) restoreFocus(keep);
@@ -247,8 +247,8 @@ export function createTaxmanView(deps: {
     const s = deps.getSettings();
     const regs: Record<string, RegistrationInput> = {};
     for (const e of chosen) {
-      const r = registrations[e.reference];
-      if (r) regs[e.reference] = { fileName: r.fileName, table: r.table, mapping: r.mapping };
+      const r = registrations[e.id];
+      if (r) regs[e.id] = { fileName: r.fileName, table: r.table, mapping: r.mapping };
     }
     return {
       selected: chosen,
@@ -273,12 +273,12 @@ export function createTaxmanView(deps: {
   function eventRow(e: TaxEvent): HTMLElement {
     const title = `${e.name} (viite ${e.reference})`;
     const desc = el('span', { className: 'check__desc', text: eventDetails(e) });
-    const box = el('input', { attrs: { type: 'checkbox' }, dataset: { ref: e.reference, action: 'select' } });
-    box.checked = selected.has(e.reference);
+    const box = el('input', { attrs: { type: 'checkbox' }, dataset: { ref: e.id, action: 'select' } });
+    box.checked = selected.has(e.id);
     box.disabled = !e.selectable;
     box.addEventListener('change', () => {
-      if (box.checked) selected.add(e.reference);
-      else selected.delete(e.reference);
+      if (box.checked) selected.add(e.id);
+      else selected.delete(e.id);
       render();
     });
     const text = el('span', {}, [el('span', { className: 'check__title', text: title }), desc]);
@@ -302,9 +302,9 @@ export function createTaxmanView(deps: {
     }
     if (done.length > 0) {
       const rows = done.map((e) => {
-        const reopen = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button' }, dataset: { ref: e.reference, action: 'reopen' } }, [icon('rotate'), 'Avaa uudelleen']);
+        const reopen = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button' }, dataset: { ref: e.id, action: 'reopen' } }, [icon('rotate'), 'Avaa uudelleen']);
         reopen.addEventListener('click', () => {
-          pendingFocus = { ref: e.reference, action: 'select' };
+          pendingFocus = { ref: e.id, action: 'select' };
           deps.setLinks(setStatus(deps.getLinks(), new Set(e.linkIds), 'unchecked'));
           render();
         });
@@ -391,17 +391,17 @@ export function createTaxmanView(deps: {
   }
 
   function changeMapping(event: TaxEvent, m: FormMapping): void {
-    const reg = registrations[event.reference];
+    const reg = registrations[event.id];
     if (!reg) return;
-    registrations = { ...registrations, [event.reference]: { ...reg, mapping: m } };
-    state = setMapping(state, event.reference, m);
+    registrations = { ...registrations, [event.id]: { ...reg, mapping: m } };
+    state = setMapping(state, event.id, m);
     if (!storeTaxmanState(state)) toast('Mäppäystä ei voitu tallentaa selaimeen.', { tone: 'error' });
     render();
   }
 
   function renderRegistrations(chosen: readonly TaxEvent[]): void {
     regBox.replaceChildren(...chosen.map((e) => {
-      const reg = registrations[e.reference];
+      const reg = registrations[e.id];
       const dropEl = el('div', { className: 'dropzone' });
       const fileInput = el('input', {
         attrs: { type: 'file', accept: '.xlsx,.csv', hidden: '', 'aria-label': `Valitse ilmoittautumistiedosto: ${e.name}` },
@@ -438,21 +438,21 @@ export function createTaxmanView(deps: {
 
   /* ---------------------------------------------------------- Results */
 
-  function persist(next: TaxmanState, focusRef: string | null): void {
+  function persist(next: TaxmanState, focusId: string | null): void {
     state = next;
     if (!storeTaxmanState(state)) toast('Päätöstä ei voitu tallentaa selaimeen.', { tone: 'error' });
-    resultFocus = focusRef;
+    resultFocus = focusId;
     render();
   }
 
   const handlers: ResultHandlers = {
-    decide: (ref, d) => persist(addDecision(state, ref, d), ref),
-    decideAll: (ref, ds: readonly Decision[]) => persist(ds.reduce((s, d) => addDecision(s, ref, d), state), ref),
-    undo: (ref, d) => persist(removeDecision(state, ref, d), ref),
-    undoMany: (items, focusRef) => persist(items.reduce((s, i) => removeDecision(s, i.ref, i.d), state), focusRef ?? items[0]?.ref ?? null),
-    clearDecisions: (ref) => persist(clearDecisions(state, ref), ref),
+    decide: (id, d) => persist(addDecision(state, id, d), id),
+    decideAll: (id, ds: readonly Decision[]) => persist(ds.reduce((s, d) => addDecision(s, id, d), state), id),
+    undo: (id, d) => persist(removeDecision(state, id, d), id),
+    undoMany: (items, focusId) => persist(items.reduce((s, i) => removeDecision(s, i.eventId, i.d), state), focusId ?? items[0]?.eventId ?? null),
+    clearDecisions: (id) => persist(clearDecisions(state, id), id),
     markChecked(r) {
-      const next = clearDecisions(state, r.event.reference);
+      const next = clearDecisions(state, r.event.id);
       deps.setLinks(setStatus(deps.getLinks(), new Set(r.event.linkIds), 'checked'));
       persist(next, '');
     },
@@ -465,7 +465,7 @@ export function createTaxmanView(deps: {
     },
   };
 
-  function renderResults(run: TaxmanRun | null): void {
+  function renderResults(run: TaxmanRun | null, known: readonly TaxEvent[]): void {
     notices.replaceChildren(...(run ? run.notices.map((n) => callout('warn', n)) : []));
     const match = run?.match ?? null;
     if (!run || !match) {
@@ -482,9 +482,9 @@ export function createTaxmanView(deps: {
     const multiRef = new Set(match.multiRef.map((p) => p.id));
     const hasStatement = run.files.some((f) => f.kind === 'statement' && f.ok);
     results.replaceChildren(
-      ...match.conflicts.map((c) => renderConflict(c, match.events, handlers, state.decisions)),
+      ...match.conflicts.map((c) => renderConflict(c, match.events, known, handlers, state.decisions)),
       ...match.events.map((r) => renderEventCard(r, handlers, {
-        hasStatement, decisions: decisionCount(state, r.event.reference), multiRef, templates, collectionMode, stored: state.decisions, events: match.events,
+        hasStatement, decisions: decisionCount(state, r.event.id), multiRef, templates, collectionMode, stored: state.decisions, events: match.events,
       })),
     );
     unmatched.replaceChildren(...(match.unmatchedNoRef.length > 0 ? [renderUnmatched(match.unmatchedNoRef, match.events, handlers, state.decisions)] : []));
@@ -510,7 +510,8 @@ export function createTaxmanView(deps: {
   return {
     open() {
       active = true;
-      const pruned = pruneState(loadTaxmanState(), knownReferences(deps.getLinks()));
+      const known = groupEvents(deps.getLinks(), today()).events;
+      const pruned = pruneState(loadTaxmanState(), new Set(known.map((e) => e.id)));
       state = pruned;
       // When storage is unavailable, the in-memory state still works.
       if (JSON.stringify(pruned) !== JSON.stringify(loadTaxmanState())) storeTaxmanState(pruned);

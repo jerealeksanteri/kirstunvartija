@@ -41,6 +41,10 @@ describe('groupEvents', () => {
     expect(e.linkIds).toEqual([a.id, b.id]);
   });
 
+  it('uses the reference as the event id', () => {
+    expect(groupEvents([link({ reference: '0 1834' })], TODAY).events.map((e) => e.id)).toEqual(['1834']);
+  });
+
   it('normalises references and converts euros to cents without float drift', () => {
     const a = link({ amount: 19.9, reference: '0 1834' });
     const { events } = groupEvents([a, link({ amount: 19.9, reference: '1834' })], TODAY);

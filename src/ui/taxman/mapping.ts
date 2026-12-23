@@ -53,7 +53,7 @@ function roleSelect(a: MappingArgs, header: string): HTMLElement {
   const select = el('select', {
     className: 'input',
     attrs: { 'aria-label': `Rooli: ${header}` },
-    dataset: { ref: a.event.reference, action: `role${SEP}${header}` },
+    dataset: { ref: a.event.id, action: `role${SEP}${header}` },
   });
   for (const [role, label] of ROLE_LABELS) select.append(el('option', { text: label, attrs: { value: role } }));
   select.value = a.mapping.roles[header] ?? 'ignore';
@@ -84,7 +84,7 @@ function priceTable(a: MappingArgs, header: string): HTMLElement {
   const col = a.sheet.header.indexOf(header);
   const stored = a.mapping.prices[header] ?? {};
   const rows = distinctValues(a.sheet, col).map((value) => {
-    const key = [a.event.reference, header, value].join(SEP);
+    const key = [a.event.id, header, value].join(SEP);
     const cents = stored[value] ?? null;
     const bad = cents === null ? invalidPrices.get(key) : undefined;
     // An amount taken from the answer text (or an older mapping) until "Vahvista summat"; a typed amount is the user's own.
@@ -95,7 +95,7 @@ function priceTable(a: MappingArgs, header: string): HTMLElement {
         type: 'text', inputmode: 'decimal', autocomplete: 'off',
         'aria-label': `Summa: ${header}, ${value === '' ? '(tyhjä)' : value}${suggestion ? ' (ehdotus)' : ''}`,
       },
-      dataset: { ref: a.event.reference, action: `price${SEP}${header}${SEP}${value}` },
+      dataset: { ref: a.event.id, action: `price${SEP}${header}${SEP}${value}` },
     });
     input.value = bad ? bad.raw : cents === null ? '' : formatCents(cents);
     const msg = el('p', { className: 'field__msg field__msg--error', text: bad?.error ?? '' });
@@ -131,7 +131,7 @@ function priceTable(a: MappingArgs, header: string): HTMLElement {
 }
 
 /** Where focus goes after "Vahvista summat", whose button is gone then. */
-const confirmFocus = (a: MappingArgs) => ({ ref: a.event.reference, action: 'confirm' });
+const confirmFocus = (a: MappingArgs) => ({ ref: a.event.id, action: 'confirm' });
 
 /**
  * "Vahvista summat" with the reason the payments wait, or, once confirmed and every option has an amount, the note
@@ -189,7 +189,7 @@ function preview(a: MappingArgs): HTMLElement[] {
 }
 
 function templateForm(a: MappingArgs): HTMLElement {
-  const id = `tx-tpl-${a.event.reference}`;
+  const id = `tx-tpl-${a.event.id}`;
   const input = el('input', { className: 'input', attrs: { type: 'text', id, autocomplete: 'off' } });
   const msg = el('p', { className: 'field__msg field__msg--error' });
   const save = el('button', { className: 'btn btn--secondary', attrs: { type: 'button' }, text: 'Tallenna' });

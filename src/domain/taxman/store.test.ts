@@ -38,6 +38,17 @@ describe('store', () => {
     expect(s.mappings.A).toEqual({ ...MAP, prices: { Lippu: { A: 1000 } } });
   });
 
+  it('keys mappings and decisions by event id, so two events of one reference stay apart', () => {
+    let s = setMapping(addDecision(emptyState(), 'e1', assign('p', 'r')), 'e1', MAP);
+    s = setMapping(addDecision(s, 'e2', assign('q', 's')), 'e2', MAP);
+    s = clearDecisions(s, 'e1');
+    expect(Object.keys(s.decisions)).toEqual(['e2']);
+    expect(Object.keys(s.mappings)).toEqual(['e1', 'e2']);
+    s = pruneState(s, new Set(['e2']));
+    expect(Object.keys(s.mappings)).toEqual(['e2']);
+    expect(decisionCount(s, 'e2')).toBe(1);
+  });
+
   it('setMapping keeps only the price values that have an amount, a manual 0 € included', () => {
     const s = setMapping(emptyState(), 'A', {
       roles: { Lippu: 'price', Nimi: 'name1' },

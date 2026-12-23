@@ -27,7 +27,7 @@ export interface Suggestion {
   readonly candidates: readonly string[];
   /** 'Maksussa on tapahtuman <nimi> viite.' | 'Kaksi yhtä hyvää vaihtoehtoa.' | null */
   readonly reason: string | null;
-  /** Reference of the event whose reference the payment carries. */
+  /** Id of the event whose reference the payment carries. */
   readonly crossFrom: string | null;
 }
 
@@ -84,6 +84,7 @@ export interface MatchInput {
   readonly knownRefs: ReadonlySet<string>;
   readonly eventSalesPoint: string;
   readonly today: string;
+  /** By event id. */
   readonly decisions: Readonly<Record<string, readonly Decision[]>>;
 }
 
@@ -97,8 +98,8 @@ export interface MatchResult {
   readonly otherEventPayments: number;
   readonly multiRef: readonly TaxPayment[];
   /**
-   * R12: payments of this run that are assigned or resolved under two or more event references. `winner` is the
-   * reference whose decision is applied. Sorted by payment id.
+   * R12: payments of this run that are assigned or resolved under two or more events. `winner` is the id of the
+   * event whose decision is applied. Sorted by payment id.
    */
   readonly conflicts: readonly DecisionConflict[];
 }
@@ -106,7 +107,7 @@ export interface MatchResult {
 export interface DecisionConflict {
   readonly paymentId: string;
   /** Sorted by compareRefs; may include events that are not selected. */
-  readonly refs: readonly string[];
+  readonly eventIds: readonly string[];
   readonly winner: string;
 }
 
@@ -153,7 +154,7 @@ interface Candidate {
   readonly payment: TaxPayment;
   /** The payment carries this event's own reference. */
   readonly ownRef: boolean;
-  /** Reference of the event whose reference a cross-assigned payment carries. */
+  /** Id of the event whose reference a cross-assigned payment carries. */
   readonly crossFrom: string | null;
   /** 'Maksussa on tapahtuman <nimi> viite.' for a cross-assigned payment. */
   readonly crossReason: string | null;
@@ -307,7 +308,7 @@ const isPriceMultiple = (cents: number, prices: readonly number[]) =>
  * processing. Events are visited in reference order, so when a payment is assigned (or resolved) in two
  * events, the event with the smaller reference wins whatever the input order. Decisions naming a payment
  * or registrant absent from this run are ignored. Returns the payments taken out of matching, each with the
- * reference of the event whose decision took it.
+ * id of the event whose decision took it.
  */
 function applyDecisions(
   works: readonly EventWork[],
@@ -316,7 +317,7 @@ function applyDecisions(
 ): Map<string, string> {
   const byId = new Map(payments.map((p) => [p.id, p] as const));
   const handled = new Map<string, string>();
-  const listOf = (w: EventWork) => decisions[w.event.reference] ?? [];
+  const listOf = (w: EventWork) => decisions[w.event.id] ?? [];
   const ordered = [...works].sort((a, b) => compareRefs(a.event.reference, b.event.reference));
   for (const w of ordered) {
     for (const d of listOf(w)) {
@@ -330,7 +331,7 @@ function applyDecisions(
         const r = w.byId.get(d.registrantId);
         if (p && r && !handled.has(p.id)) {
           lock(w, r, p, 'decision');
-          handled.set(p.id, w.event.reference);
+          handled.set(p.id, w.event.id);
         }
       }
     }
@@ -341,7 +342,7 @@ function applyDecisions(
       const p = byId.get(d.paymentId);
       if (p && !handled.has(p.id)) {
         w.resolvedPayments.push({ payment: p, note: d.note });
-        handled.set(p.id, w.event.reference);
+        handled.set(p.id, w.event.id);
       }
     }
   }
@@ -350,20 +351,20 @@ function applyDecisions(
 
 /** R12: payments assigned or resolved in two or more events, with the event whose decision was applied. */
 function decisionConflicts(decisions: MatchInput['decisions'], handled: ReadonlyMap<string, string>): DecisionConflict[] {
-  const refsOf = new Map<string, Set<string>>();
-  for (const [ref, list] of Object.entries(decisions)) {
+  const eventsOf = new Map<string, Set<string>>();
+  for (const [eventId, list] of Object.entries(decisions)) {
     for (const d of list) {
       if (d.type !== 'assign' && d.type !== 'resolvePayment') continue;
-      const set = refsOf.get(d.paymentId) ?? new Set<string>();
-      set.add(ref);
-      refsOf.set(d.paymentId, set);
+      const set = eventsOf.get(d.paymentId) ?? new Set<string>();
+      set.add(eventId);
+      eventsOf.set(d.paymentId, set);
     }
   }
   const out: DecisionConflict[] = [];
-  for (const [paymentId, refs] of refsOf) {
+  for (const [paymentId, ids] of eventsOf) {
     const winner = handled.get(paymentId);
-    if (refs.size < 2 || winner === undefined) continue;
-    out.push({ paymentId, refs: [...refs].sort(compareRefs), winner });
+    if (ids.size < 2 || winner === undefined) continue;
+    out.push({ paymentId, eventIds: [...ids].sort(compareRefs), winner });
   }
   return out.sort((a, b) => cmpStr(a.paymentId, b.paymentId));
 }
@@ -500,7 +501,7 @@ export function matchEvents(input: MatchInput): MatchResult {
         candidates.get(own)!.push({ payment, ownRef: true, crossFrom: null, crossReason: null });
       } else {
         const crossReason = `Maksussa on tapahtuman ${own.event.name} viite.`;
-        for (const y of targets) candidates.get(y)!.push({ payment, ownRef: false, crossFrom: own.event.reference, crossReason });
+        for (const y of targets) candidates.get(y)!.push({ payment, ownRef: false, crossFrom: own.event.id, crossReason });
       }
     }
   }
