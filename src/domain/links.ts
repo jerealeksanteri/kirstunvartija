@@ -88,13 +88,12 @@ export function saveLink<T extends Catalogue>(
   newId: () => string,
 ): { readonly ok: true; readonly data: T; readonly existed: boolean } | { readonly ok: false; readonly error: string } {
   if (!targetExists(d, t)) return { ok: false, error: 'Valitse maksun kohde.' };
-  // An event has its own name and due date.
-  const own = t.kind === 'event' ? { label: '', due: '' } : { label: p.event, due: p.due };
+  // An event has its own name and due date, so its links are the same when the url is.
   const existing = d.links.find(
     (l) =>
       targetKey(targetOf(l)) === targetKey(t) &&
       l.url === p.url &&
-      (t.kind === 'event' || (l.label === own.label && l.due === own.due)),
+      (t.kind === 'event' || (l.label === p.event && l.due === p.due)),
   );
   if (!existing && t.kind === 'reference' && d.events.some((e) => e.reference === t.reference)) {
     return { ok: false, error: 'Viitteellä on tapahtumia – valitse tapahtuma.' };
@@ -103,7 +102,8 @@ export function saveLink<T extends Catalogue>(
     id: existing?.id ?? newId(),
     eventId: t.kind === 'event' ? t.eventId : null,
     reference: t.kind === 'reference' ? t.reference : null,
-    ...own,
+    // The label an event link already has is an old name kept by the migration.
+    ...(t.kind === 'event' ? { label: existing?.label ?? '', due: '' } : { label: p.event, due: p.due }),
     url: p.url,
     phone: p.phone,
     amountCents: Math.round(p.amount * 100),

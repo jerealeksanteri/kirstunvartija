@@ -241,6 +241,13 @@ describe('saveLink', () => {
     });
   });
 
+  it('saving an event link again keeps the old name it was migrated with', () => {
+    const old = full.links.find((l) => l.id === 'l1')!;
+    const result = save(full, eventTarget('e26'), payment({ url: old.url }));
+    expect(result.existed).toBe(true);
+    expect(result.data.links[0]).toMatchObject({ id: 'l1', label: 'Joulujuhla', due: '' });
+  });
+
   it('refuses a new direct link for a reference that has events', () => {
     expect(saveLink(full, refTarget('1834'), payment(), 10, () => 'new')).toEqual({
       ok: false,
