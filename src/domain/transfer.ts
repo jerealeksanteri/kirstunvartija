@@ -1,7 +1,8 @@
 /** The catalogue in the file that moves everything to the next treasurer. The file is someone else's data: every value is checked. */
 
+import { texts } from '../texts';
 import { checkStart, type Catalogue, type EventItem, type LinkItem, type StandardRef } from './catalogue';
-import { isIsoDate, plural, wellFormedText } from './format';
+import { isIsoDate, wellFormedText } from './format';
 import { findSameLink, targetOf } from './links';
 import { isValidPhone } from './payment';
 import { normaliseReference } from './reference';
@@ -185,9 +186,7 @@ export function mergeCatalogue<T extends Catalogue>(d: T, file: Catalogue): { re
 
 /** What the treasurer is told after the import. */
 export function importMessage(r: MergeReport, invalid: number): string {
-  const refs = plural(r.refs, 'vakioviite', 'vakioviitettä');
-  const events = plural(r.events, 'tapahtuma', 'tapahtumaa');
-  const links = plural(r.links, 'linkki', 'linkkiä');
-  const left = invalid > 0 ? ` ${plural(invalid, 'virheellinen rivi', 'virheellistä riviä')} jätettiin pois.` : '';
-  return `Lisättiin ${refs}, ${events} ja ${links}. ${r.existing} oli jo olemassa.${left}`;
+  const words = texts.settings.transfer;
+  const added = words.added(r.refs, r.events, r.links, r.existing);
+  return invalid > 0 ? `${added} ${words.invalidRows(invalid)}` : added;
 }

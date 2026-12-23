@@ -7,8 +7,17 @@ export const common: Texts['common'] = {
   remove: 'Delete',
   copy: 'Copy',
   retry: 'Try again',
+  undo: 'Undo',
+  and: 'and',
   linkOpenFailed: 'The link could not be opened. Copy it and open it in a browser.',
   copyBlocked: 'The browser blocked copying. Select the text and copy it yourself.',
   closeNotice: 'Close notification',
   saveFailed: 'The changes could not be saved. Do not close the app until saving succeeds.',
+  tools: {
+    links: 'Payment links',
+    references: 'Standard references',
+    bookkeeping: 'Bookkeeping',
+    taxman: 'Payment tracking',
+    debts: 'Collection',
+  },
 };

@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { EventItem, LinkItem, StandardRef } from '../../domain/catalogue';
+import { setLanguage } from '../../texts';
 import { deletionQuestion, eventDetails, neighbour, refNote, refRows, rowKeys } from './rows';
+
+afterEach(() => setLanguage('fi'));
 
 const ref = (reference: string, archived = false): StandardRef => ({ reference, name: `Viite ${reference}`, archived });
 const event = (id: string, reference: string, start: string, over: Partial<EventItem> = {}): EventItem =>
@@ -87,6 +90,17 @@ describe('deletionQuestion', () => {
     expect(deletionQuestion('Sitsit', { ...none, links: 1, debts })).toBe(
       `Poistetaanko Sitsit? Samalla poistetaan 1 linkki ja ${part}. Tätä ei voi perua.`,
     );
+  });
+
+  it.each([
+    [{ links: 1, debts: 2 }, '1 link and 2 collection cases'],
+    [{ links: 2, debts: 1 }, '2 links and 1 collection case'],
+    [{ links: 2, decisions: 1, used: 1 }, '2 links, 1 decision and 1 used payment ID'],
+    [{ links: 1, mapping: true }, '1 link as well as the column mapping of the registrations'],
+    [{ mapping: true }, 'the column mapping of the registrations'],
+  ])('lists in English what goes with the event: %j', (counts, things) => {
+    setLanguage('en');
+    expect(deletionQuestion('Sitsit', { ...none, ...counts })).toBe(`Delete Sitsit? This also deletes ${things}. This cannot be undone.`);
   });
 
   it('is short when nothing goes with the event', () => {

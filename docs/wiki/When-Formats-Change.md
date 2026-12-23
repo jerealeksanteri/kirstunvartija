@@ -87,7 +87,7 @@ Change only what the inspection showed, and write the test first with invented d
 
 | Change | Code | Tests and fixtures |
 |---|---|---|
-| A renamed or new column | `DEFAULT_BOOKKEEPING` in `bookkeeping/settings.ts`; a new column also needs a field in `OpColumns`/`MpColumns` and a label in `ui/settings-view.ts` | `settings.test.ts` (`has the documented defaults`); `OP_HEADER` or `MP_COLUMNS` in `fixtures.ts`; detection tests in `index.test.ts` |
+| A renamed or new column | `DEFAULT_BOOKKEEPING` in `bookkeeping/settings.ts`; a new column also needs a field in `OpColumns`/`MpColumns` and a label in `src/texts/fi/settings.ts` and `src/texts/en/settings.ts` | `settings.test.ts` (`has the documented defaults`); `OP_HEADER` or `MP_COLUMNS` in `fixtures.ts`; detection tests in `index.test.ts` |
 | A renamed customer name or phone column | `PERSONAL_COLUMNS` in `report.ts`, so personal data stays out of the de-duplication key | `report.test.ts` (`does not expose customer name or phone`) |
 | A renamed row type | `DEFAULT_BOOKKEEPING.types` | `fixtures.ts` writes type names literally (`ledger`), as does `scripts/help-fixtures.ts` (the `Maksu suunniteltu` filter); `report.test.ts` (`maps types from settings`) |
 | A new row type that needs its own handling | `ReportRowType`, `MpTypes`, the defaults, the settings form, `reconcile.ts` (totals and voucher lines). Until then an unknown type is already counted and flagged | `settlements.test.ts`, `reconcile.test.ts` (`always balances the voucher`), `index.test.ts` |

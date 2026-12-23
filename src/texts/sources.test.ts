@@ -4,6 +4,8 @@
  */
 import { parseSync } from 'vite';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_COLLECTION, DEFAULT_REMINDER } from '../domain/taxman/settings';
+import { DEFAULT_TEMPLATE } from '../domain/template';
 
 const sources = Object.fromEntries(
   Object.entries(
@@ -28,19 +30,14 @@ const ALLOWED: Record<string, readonly string[]> = {
     'Määrä EUROA',
     'Suunniteltu maksupäivä',
   ],
+  // The payers get the same messages whatever the treasurer's language is. Each template is in both languages.
+  'domain/template.ts': [DEFAULT_TEMPLATE],
+  'domain/taxman/settings.ts': [DEFAULT_REMINDER, DEFAULT_COLLECTION],
 };
 
 /** Files whose texts have not been moved to src/texts/ yet. Each one leaves the list when its texts do. */
 const NOT_MOVED: readonly string[] = [
-  'app.ts',
-  'domain/accents.ts',
-  'domain/amount.ts',
-  'domain/catalogue.ts',
   'domain/debts.ts',
-  'domain/legacy/migrate.ts',
-  'domain/links.ts',
-  'domain/reference.ts',
-  'domain/settings.ts',
   'domain/taxman/debts.ts',
   'domain/taxman/events.ts',
   'domain/taxman/index.ts',
@@ -50,21 +47,9 @@ const NOT_MOVED: readonly string[] = [
   'domain/taxman/own-event.ts',
   'domain/taxman/payments.ts',
   'domain/taxman/registrations.ts',
-  'domain/taxman/settings.ts',
   'domain/taxman/xlsx.ts',
-  'domain/template.ts',
-  'domain/transfer.ts',
   'ui/debts/rows.ts',
   'ui/debts/view.ts',
-  'ui/event-dialog.ts',
-  'ui/help/view.ts',
-  'ui/references/dialog.ts',
-  'ui/references/rows.ts',
-  'ui/references/view.ts',
-  'ui/saved-list.ts',
-  'ui/settings-view.ts',
-  'ui/start-view.ts',
-  'ui/summary.ts',
   'ui/taxman/mapping.ts',
   'ui/taxman/results.ts',
   'ui/taxman/view.ts',

@@ -1,5 +1,6 @@
 import { APP_NAME, APP_VERSION } from '../../config';
 import { openExternal } from '../../services/platform';
+import { texts } from '../../texts';
 import { byId, el } from '../dom';
 import { toast } from '../toast';
 import guide from '../../../docs/kayttoohje.md?raw';
@@ -16,7 +17,7 @@ export function createHelpView(): HelpView {
 
   function render(): void {
     const { html, toc } = renderHelp(guide);
-    byId('help-version').textContent = `${APP_NAME}, versio ${APP_VERSION}`;
+    byId('help-version').textContent = texts.start.version(APP_NAME, APP_VERSION);
     byId('help-content').innerHTML = html; // our own bundled Markdown, not user input
 
     // The # title is not in the toc; ### entries nest under the preceding ##.
@@ -45,7 +46,7 @@ export function createHelpView(): HelpView {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-external]');
     if (!a) return;
     e.preventDefault();
-    openExternal(a.href).catch(() => toast('Linkkiä ei voitu avata. Kopioi se ja avaa selaimessa.', { tone: 'error' }));
+    openExternal(a.href).catch(() => toast(texts.common.linkOpenFailed, { tone: 'error' }));
   });
 
   return {

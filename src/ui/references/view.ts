@@ -1,6 +1,7 @@
 /** Vakioviitteet: the standard references and their events. */
 import { deleteEvent, deletionCounts, eventLabel, eventTitle } from '../../domain/catalogue';
 import type { AppStore } from '../../services/store';
+import { texts } from '../../texts';
 import { askConfirm } from '../confirm';
 import { byId, el, icon, type IconName } from '../dom';
 import type { EventDialog } from '../event-dialog';
@@ -17,9 +18,6 @@ interface Place {
   readonly row: string;
   readonly action: string;
 }
-
-const EMPTY = 'Ei vakioviitteitä. Lisää kirjanpito-ohjelman antama vakioviite, niin voit käyttää sitä maksulinkeissä.';
-const ALL_ARCHIVED = 'Kaikki vakioviitteet on arkistoitu.';
 
 export function createReferencesView(
   store: AppStore,
@@ -59,6 +57,7 @@ export function createReferencesView(
   }
 
   function eventItem(item: EventRow): HTMLElement {
+    const words = texts.references.list;
     const { event } = item;
     const row = eventKey(event.id);
     const what = eventLabel(event, store.data.events);
@@ -67,17 +66,18 @@ export function createReferencesView(
       el('div', { className: 'rf-event__text' }, [
         el('span', { className: 'rf-event__name', text: event.name }),
         el('span', { className: 'rf-event__details', text: eventDetails(item) }),
-        el('span', { className: `status${checked ? ' status--ok' : ''}` }, [checked && icon('check'), checked ? 'Tarkistettu' : 'Avoin']),
+        el('span', { className: `status${checked ? ' status--ok' : ''}` }, [checked && icon('check'), checked ? words.checked : words.open]),
       ]),
       el('div', { className: 'rf-actions' }, [
-        button({ row, action: 'link' }, 'link', 'Tee maksulinkki', what),
-        button({ row, action: 'edit' }, 'edit', 'Muokkaa', what),
-        button({ row, action: 'delete' }, 'trash', 'Poista', what, 'btn--danger'),
+        button({ row, action: 'link' }, 'link', words.makeLink, what),
+        button({ row, action: 'edit' }, 'edit', words.edit, what),
+        button({ row, action: 'delete' }, 'trash', texts.common.remove, what, 'btn--danger'),
       ]),
     ]);
   }
 
   function refItem(item: RefRow): HTMLElement {
+    const words = texts.references.list;
     const { reference, name } = item.ref;
     const row = refKey(reference);
     const what = `${reference} ${name}`;
@@ -86,8 +86,8 @@ export function createReferencesView(
       el('div', { className: 'rf-ref__head' }, [
         el('h3', { className: 'rf-ref__title' }, [el('span', { className: 'rf-ref__number', text: reference }), ` ${name}`]),
         el('div', { className: 'rf-actions' }, [
-          button({ row, action: 'edit' }, 'edit', 'Muokkaa', what),
-          button({ row, action: 'new' }, 'plus', 'Uusi tapahtuma', what),
+          button({ row, action: 'edit' }, 'edit', words.edit, what),
+          button({ row, action: 'new' }, 'plus', words.newEvent, what),
         ]),
       ]),
       item.events.length > 0 && el('ul', { className: 'rf-events' }, item.events.map(eventItem)),
@@ -96,6 +96,7 @@ export function createReferencesView(
   }
 
   function render(): void {
+    const words = texts.references.list;
     const now = document.activeElement;
     const { row, action } = now instanceof HTMLElement && view.contains(now) ? now.dataset : {};
     const before = visible();
@@ -104,10 +105,10 @@ export function createReferencesView(
     const { listed, archived } = rows;
     list.replaceChildren(...(listed.length > 0
       ? listed.map(refItem)
-      : [el('p', { className: 'rf-empty', text: archived.length > 0 ? ALL_ARCHIVED : EMPTY })]));
+      : [el('p', { className: 'rf-empty', text: archived.length > 0 ? words.allArchived : words.empty })]));
     archivedPanel.hidden = archived.length === 0;
     if (archivedPanel.hidden) archivedPanel.open = false;
-    archivedTitle.textContent = `Arkistoidut (${archived.length})`;
+    archivedTitle.textContent = words.archivedTitle(archived.length);
     archivedList.replaceChildren(...archived.map(refItem));
 
     if (row && action) focusAt({ row, action }, before);
@@ -122,7 +123,7 @@ export function createReferencesView(
     if (!store.data.events.some((e) => e.id === id)) return;
     const before = visible();
     store.update(deleteEvent(store.data, id));
-    toast(`Poistettu: ${name}`, { tone: 'info' });
+    toast(texts.references.deleted(name), { tone: 'info' });
     focusAt(place, before);
   }
 

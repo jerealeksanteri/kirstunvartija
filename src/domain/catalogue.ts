@@ -1,5 +1,6 @@
 /** Standard references, events and payment links: what the treasurer keeps from year to year. */
 
+import { texts } from '../texts';
 import type { AppData } from './data';
 import { formatDate, isIsoDate } from './format';
 import { checkReference, normaliseReference } from './reference';
@@ -48,8 +49,6 @@ export type Outcome<T> =
   | { readonly ok: true; readonly data: T }
   | { readonly ok: false; readonly errors: Readonly<Record<string, string>> };
 
-const NO_REFERENCE = 'Anna vakioviite.';
-
 const hasDirectLinks = (d: Catalogue, reference: string): boolean => d.links.some((l) => l.reference === reference);
 const inUse = (d: Catalogue, reference: string): boolean =>
   d.events.some((e) => e.reference === reference) || hasDirectLinks(d, reference);
@@ -58,9 +57,9 @@ const inUse = (d: Catalogue, reference: string): boolean =>
 function storedReference(raw: string): { value: string; error: string | null } {
   const typed = checkReference(raw);
   if (!typed.ok) return { value: '', error: typed.error };
-  if (!typed.value) return { value: '', error: NO_REFERENCE };
+  if (!typed.value) return { value: '', error: texts.references.errors.reference };
   const value = normaliseRef(typed.value);
-  if (!value) return { value, error: NO_REFERENCE }; // only zeros
+  if (!value) return { value, error: texts.references.errors.reference }; // only zeros
   const stripped = checkReference(value);
   return { value, error: stripped.ok ? null : stripped.error };
 }
@@ -70,6 +69,7 @@ export function saveRef<T extends Catalogue>(
   d: T,
   input: { original: string | null; reference: string; name: string },
 ): Outcome<T> & { readonly reference?: string } {
+  const words = texts.references.errors;
   const errors: Record<string, string> = {};
   const name = input.name.trim();
   const old = d.refs.find((r) => r.reference === input.original);
@@ -80,11 +80,11 @@ export function saveRef<T extends Catalogue>(
     : storedReference(input.reference);
 
   if (error) errors.reference = error;
-  else if (d.refs.some((r) => r !== old && r.reference === reference)) errors.reference = 'Vakioviite on jo luettelossa.';
+  else if (d.refs.some((r) => r !== old && r.reference === reference)) errors.reference = words.exists;
   else if (old && old.reference !== reference && inUse(d, old.reference)) {
-    errors.reference = 'Numeroa ei voi muuttaa, kun viitteellä on tapahtumia tai linkkejä.';
+    errors.reference = words.numberInUse;
   }
-  if (!name) errors.name = 'Anna vakioviitteelle nimi.';
+  if (!name) errors.name = words.name;
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   const saved: StandardRef = { reference, name, archived: old?.archived ?? false };
@@ -94,14 +94,13 @@ export function saveRef<T extends Catalogue>(
 
 /** Error text when the start date is after the due date, otherwise null. */
 export function checkStart(start: string, due: string): string | null {
-  return start && due && start > due ? 'Aloituspäivä ei voi olla eräpäivän jälkeen.' : null;
+  return start && due && start > due ? texts.references.errors.startAfterDue : null;
 }
 
 /** Only an unused reference can be deleted; the others can be archived. */
 export function deleteRef<T extends Catalogue>(d: T, reference: string): Outcome<T> {
   if (inUse(d, reference)) {
-    const error = 'Vakioviitettä ei voi poistaa, kun sillä on tapahtumia tai linkkejä. Arkistoi se.';
-    return { ok: false, errors: { reference: error } };
+    return { ok: false, errors: { reference: texts.references.errors.cannotDelete } };
   }
   return { ok: true, data: { ...d, refs: d.refs.filter((r) => r.reference !== reference) } };
 }
@@ -126,23 +125,24 @@ export function saveEvent<T extends Catalogue>(
   },
   newId: () => string,
 ): Outcome<T> & { readonly id?: string } {
+  const words = texts.references.errors;
   const errors: Record<string, string> = {};
   const { reference, start, due } = input;
   const name = input.name.trim();
   const old = d.events.find((e) => e.id === input.id);
   const siblings = d.events.filter((e) => e !== old && e.reference === reference);
 
-  if (!d.refs.some((r) => r.reference === reference)) errors.reference = NO_REFERENCE;
+  if (!d.refs.some((r) => r.reference === reference)) errors.reference = words.reference;
   else if (old && old.reference !== reference && d.links.some((l) => l.eventId === old.id)) {
-    errors.reference = 'Viitettä ei voi vaihtaa, kun tapahtumalla on linkkejä.';
+    errors.reference = words.eventHasLinks;
   }
-  if (!name) errors.name = 'Anna tapahtumalle nimi.';
-  if (due && !isIsoDate(due)) errors.due = 'Tarkista eräpäivä.';
+  if (!name) errors.name = words.eventName;
+  if (due && !isIsoDate(due)) errors.due = words.due;
   const order = checkStart(start, errors.due ? '' : due);
-  if (!isIsoDate(start)) errors.start = 'Anna aloituspäivä.';
+  if (!isIsoDate(start)) errors.start = words.start;
   else if (order) errors.start = order;
   else if (siblings.some((e) => e.start === start)) {
-    errors.start = 'Samalla vakioviitteellä on jo tapahtuma, joka alkaa samana päivänä.';
+    errors.start = words.sameStart;
   }
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
@@ -226,8 +226,8 @@ export function eventSpan(e: EventItem): string {
   const start = formatDate(e.start);
   const due = formatDate(e.due);
   if (start && due) return `${start}–${due}`;
-  if (start) return `alkaen ${start}`;
-  return due ? `eräpäivä ${due}` : '';
+  if (start) return texts.references.from(start);
+  return due ? texts.references.due(due) : '';
 }
 
 /** The dates that tell the event apart from others on its reference, or '' when there is no need or no date. */
@@ -242,5 +242,6 @@ export function eventTitle(e: EventItem, all: readonly EventItem[]): string {
 
 export function eventLabel(e: EventItem, all: readonly EventItem[]): string {
   const span = distinction(e, all);
-  return `${e.name} (viite ${e.reference}${span ? `, ${span}` : ''})`;
+  const words = texts.references;
+  return span ? words.eventLabelWithDates(e.name, e.reference, span) : words.eventLabel(e.name, e.reference);
 }

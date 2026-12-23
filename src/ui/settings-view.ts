@@ -1,5 +1,5 @@
 import { APP_NAME } from '../config';
-import { ACCENTS, DEFAULT_ACCENT_ID, accentById } from '../domain/accents';
+import { ACCENTS, DEFAULT_ACCENT_ID, accentById, accentName } from '../domain/accents';
 import { slugify, toIsoDate } from '../domain/format';
 import { DEFAULT_COLLECTION, DEFAULT_REMINDER, defaultTaxman, effectiveSalesPoint, salesPointNotice, type MappingTemplate, type TaxmanSettings } from '../domain/taxman/settings';
 import { DEFAULT_BOOKKEEPING, type BookkeepingSettings, type MpColumns, type MpTypes, type OpColumns } from '../domain/bookkeeping/settings';
@@ -11,29 +11,14 @@ import {
   emptySettings, newId, parseSettings, toSettingsFile, validateSettings,
   type SalesPoint, type Settings, type SettingsDraft, type SettingsErrors,
 } from '../domain/settings';
-import { DEFAULT_TEMPLATE, MESSAGE_KEYS, PLACEHOLDER_CHIPS, findTemplateIssues } from '../domain/template';
+import { DEFAULT_TEMPLATE, MESSAGE_KEYS, findTemplateIssues, placeholderChips } from '../domain/template';
 import { isNewerFile, parseCatalogue } from '../domain/transfer';
 import { pickTextFile } from '../services/files';
 import { saveFile } from '../services/platform';
 import { exportNote } from './debts/rows';
+import { texts } from '../texts';
 import { byId, el, icon } from './dom';
 import { toast } from './toast';
-
-const TYPE_LABELS: Record<keyof MpTypes, string> = {
-  sale: 'Rivityyppi: maksu', refund: 'Rivityyppi: hyvitys', fees: 'Rivityyppi: palkkiot',
-  payout: 'Rivityyppi: tilitys', topUp: 'Rivityyppi: saldon korotus',
-  creditNote: 'Rivityyppi: hyvityslasku', correction: 'Rivityyppi: korjaus',
-};
-const OP_LABELS: Record<keyof OpColumns, string> = {
-  bookingDate: 'Kirjauspäivä', valueDate: 'Arvopäivä', amount: 'Summa', kind: 'Laji', explanation: 'Selitys',
-  payer: 'Saaja/maksaja', payerAccount: 'Tilinumero ja BIC', reference: 'Viite', message: 'Viesti',
-  archiveId: 'Arkistointitunnus',
-};
-const MP_LABELS: Record<keyof MpColumns, string> = {
-  salesPoint: 'Myyntipaikka', shortNumber: 'Lyhytnumero', bookingDate: 'Kirjauspäivä', type: 'Tyyppi',
-  amount: 'Summa', balance: 'Saldo', message: 'Viesti', payoutReference: 'Tilitysviite',
-  plannedPayoutDate: 'Suunniteltu maksupäivä',
-};
 
 export type SettingsMode = 'setup' | 'edit';
 
@@ -55,6 +40,7 @@ export interface SettingsView {
 
 /** Owns the settings page, which doubles as the first-launch setup. */
 export function createSettingsView(opts: SettingsViewOptions): SettingsView {
+  const words = texts.settings;
   const form = byId<HTMLFormElement>('settings-form');
   const title = byId('settings-title');
   const intro = byId('settings-intro');
@@ -98,7 +84,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
 
   /* ---------------------------------------------------- Sales-point rows */
 
-  const spEmpty = el('p', { className: 'sp-empty', text: 'Ei myyntipaikkoja. Voit silti syöttää numeron maksua tehdessä (Muu numero).' });
+  const spEmpty = el('p', { className: 'sp-empty', text: words.salesPoints.empty });
   spList.after(spEmpty);
   const syncEmpty = () => { spEmpty.hidden = spList.children.length > 0; };
 
@@ -107,7 +93,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     const numberKey = `sp:${sp.id}:number`;
     const label = el('input', {
       className: 'input',
-      attrs: { id: `sp-label-${sp.id}`, type: 'text', placeholder: 'esim. Tapahtumat', autocomplete: 'off' },
+      attrs: { id: `sp-label-${sp.id}`, type: 'text', placeholder: words.salesPoints.namePlaceholder, autocomplete: 'off' },
       dataset: { field: labelKey, role: 'label' },
     });
     label.value = sp.label;
@@ -119,16 +105,16 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     number.value = sp.number;
     const remove = el('button', {
       className: 'btn btn--ghost btn--icon btn--danger sp-row__remove',
-      attrs: { type: 'button', 'aria-label': 'Poista myyntipaikka', title: 'Poista' },
+      attrs: { type: 'button', 'aria-label': words.salesPoints.remove, title: texts.common.remove },
     }, [icon('trash')]);
     const row = el('div', { className: 'sp-row', dataset: { id: sp.id } }, [
       el('div', { className: 'field' }, [
-        el('label', { className: 'field__label', text: 'Nimi', attrs: { for: label.id } }),
+        el('label', { className: 'field__label', text: words.salesPoints.name, attrs: { for: label.id } }),
         label,
         el('p', { className: 'field__msg field__msg--error', dataset: { error: labelKey } }),
       ]),
       el('div', { className: 'field' }, [
-        el('label', { className: 'field__label', text: 'Lyhytnumero', attrs: { for: number.id } }),
+        el('label', { className: 'field__label', text: words.salesPoints.number, attrs: { for: number.id } }),
         number,
         el('p', { className: 'field__msg field__msg--error', dataset: { error: numberKey } }),
       ]),
@@ -165,7 +151,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       const dot = el('span', { className: 'swatch__dot', attrs: { 'aria-hidden': 'true' } });
       dot.style.setProperty('--sw-l', a.light);
       dot.style.setProperty('--sw-d', a.dark);
-      return el('label', { className: 'swatch' }, [input, dot, el('span', { text: a.name })]);
+      return el('label', { className: 'swatch' }, [input, dot, el('span', { text: accentName(a.id) })]);
     }),
   );
   const selectedAccent = () =>
@@ -182,8 +168,8 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   /* ---------------------------------------------------- Template editor */
 
   const chips = byId('tpl-chips');
-  for (const c of PLACEHOLDER_CHIPS) {
-    const chip = el('button', { className: 'chip', text: c.label, attrs: { type: 'button', title: `Lisää ${c.insert}` } });
+  for (const c of placeholderChips()) {
+    const chip = el('button', { className: 'chip', text: c.label, attrs: { type: 'button', title: words.template.addField(c.insert) } });
     chip.addEventListener('click', () => {
       tplInput.focus();
       tplInput.setRangeText(c.insert, tplInput.selectionStart, tplInput.selectionEnd, 'end');
@@ -195,7 +181,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   byId('tpl-reset').addEventListener('click', () => {
     tplInput.value = DEFAULT_TEMPLATE;
     renderPreview();
-    toast('Oletuspohja palautettu – tallenna, jos haluat pitää sen.', { tone: 'info' });
+    toast(words.template.restored, { tone: 'info' });
   });
 
   let frame = 0;
@@ -221,13 +207,13 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       phone: number,
       amount: 15,
       reference: '1834',
-      event: 'Pikkujoulut',
+      event: words.template.exampleEvent,
       due: toIsoDate(due),
       lock: true,
     };
     const { html } = buildInstructions(sample, {
       organisation: {
-        name: d.organisation.name.trim() || 'Esimerkkiyhdistys ry',
+        name: d.organisation.name.trim() || words.template.exampleOrganisation,
         iban: d.organisation.iban.trim() ? formatIban(d.organisation.iban) : 'FI21 1234 5600 0007 85',
         bic: d.organisation.bic.trim().toUpperCase(),
       },
@@ -241,10 +227,15 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
 
   /* ------------------------------------------------ Bookkeeping fields */
 
-  /** One labelled text input per key; the value is the name as it appears in the file. */
-  function nameFields(host: HTMLElement, prefix: string, labels: Record<string, string>): Map<string, HTMLInputElement> {
+  /** One labelled text input per key of `names`; the value is the name as it appears in the file. */
+  function nameFields<T extends object>(
+    host: HTMLElement,
+    prefix: string,
+    names: T,
+    labels: Readonly<Record<keyof T, string>>,
+  ): Map<string, HTMLInputElement> {
     const inputs = new Map<string, HTMLInputElement>();
-    for (const [key, text] of Object.entries(labels)) {
+    for (const key of Object.keys(names) as (keyof T & string)[]) {
       const errKey = `bk:${prefix}:${key}`;
       const input = el('input', {
         className: 'input',
@@ -253,16 +244,16 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       });
       inputs.set(key, input);
       host.append(el('div', { className: 'field' }, [
-        el('label', { className: 'field__label', text, attrs: { for: input.id } }),
+        el('label', { className: 'field__label', text: labels[key], attrs: { for: input.id } }),
         input,
         el('p', { className: 'field__msg field__msg--error', dataset: { error: errKey } }),
       ]));
     }
     return inputs;
   }
-  const typeInputs = nameFields(byId('bk-types'), 'type', TYPE_LABELS);
-  const opInputs = nameFields(byId('bk-op'), 'op', OP_LABELS);
-  const mpInputs = nameFields(byId('bk-mp'), 'mp', MP_LABELS);
+  const typeInputs = nameFields(byId('bk-types'), 'type', DEFAULT_BOOKKEEPING.types, words.types);
+  const opInputs = nameFields(byId('bk-op'), 'op', DEFAULT_BOOKKEEPING.opColumns, words.opColumns);
+  const mpInputs = nameFields(byId('bk-mp'), 'mp', DEFAULT_BOOKKEEPING.mpColumns, words.mpColumns);
 
   const readNames = <T extends object>(inputs: Map<string, HTMLInputElement>): T =>
     Object.fromEntries([...inputs].map(([k, input]) => [k, input.value])) as T;
@@ -297,7 +288,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   byId('bk-reset').addEventListener('click', () => {
     fillBookkeeping(DEFAULT_BOOKKEEPING);
     showErrors({});
-    toast('Oletukset palautettu – tallenna, jos haluat pitää ne.', { tone: 'info' });
+    toast(words.defaultsRestored, { tone: 'info' });
   });
 
   /* ------------------------------------------------------ Maksuvalvonta */
@@ -336,7 +327,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   function txChips(host: HTMLElement, input: HTMLTextAreaElement): void {
     for (const key of ['tapahtuma', 'summa', 'erapaiva', 'viite', 'nimi', 'linkki', 'saaja', 'tilinumero', 'bic']) {
       const insert = `{${key}}`;
-      const chip = el('button', { className: 'chip', text: insert, attrs: { type: 'button', title: `Lisää ${insert}` } });
+      const chip = el('button', { className: 'chip', text: insert, attrs: { type: 'button', title: words.template.addField(insert) } });
       chip.addEventListener('click', () => {
         input.focus();
         input.setRangeText(insert, input.selectionStart, input.selectionEnd, 'end');
@@ -360,8 +351,8 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     txMtList.replaceChildren(...mappingTemplates.map((t) => {
       const remove = el('button', {
         className: 'btn btn--ghost btn--sm btn--danger',
-        text: 'Poista',
-        attrs: { type: 'button', 'aria-label': `Poista pohja ${t.name}` },
+        text: texts.common.remove,
+        attrs: { type: 'button', 'aria-label': words.mappingTemplate.remove(t.name) },
       });
       remove.addEventListener('click', () => {
         const list = [...txMtList.querySelectorAll('li')];
@@ -403,7 +394,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   byId('tx-reset').addEventListener('click', () => {
     fillTaxman({ ...defaultTaxman(draftSalesPoints()), mappingTemplates });
     showErrors({});
-    toast('Oletukset palautettu – tallenna, jos haluat pitää ne.', { tone: 'info' });
+    toast(words.defaultsRestored, { tone: 'info' });
   });
 
   /* -------------------------------------------------------- Read / fill */
@@ -454,7 +445,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     if (bad && bkPanel.contains(bad)) bkPanel.open = true;
     if (bad && txPanel.contains(bad)) txPanel.open = true;
     bad?.focus();
-    toast('Tarkista punaisella merkityt kentät.', { tone: 'error' });
+    toast(words.errors.checkFields, { tone: 'error' });
     return null;
   }
 
@@ -474,7 +465,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   byId('settings-export').addEventListener('click', async () => {
     if (imported) {
       // The file would have the imported settings but not the imported vakioviitteet, events and links.
-      toast('Tallenna tuodut tiedot ennen vientiä.', { tone: 'error' });
+      toast(words.transfer.saveFirst, { tone: 'error' });
       return;
     }
     const s = validated();
@@ -482,11 +473,11 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     try {
       const saved = await saveFile(JSON.stringify(toSettingsFile(s, opts.getData()), null, 2), {
         fileName: `kirstunvartija-tiedot-${slugify(s.organisation.name, 'yhdistys')}.json`,
-        filter: { name: 'Siirtotiedosto', extensions: ['json'] },
+        filter: { name: words.transfer.fileType, extensions: ['json'] },
       });
-      if (saved) toast('Tiedot viety tiedostoon');
+      if (saved) toast(words.transfer.exported);
     } catch {
-      toast('Tietoja ei voitu tallentaa tiedostoon.', { tone: 'error' });
+      toast(words.transfer.exportFailed, { tone: 'error' });
     }
   });
 
@@ -501,19 +492,19 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
         // Told below: null is not a settings file.
       }
       if (isNewerFile(file)) {
-        toast('Tiedosto on tallennettu uudemmalla versiolla. Päivitä sovellus.', { tone: 'error' });
+        toast(words.transfer.newerFile, { tone: 'error' });
         return;
       }
       const draft = parseSettings(file);
       if (!draft) {
-        toast('Tiedosto ei ole Kirstunvartijan asetustiedosto.', { tone: 'error' });
+        toast(words.transfer.notSettings, { tone: 'error' });
         return;
       }
       fill(draft);
       imported = parseCatalogue(file);
       toast(imported
-        ? 'Tiedosto luettu. Vakioviitteet, tapahtumat ja linkit lisätään, kun tallennat asetukset.'
-        : 'Asetukset tuotu – tarkista ja tallenna.', { tone: 'info', ...(imported && { duration: 6000 }) });
+        ? words.transfer.read
+        : words.transfer.settingsRead, { tone: 'info', ...(imported && { duration: 6000 }) });
     });
   }
 
@@ -522,16 +513,15 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   return {
     open(mode, current, { focusTemplate = false } = {}) {
       const setup = mode === 'setup';
-      title.textContent = setup ? 'Tervetuloa' : 'Asetukset';
-      intro.textContent = setup
-        ? 'Aloita syöttämällä yhdistyksen tiedot ja MobilePay-myyntipaikat. Voit muuttaa niitä myöhemmin kohdasta Asetukset.'
-        : 'Yhdistyksen tiedot, myyntipaikat, ulkoasu ja maksuohjepohja.';
+      const page = setup ? words.setup : words;
+      title.textContent = page.title;
+      intro.textContent = page.intro;
       back.hidden = setup;
       cancel.hidden = setup;
       callout.hidden = !setup;
       byId('settings-export-debts').textContent = exportNote(opts.getData().debts.length);
-      save.textContent = setup ? 'Aloita käyttö' : 'Tallenna asetukset';
-      document.title = `${setup ? 'Tervetuloa' : 'Asetukset'} · ${APP_NAME}`;
+      save.textContent = page.save;
+      document.title = `${page.title} · ${APP_NAME}`;
 
       imported = null;
       fill(current ?? emptySettings());

@@ -1,7 +1,7 @@
 /** What the Vakioviitteet page lists and says, without the DOM. */
 import { compareEvents, eventSpan, type Catalogue, type deletionCounts, type EventItem, type StandardRef } from '../../domain/catalogue';
-import { plural } from '../../domain/format';
 import { compareRefs } from '../../domain/taxman/references';
+import { texts } from '../../texts';
 
 export interface EventRow {
   readonly event: EventItem;
@@ -29,30 +29,30 @@ export function refRows(c: Catalogue): { readonly listed: RefRow[]; readonly arc
   return { listed: rows.filter((r) => !r.ref.archived), archived: rows.filter((r) => r.ref.archived) };
 }
 
-const linkCount = (n: number): string => plural(n, 'linkki', 'linkkiä');
-
 /** The line under a reference that has no events, or that also has links without one; otherwise ''. */
 export function refNote(row: RefRow): string {
-  if (row.events.length === 0) return `Ei tapahtumia · ${linkCount(row.directLinks)}`;
-  return row.directLinks > 0 ? `Lisäksi ${linkCount(row.directLinks)} ilman tapahtumaa.` : '';
+  const words = texts.references.list;
+  if (row.events.length === 0) return words.noEvents(row.directLinks);
+  return row.directLinks > 0 ? words.directLinks(row.directLinks) : '';
 }
 
 /** The dates as far as they are known, and the number of links. */
 export function eventDetails(row: EventRow): string {
-  return [eventSpan(row.event), linkCount(row.links)].filter(Boolean).join(' · ');
+  return [eventSpan(row.event), texts.references.list.links(row.links)].filter(Boolean).join(' · ');
 }
 
 /** Asks about deleting an event, and tells what goes with it. */
 export function deletionQuestion(title: string, counts: ReturnType<typeof deletionCounts>): string {
+  const words = texts.references.deletion;
   const counted = [
-    counts.links > 0 && linkCount(counts.links),
-    counts.decisions > 0 && plural(counts.decisions, 'päätös', 'päätöstä'),
-    counts.used > 0 && plural(counts.used, 'käytetyn maksun tunniste', 'käytetyn maksun tunnistetta'),
-    counts.debts > 0 && plural(counts.debts, 'perintätapaus', 'perintätapausta'),
+    counts.links > 0 && texts.references.list.links(counts.links),
+    counts.decisions > 0 && words.counts.decisions(counts.decisions),
+    counts.used > 0 && words.counts.used(counts.used),
+    counts.debts > 0 && words.counts.debts(counts.debts),
   ].filter((part) => part !== false);
-  const list = [counted.slice(0, -1).join(', '), ...counted.slice(-1)].filter(Boolean).join(' ja ');
-  const all = [list, counts.mapping ? 'ilmoittautumisten mäppäys' : ''].filter(Boolean).join(' sekä ');
-  return `Poistetaanko ${title}? ${all ? `Samalla poistetaan ${all}. ` : ''}Tätä ei voi perua.`;
+  const list = [counted.slice(0, -1).join(', '), ...counted.slice(-1)].filter(Boolean).join(` ${texts.common.and} `);
+  if (!counts.mapping) return list ? words.questionWith(title, list) : words.question(title);
+  return words.questionWith(title, list ? words.andMapping(list) : words.mapping);
 }
 
 export const refKey = (reference: string): string => `ref:${reference}`;

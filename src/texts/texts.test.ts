@@ -27,6 +27,8 @@ const SAME_IN_BOTH: readonly string[] = [
   'page.links.currency',
   'page.settings.ibanPlaceholder',
   'page.settings.bic',
+  'settings.template.fields.bic',
+  'settings.template.exampleOrganisation',
 ];
 
 /** Keys of the texts that do not use the same values in both languages. */

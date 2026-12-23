@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLanguage } from '../texts';
 import { DEFAULT_BOOKKEEPING } from './bookkeeping/settings';
 import type { Catalogue, EventItem, LinkItem, StandardRef } from './catalogue';
 import { emptyData, type AppData } from './data';
@@ -7,6 +8,8 @@ import { validateDraft } from './payment';
 import { parseSettings, toSettingsFile, validateSettings } from './settings';
 import { defaultTaxman } from './taxman/settings';
 import { importMessage, isNewerFile, mergeCatalogue, parseCatalogue } from './transfer';
+
+afterEach(() => setLanguage('fi'));
 
 const salesPoints = [{ id: 'sp1', label: 'Tapahtumat', number: '12345' }];
 const settings = validateSettings({
@@ -368,5 +371,35 @@ describe('importMessage', () => {
     [{ refs: 0, events: 0, links: 0, existing: 0 }, 2, 'Lisättiin 0 vakioviitettä, 0 tapahtumaa ja 0 linkkiä. 0 oli jo olemassa. 2 virheellistä riviä jätettiin pois.'],
   ])('tells what was added: %j, %i invalid', (report, invalid, text) => {
     expect(importMessage(report, invalid)).toBe(text);
+  });
+});
+
+describe('the language of the app', () => {
+  /** Every key and every value in the file, at any depth. */
+  const contents = (x: unknown): unknown[] =>
+    typeof x === 'object' && x !== null ? [...(Array.isArray(x) ? [] : Object.keys(x)), ...Object.values(x).flatMap(contents)] : [x];
+
+  it('is not in the transfer file, which is the same in both', () => {
+    const finnish = exported(full);
+    setLanguage('en');
+    const english = exported(full);
+    expect(english).toEqual(finnish);
+    expect(Object.keys(english)).toEqual([
+      'app', 'version', 'organisation', 'salesPoints', 'accent', 'template', 'bookkeeping', 'taxman', 'standardRefs', 'events', 'links',
+    ]);
+    expect(contents(english).filter((x) => typeof x === 'string' && /^(fi|en|lang|language|kieli|mph-lang)$/i.test(x))).toEqual([]);
+  });
+
+  it('changes nothing that is read from a file', () => {
+    const finnish = parsed(exported(full));
+    setLanguage('en');
+    expect(parsed(exported(full))).toEqual(finnish);
+  });
+
+  it('counts in English what was added', () => {
+    setLanguage('en');
+    expect(importMessage({ refs: 1, events: 2, links: 1, existing: 1 }, 2)).toBe(
+      'Added 1 standard reference, 2 events and 1 link. 1 was already here. 2 invalid rows were left out.',
+    );
   });
 });

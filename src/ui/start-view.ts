@@ -1,8 +1,9 @@
 /** The page that is shown instead of the app when the database could not be opened. */
 
-import { GUIDE_URL } from '../config';
+import { guideUrl } from '../config';
 import { openExternal } from '../services/platform';
 import type { StartChoice, StartFailure } from '../services/startup';
+import { texts } from '../texts';
 import { askConfirm } from './confirm';
 import { byId, el } from './dom';
 import { toast } from './toast';
@@ -14,30 +15,20 @@ export interface FailureText {
   readonly actions: readonly { readonly label: string; readonly choice: StartChoice }[];
 }
 
-const TITLES: Record<StartFailure['kind'], string> = {
-  failed: 'Tietokantaa ei voitu avata.',
-  locked: 'Sovellus on jo auki toisessa ikkunassa.',
-  newer: 'Tiedot on tallennettu uudemmalla versiolla. Päivitä sovellus.',
-  migration: 'Vanhoja tietoja ei voitu siirtää. Ne ovat tallella. Yritä uudelleen.',
-  missing: 'Tietokantaa ei löydy, vaikka se on ollut tällä koneella.',
-};
-const BACKUP =
-  'Jos sinulla on varmuuskopio, sulje sovellus, kopioi tiedosto alla näkyvään paikkaan ja avaa sovellus uudelleen.';
-const FRESH_CONFIRM = 'Aloitetaanko alusta? Sovellus luo uuden tyhjän tietokannan.';
-
 export function describeFailure(f: StartFailure): FailureText {
+  const words = texts.start;
   const missing = f.kind === 'missing';
   const lines = [
-    missing && f.path ? BACKUP : '',
-    f.path ? `Tiedosto: ${f.path}` : '',
-    f.detail ? `Syy: ${f.detail}` : '',
+    missing && f.path ? words.backup : '',
+    f.path ? words.file(f.path) : '',
+    f.detail ? words.reason(f.detail) : '',
   ];
-  const actions: { label: string; choice: StartChoice }[] = [{ label: 'Yritä uudelleen', choice: 'normal' }];
-  if (missing && f.canRestore) actions.push({ label: 'Palauta vanhat asetukset ja linkit', choice: 'restore' });
-  if (missing) actions.push({ label: 'Aloita alusta', choice: 'fresh' });
+  const actions: { label: string; choice: StartChoice }[] = [{ label: texts.common.retry, choice: 'normal' }];
+  if (missing && f.canRestore) actions.push({ label: words.restore, choice: 'restore' });
+  if (missing) actions.push({ label: words.fresh, choice: 'fresh' });
   return {
     // Without old data, for example on a first launch, there is nothing to say about it.
-    title: TITLES[f.kind === 'migration' && !f.oldData ? 'failed' : f.kind],
+    title: words.titles[f.kind === 'migration' && !f.oldData ? 'failed' : f.kind],
     text: lines.filter(Boolean).join('\n'),
     actions,
   };
@@ -45,9 +36,10 @@ export function describeFailure(f: StartFailure): FailureText {
 
 /** For an error after the database was opened. No new start: another one must not run beside the open database. */
 export function describeCrash(detail: string): FailureText {
+  const words = texts.start;
   return {
-    title: 'Sovellusta ei voitu käynnistää.',
-    text: ['Sulje sovellus ja avaa se uudelleen.', detail ? `Syy: ${detail}` : ''].filter(Boolean).join('\n'),
+    title: words.crashTitle,
+    text: [words.crashText, detail ? words.reason(detail) : ''].filter(Boolean).join('\n'),
     actions: [],
   };
 }
@@ -66,7 +58,7 @@ export function createChooser(deps: {
   return async (choice) => {
     if (busy) return;
     setBusy(true);
-    if (choice === 'fresh' && !(await deps.ask(FRESH_CONFIRM))) setBusy(false);
+    if (choice === 'fresh' && !(await deps.ask(texts.start.freshQuestion))) setBusy(false);
     else deps.onChoice(choice);
   };
 }
@@ -74,7 +66,7 @@ export function createChooser(deps: {
 /** The app's own guide cannot be shown on this page. Opens it in the browser, and starts nothing in the app. */
 export async function openGuide(deps: { open(url: string): Promise<void>; failed(): void }): Promise<void> {
   try {
-    await deps.open(GUIDE_URL);
+    await deps.open(guideUrl());
   } catch {
     deps.failed();
   }
@@ -109,17 +101,17 @@ export function createStartView(onChoice: (choice: StartChoice) => void): StartV
       });
       return b;
     });
-    const guide = el('button', { className: 'btn btn--secondary', text: 'Avaa käyttöohje selaimessa', attrs: { type: 'button' } });
+    const guide = el('button', { className: 'btn btn--secondary', text: texts.start.openGuide, attrs: { type: 'button' } });
     guide.addEventListener('click', () => void openGuide({
       open: openExternal,
-      failed: () => toast('Linkkiä ei voitu avata. Kopioi se ja avaa selaimessa.', { tone: 'error' }),
+      failed: () => toast(texts.common.linkOpenFailed, { tone: 'error' }),
     }));
     view.replaceChildren(
       el('div', { className: 'page-head' }, [el('h1', { text: title, attrs: { id: 'start-title' } })]),
       el('div', { className: 'start-text' }, text.split('\n').filter(Boolean).map((line) => el('p', { text: line }))),
       el('div', { className: 'toolbar' }, [...buttons, guide]),
       // Also as text, for the case that the browser cannot be opened from here.
-      el('div', { className: 'start-text' }, [el('p', { text: `Käyttöohje: ${GUIDE_URL}` })]),
+      el('div', { className: 'start-text' }, [el('p', { text: texts.start.guideAt(guideUrl()) })]),
     );
     view.hidden = false;
     view.focus();

@@ -63,23 +63,23 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 
 | File | Covers |
 |---|---|
-| `src/domain/amount.test.ts`, `reference.test.ts`, `iban.test.ts`, `payment.test.ts`, `template.test.ts`, `instructions.test.ts`, `format.test.ts` | Maksulinkit: amounts, the 7-3-1 reference check digit, IBAN and BIC, the payment URL, the instruction template engine, the default instructions, formatting |
+| `src/domain/amount.test.ts`, `reference.test.ts`, `iban.test.ts`, `payment.test.ts`, `template.test.ts`, `instructions.test.ts`, `format.test.ts` | Maksulinkit: amounts, the 7-3-1 reference check digit, IBAN and BIC, the payment URL, the instruction template engine, the default instructions (the same in both languages of the app), formatting |
 | `src/domain/debts.test.ts` | Perintä's cases ([perintätapaus](Glossary.md#perintätapaus)): adding without duplicates, contacts and their dates, changing the amount and the note, closing with and without the mark in Maksuvalvonta, the preselected message, the two groups and their order |
 | `src/domain/catalogue.test.ts` | Adding, changing, archiving and deleting vakioviitteet and events, every error text, attaching direct links, what goes with a deleted event (its collection cases too), order and names |
 | `src/domain/links.test.ts` | What a link can be for, the form's fields from the target, saving the same link again, deleting and undoing, the saved list's rows |
-| `src/domain/transfer.test.ts` | The transfer file's vakioviitteet, events and links: the round trip, nothing from Maksuvalvonta or Perintä in the file, an import that keeps the cases, every invalid row, merging without changing what is there |
+| `src/domain/transfer.test.ts` | The transfer file's vakioviitteet, events and links: the round trip, nothing from Maksuvalvonta or Perintä in the file, an import that keeps the cases, every invalid row, merging without changing what is there, the same file in both languages of the app |
 | `src/domain/legacy/saved-link.test.ts`, `group.test.ts`, `migrate.test.ts` | The move from the old version: reading old links, one event per reference, direct links, decisions and mappings under the event, what cannot be moved, the notice |
 | `src/services/startup.test.ts` | Every way to start: first launch, the move, each point where it can be interrupted, a missing, locked, newer or damaged database, the choices, the report |
 | `src/services/store.test.ts`, `queue.test.ts` | One update is one batch, the order of writes, failure and retry, memory and database equal afterwards |
 | `src/services/preview.test.ts` | The browser preview's data over a reload |
 | `src/services/db/db.test.ts`, `tauri.test.ts` | The schema, the upgrade of a version 1 database, reading and writing every table, a closed case leaving nothing behind, batches that run twice, rows that cannot be read; the calls to the bridge and its errors |
 | `src/ui/confirm.test.ts` | One question at a time, the tick box; no source file uses the browser's own dialogs ([Architecture](Architecture.md#questions-to-the-user)) |
-| `src/ui/start-view.test.ts` | The start-up errors' texts and choices, opening the guide |
+| `src/ui/start-view.test.ts` | The start-up errors' texts and choices in both languages, opening the guide of the chosen language |
 | `src/ui/taxman/follow.test.ts` | When Maksuvalvonta shows a change of the store: at once, after an open form, when the page is opened again, or instead of a question |
 | `src/ui/debts/rows.test.ts` | The texts of the Perintä page and of the start menu's count, the note beside "Vie tiedot", the closing question, the selection after a case is closed |
 | `src/menu.test.ts` | The start menu's groups, their headings and cards |
 | `src/ui/references/rows.test.ts` | The order and texts of the Vakioviitteet page, the deletion question, where the focus goes |
-| `src/domain/settings.test.ts` | Settings validation; the transfer file's settings, version 4, versions 1–3 getting the defaults they lack, refusing newer versions, files of the predecessor app, rejecting non-settings, no decisions in the file |
+| `src/domain/settings.test.ts` | Settings validation; the transfer file's settings, version 4, versions 1–3 getting the defaults they lack, refusing newer versions, files of the predecessor app, rejecting non-settings, no decisions in the file, the same file in both languages of the app |
 | `src/routing.test.ts` | Hash → route, including `#/ohje/<id>` and `#/perinta/<id>` |
 | `src/ui/help/render.test.ts` | GitHub-compatible heading slugs; link, image and blockquote rendering; the table of contents; `APP_VERSION` equals `package.json` |
 | `src/docs.test.ts` | The documentation, see below |

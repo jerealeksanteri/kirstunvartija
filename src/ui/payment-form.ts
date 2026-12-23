@@ -4,6 +4,7 @@ import { toIsoDate } from '../domain/format';
 import { targetFields, targetGroups, targetInfo, targetKey, targetName, targetOf, type LinkTarget } from '../domain/links';
 import type { DraftValidation, PaymentDraft } from '../domain/payment';
 import type { SalesPoint } from '../domain/settings';
+import { texts } from '../texts';
 import { byId, el, setFieldError } from './dom';
 
 export interface PaymentFormView {
@@ -65,7 +66,7 @@ export function createPaymentForm(opts: { onChange(): void; onNewEvent(): void }
     // A target whose event or reference has been deleted is no longer listed.
     if (target && !listed.has(targetKey(target))) target = null;
     targetSelect.replaceChildren(
-      new Option('Valitse maksun kohde…', ''),
+      new Option(texts.links.targets.choose, ''),
       ...groups.map((g) => el('optgroup', { attrs: { label: g.label } }, g.options.map((o) => new Option(o.label, o.value)))),
     );
     targetSelect.value = target ? targetKey(target) : '';
@@ -112,7 +113,7 @@ export function createPaymentForm(opts: { onChange(): void; onNewEvent(): void }
       points = next;
       salesPoint.replaceChildren(
         ...next.map((sp) => new Option(`${sp.label} · ${sp.number}`, sp.number)),
-        new Option('Muu numero…', OTHER_SALES_POINT),
+        new Option(texts.links.otherNumber, OTHER_SALES_POINT),
       );
       salesPoint.value = [...salesPoint.options].some((o) => o.value === previous) ? previous : salesPoint.options[0]!.value;
       syncCustomField();

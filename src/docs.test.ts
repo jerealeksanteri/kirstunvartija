@@ -9,7 +9,7 @@ import releaseNotes from '../.github/release-notes.md?raw';
 import releaseWorkflow from '../.github/workflows/release.yml?raw';
 import capabilities from '../src-tauri/capabilities/default.json?raw';
 import tauriConf from '../src-tauri/tauri.conf.json?raw';
-import { GUIDE_URL } from './config';
+import { guideUrl } from './config';
 import { headingSlug } from './ui/help/render';
 import { pageText } from './ui/page-texts';
 
@@ -364,7 +364,7 @@ describe('docs/kayttoohje.md', () => {
   });
 
   it('is where the start-up error page opens it, at the section on a damaged or missing database', () => {
-    const [address, id] = GUIDE_URL.split('#');
+    const [address, id] = guideUrl().split('#');
     expect(address).toBe(`${REPO_URL}blob/main/docs/kayttoohje.md`);
     expect(headings(guide).map((h) => headingSlug(h)).filter((slug) => slug === id)).toEqual(['tietokanta-on-vioittunut-tai-kadonnut']);
   });

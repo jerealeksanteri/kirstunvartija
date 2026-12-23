@@ -1,5 +1,6 @@
 /** Turns what the old version kept in localStorage into AppData. What cannot be moved is counted, never just dropped. */
 
+import { texts } from '../../texts';
 import type { EventItem, LinkItem, StandardRef } from '../catalogue';
 import type { AppData } from '../data';
 import { isIsoDate } from '../format';
@@ -236,14 +237,13 @@ export function migrateLegacy(raw: LegacyRaw, newId: () => string): { data: AppD
 
 /** What the treasurer is told after the move. */
 export function migrationNotice(r: MigrationReport): string {
-  const parts = [
-    `Tiedot siirrettiin: ${r.refs} vakioviitettä, ${r.events} tapahtumaa ja ${r.links} linkkiä. Tarkista ne Vakioviitteissä.`,
-  ];
+  const words = texts.start.moved;
+  const parts = [words.rows(r.refs, r.events, r.links)];
   if (r.skipped > 0) {
-    parts.push(`${r.skipped} vanhaa tietoa ei voitu siirtää.`);
-    if (r.skippedRefs.length > 0) parts.push(`Tarkista vakioviitteet: ${r.skippedRefs.join(', ')}.`);
-    if (r.skippedUnnamed > 0) parts.push(`Vakioviite ei selviä tiedoista: ${r.skippedUnnamed} kpl.`);
+    parts.push(words.skipped(r.skipped));
+    if (r.skippedRefs.length > 0) parts.push(words.skippedRefs(r.skippedRefs.join(', ')));
+    if (r.skippedUnnamed > 0) parts.push(words.skippedUnnamed(r.skippedUnnamed));
   }
-  if (r.settingsLost) parts.push('Vanhoja asetuksia ei voitu lukea. Anna ne uudelleen.');
+  if (r.settingsLost) parts.push(words.settingsLost);
   return parts.join(' ');
 }

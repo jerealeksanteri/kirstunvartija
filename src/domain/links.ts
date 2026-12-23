@@ -1,5 +1,6 @@
 /** Payment links and their targets: an event, a standard reference without events, or neither. */
 
+import { texts } from '../texts';
 import { compareEvents, eventSpan, type Catalogue, type EventItem, type EventStatus, type LinkItem } from './catalogue';
 import type { Payment } from './payment';
 import { compareRefs } from './taxman/references';
@@ -37,26 +38,26 @@ const option = (target: LinkTarget, label: string): TargetOption => ({ value: ta
  * events are listed only when they are the `current` target.
  */
 export function targetGroups(c: Catalogue, current: LinkTarget | null): TargetGroup[] {
+  const words = texts.links.targets;
   const currentKey = current && targetKey(current);
   const groups: TargetGroup[] = [];
   for (const ref of [...c.refs].sort((a, b) => compareRefs(a.reference, b.reference))) {
     const events = c.events.filter((e) => e.reference === ref.reference).sort((a, b) => compareEvents(b, a));
-    const archived = ref.archived ? ' (arkistoitu)' : '';
+    const labelled = (name: string) => (ref.archived ? texts.references.archived(name) : name);
     const options: TargetOption[] = [];
     for (const e of events) {
       const target: LinkTarget = { kind: 'event', eventId: e.id };
       if ((ref.archived || e.status === 'checked') && targetKey(target) !== currentKey) continue;
       const name = [e.name, eventSpan(e)].filter(Boolean).join(' · ');
-      const checked = e.status === 'checked' ? ' (tarkistettu)' : '';
-      options.push(option(target, `${name}${checked}${archived}`));
+      options.push(option(target, labelled(e.status === 'checked' ? words.checked(name) : name)));
     }
     const direct: LinkTarget = { kind: 'reference', reference: ref.reference };
     if ((!ref.archived && events.length === 0) || targetKey(direct) === currentKey) {
-      options.push(option(direct, `Ilman tapahtumaa${archived}`));
+      options.push(option(direct, labelled(words.noEvent)));
     }
     if (options.length > 0) groups.push({ label: `${ref.reference} · ${ref.name}`, options });
   }
-  groups.push({ label: 'Muut', options: [option({ kind: 'none' }, 'Ilman vakioviitettä')] });
+  groups.push({ label: words.others, options: [option({ kind: 'none' }, words.noReference)] });
   return groups;
 }
 
@@ -81,9 +82,9 @@ export function targetFields(
 
 /** The reference and the event's dates as far as they are known, or ''. */
 export function targetInfo(c: Catalogue, t: LinkTarget | null): string {
-  if (t?.kind === 'reference') return `Viite ${t.reference}`;
+  if (t?.kind === 'reference') return texts.links.targets.reference(t.reference);
   const event = t?.kind === 'event' ? eventOf(c, t.eventId) : undefined;
-  return event ? [`Viite ${event.reference}`, eventSpan(event)].filter(Boolean).join(' · ') : '';
+  return event ? [texts.links.targets.reference(event.reference), eventSpan(event)].filter(Boolean).join(' · ') : '';
 }
 
 const refName = (c: Catalogue, t: LinkTarget | null): string =>
@@ -114,10 +115,10 @@ export function saveLink<T extends Catalogue>(
   now: number,
   newId: () => string,
 ): { readonly ok: true; readonly data: T; readonly existed: boolean } | { readonly ok: false; readonly error: string } {
-  if (!targetExists(d, t)) return { ok: false, error: 'Valitse maksun kohde.' };
+  if (!targetExists(d, t)) return { ok: false, error: texts.links.errors.target };
   const existing = findSameLink(d.links, t, { url: p.url, label: p.event, due: p.due });
   if (!existing && t.kind === 'reference' && d.events.some((e) => e.reference === t.reference)) {
-    return { ok: false, error: 'Viitteellä on tapahtumia – valitse tapahtuma.' };
+    return { ok: false, error: texts.links.errors.referenceHasEvents };
   }
   const saved: LinkItem = {
     id: existing?.id ?? newId(),

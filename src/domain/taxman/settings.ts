@@ -1,3 +1,4 @@
+import { texts } from '../../texts';
 import type { SalesPoint } from '../settings';
 
 export type Role = 'ignore' | 'email' | 'name1' | 'name2' | 'name3' | 'price' | 'payerName' | 'id';
@@ -82,8 +83,9 @@ If you have already paid, reply to this message and tell us the payment date and
 const DEFAULT_CUSTOMER_NAME_COLUMN = 'Asiakkaan nimi';
 const DEFAULT_PAYMENT_ID_COLUMN = 'PSP-viite';
 
+/** The first one whose name, in the treasurer's own words, has events in it in Finnish or in English; otherwise the first. */
 function defaultSalesPoint(salesPoints: readonly SalesPoint[]): SalesPoint | null {
-  return salesPoints.find((p) => p.label.toLowerCase().includes('tapahtum')) ?? salesPoints[0] ?? null;
+  return salesPoints.find((p) => /tapahtum|event/.test(p.label.toLowerCase())) ?? salesPoints[0] ?? null;
 }
 
 export function defaultTaxman(salesPoints: readonly SalesPoint[]): TaxmanSettings {
@@ -106,12 +108,12 @@ export function effectiveSalesPoint(tx: TaxmanSettings, salesPoints: readonly Sa
 }
 
 export function salesPointNotice(tx: TaxmanSettings, salesPoints: readonly SalesPoint[]): string | null {
-  if (!salesPoints.length) return 'Lisää myyntipaikka, niin Maksuvalvonta tietää, mistä tapahtumamaksut tulevat.';
+  if (!salesPoints.length) return texts.settings.eventSales.none;
   const eff = effectiveSalesPoint(tx, salesPoints);
   if (!eff.replaced) return null;
   const sp = salesPoints.find((p) => p.number === eff.value);
   if (!sp) return null;
-  return `Tapahtumamyynnin myyntipaikkaa ei enää löydy myyntipaikoista, joten tilalle on valittu ${sp.label} (${sp.number}). Tarkista valinta ja tallenna.`;
+  return texts.settings.eventSales.replaced(sp.label, sp.number);
 }
 
 const str = (v: unknown, fallback: string): string => {
@@ -162,8 +164,8 @@ export function validateTaxman(
   const errors: Record<string, string> = {};
   const customerNameColumn = d.customerNameColumn.trim();
   const paymentIdColumn = d.paymentIdColumn.trim();
-  if (!customerNameColumn) errors['tx:customerNameColumn'] = 'Anna sarakkeen nimi.';
-  if (!paymentIdColumn) errors['tx:paymentIdColumn'] = 'Anna sarakkeen nimi.';
+  if (!customerNameColumn) errors['tx:customerNameColumn'] = texts.settings.errors.columnName;
+  if (!paymentIdColumn) errors['tx:paymentIdColumn'] = texts.settings.errors.columnName;
   if (Object.keys(errors).length) return { settings: null, errors };
   return {
     settings: {

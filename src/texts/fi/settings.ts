@@ -1,0 +1,121 @@
+/** Texts of the settings and the first launch: the fields, their errors, the template editors and the transfer file. */
+export const settings = {
+  title: 'Asetukset',
+  intro: 'Yhdistyksen tiedot, myyntipaikat, ulkoasu ja maksuohjepohja.',
+  save: 'Tallenna asetukset',
+  saved: 'Asetukset tallennettu',
+  /** The first launch. */
+  setup: {
+    title: 'Tervetuloa',
+    intro: 'Aloita syöttämällä yhdistyksen tiedot ja MobilePay-myyntipaikat. Voit muuttaa niitä myöhemmin kohdasta Asetukset.',
+    save: 'Aloita käyttö',
+    saved: 'Valmista! Voit nyt luoda maksulinkkejä.',
+  },
+  errors: {
+    name: 'Anna yhdistyksen nimi.',
+    iban: 'Anna tilinumero IBAN-muodossa.',
+    ibanInvalid: 'Tilinumero ei ole kelvollinen IBAN. Tarkista numerot.',
+    bic: 'BIC on 8 tai 11 merkkiä, esim. OKOYFIHH.',
+    salesPointName: 'Anna myyntipaikalle nimi.',
+    shortNumber: 'Lyhytnumerossa on 5–6 numeroa.',
+    sameNumber: 'Sama numero on jo listalla.',
+    columnName: 'Anna sarakkeen nimi.',
+    checkFields: 'Tarkista punaisella merkityt kentät.',
+  },
+  salesPoints: {
+    empty: 'Ei myyntipaikkoja. Voit silti syöttää numeron maksua tehdessä (Muu numero).',
+    name: 'Nimi',
+    namePlaceholder: 'esim. Tapahtumat',
+    number: 'Lyhytnumero',
+    remove: 'Poista myyntipaikka',
+  },
+  /** By the accent's id. */
+  accents: {
+    sininen: 'Sininen',
+    violetti: 'Violetti',
+    petrooli: 'Petrooli',
+    vihrea: 'Vihreä',
+    viini: 'Viininpunainen',
+    oranssi: 'Oranssi',
+    grafiitti: 'Grafiitti',
+  },
+  /** Labels of the names of columns and row types; the names themselves are the user's. */
+  types: {
+    sale: 'Rivityyppi: maksu',
+    refund: 'Rivityyppi: hyvitys',
+    fees: 'Rivityyppi: palkkiot',
+    payout: 'Rivityyppi: tilitys',
+    topUp: 'Rivityyppi: saldon korotus',
+    creditNote: 'Rivityyppi: hyvityslasku',
+    correction: 'Rivityyppi: korjaus',
+  },
+  opColumns: {
+    bookingDate: 'Kirjauspäivä',
+    valueDate: 'Arvopäivä',
+    amount: 'Summa',
+    kind: 'Laji',
+    explanation: 'Selitys',
+    payer: 'Saaja/maksaja',
+    payerAccount: 'Tilinumero ja BIC',
+    reference: 'Viite',
+    message: 'Viesti',
+    archiveId: 'Arkistointitunnus',
+  },
+  mpColumns: {
+    salesPoint: 'Myyntipaikka',
+    shortNumber: 'Lyhytnumero',
+    bookingDate: 'Kirjauspäivä',
+    type: 'Tyyppi',
+    amount: 'Summa',
+    balance: 'Saldo',
+    message: 'Viesti',
+    payoutReference: 'Tilitysviite',
+    plannedPayoutDate: 'Suunniteltu maksupäivä',
+  },
+  template: {
+    /** Labels of the buttons that add a field; the fields themselves are the same in every language. */
+    fields: {
+      tapahtuma: 'Tapahtuma',
+      summa: 'Summa',
+      erapaiva: 'Eräpäivä',
+      viite: 'Viite',
+      painike: 'Maksupainike',
+      linkki: 'Maksulinkki',
+      saaja: 'Saaja',
+      tilinumero: 'Tilinumero',
+      bic: 'BIC',
+    },
+    addField: (field: string) => `Lisää ${field}`,
+    unknownField: (field: string) => `Tuntematon kenttä ${field} – se näkyy viestissä sellaisenaan.`,
+    noLink: 'Pohjassa ei ole maksulinkkiä: lisää {painike: …} tai {linkki}.',
+    restored: 'Oletuspohja palautettu – tallenna, jos haluat pitää sen.',
+    exampleEvent: 'Pikkujoulut',
+    exampleOrganisation: 'Esimerkkiyhdistys ry',
+  },
+  defaultsRestored: 'Oletukset palautettu – tallenna, jos haluat pitää ne.',
+  /** The sales point of Maksuvalvonta's event sales. */
+  eventSales: {
+    none: 'Lisää myyntipaikka, niin Maksuvalvonta tietää, mistä tapahtumamaksut tulevat.',
+    replaced: (salesPoint: string, number: string) =>
+      `Tapahtumamyynnin myyntipaikkaa ei enää löydy myyntipaikoista, joten tilalle on valittu ${salesPoint} (${number}). Tarkista valinta ja tallenna.`,
+  },
+  mappingTemplate: {
+    remove: (name: string) => `Poista pohja ${name}`,
+    saved: 'Pohja tallennettu.',
+    saveFailed: 'Pohjaa ei voitu tallentaa.',
+  },
+  /** Vie tiedot and Tuo tiedot. */
+  transfer: {
+    fileType: 'Siirtotiedosto',
+    exported: 'Tiedot viety tiedostoon',
+    exportFailed: 'Tietoja ei voitu tallentaa tiedostoon.',
+    saveFirst: 'Tallenna tuodut tiedot ennen vientiä.',
+    newerFile: 'Tiedosto on tallennettu uudemmalla versiolla. Päivitä sovellus.',
+    notSettings: 'Tiedosto ei ole Kirstunvartijan asetustiedosto.',
+    read: 'Tiedosto luettu. Vakioviitteet, tapahtumat ja linkit lisätään, kun tallennat asetukset.',
+    settingsRead: 'Asetukset tuotu – tarkista ja tallenna.',
+    added: (refs: number, events: number, links: number, existing: number) =>
+      `Lisättiin ${refs === 1 ? '1 vakioviite' : `${refs} vakioviitettä`}, ${events === 1 ? '1 tapahtuma' : `${events} tapahtumaa`} ja ${links === 1 ? '1 linkki' : `${links} linkkiä`}. ${existing} oli jo olemassa.`,
+    invalidRows: (n: number) => `${n === 1 ? '1 virheellinen rivi' : `${n} virheellistä riviä`} jätettiin pois.`,
+  },
+};

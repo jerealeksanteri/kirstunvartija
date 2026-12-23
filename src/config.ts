@@ -4,13 +4,17 @@
  * entered on first launch and editable under "Asetukset".
  */
 
+import { texts } from './texts';
+
 export const APP_NAME = 'Kirstunvartija';
 
 export const MOBILEPAY_LINK_BASE = 'https://mobilepay.fi/Yrityksille/Maksulinkki/maksulinkki-vastaus';
 
-/** The user guide on the web, at the section on a damaged or missing database, for when the app cannot show its own. */
-export const GUIDE_URL =
-  'https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md#tietokanta-on-vioittunut-tai-kadonnut';
+/** The user guide on the web, in the chosen language, at the section on a damaged or missing database, for when the app cannot show its own. */
+export function guideUrl(): string {
+  const { guideFile, guideSection } = texts.start;
+  return `https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/${guideFile}#${guideSection}`;
+}
 
 /** Select value used for "enter another number". */
 export const OTHER_SALES_POINT = 'other';
