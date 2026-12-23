@@ -81,6 +81,7 @@ src/
     page-texts.ts           Fills index.html with the texts it names
     language-switch.ts      The language switch: the question, waiting for the saving, loading the page again
     unsaved.ts              Whether a form differs from its state when it was opened or saved
+    reading.ts              Which batches of files are still being read; used by Kirjanpito and Maksuvalvonta
     start-view.ts           The start-up error and its choices
     save-notice.ts          "Muutoksia ei voitu tallentaa", until the changes are written
     confirm.ts              askConfirm, the only way to ask a question, with an optional tick box

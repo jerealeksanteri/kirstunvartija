@@ -80,8 +80,10 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 | `src/services/db/db.test.ts`, `tauri.test.ts` | The schema, the upgrade of a version 1 database, reading and writing every table, a closed case leaving nothing behind, batches that run twice, rows that cannot be read; the calls to the bridge and its errors |
 | `src/ui/confirm.test.ts` | One question at a time, the tick box; no source file uses the browser's own dialogs ([Architecture](Architecture.md#questions-to-the-user)) |
 | `src/services/language.test.ts` | The language to start in: the stored choice, an earlier use, the system's language, an unknown value, the second start, no `localStorage` |
-| `src/ui/language-switch.test.ts` | Changing the language: the questions, a refusal, waiting for the saving, a failed write, a choice that cannot be stored, what the switch shows |
-| `src/ui/unsaved.test.ts` | When a form has unsaved changes: a changed value, a changed tick, a removed row, a value typed back, changes that the app makes itself |
+| `src/ui/language-switch.test.ts` | Changing the language: what would be lost, the questions, a refusal, waiting for the saving, a failed write, a choice that cannot be stored, what the switch shows |
+| `src/ui/unsaved.test.ts` | When a form has unsaved changes: a changed value, a changed tick, a removed row, a value typed back, a half-typed date, changes that the app makes itself |
+| `src/ui/reading.test.ts` | Which files are still being read: several batches, a failed one, a dropped one |
+| `src/ui/bookkeeping/intake.test.ts` | Kirjanpito's files: the order, replacing a file or the statement, a question that is still open, clearing, files that are still being read |
 | `src/ui/start-view.test.ts` | The start-up errors' texts and choices in both languages, opening the guide of the chosen language |
 | `src/ui/taxman/follow.test.ts` | When Maksuvalvonta shows a change of the store: at once, after an open form, when the page is opened again, or instead of a question |
 | `src/ui/debts/rows.test.ts` | The texts of the Perintä page and of the start menu's count, the note beside "Vie tiedot", the closing question, the counts and the question in English, the selection after a case is closed |

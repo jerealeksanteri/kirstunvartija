@@ -19,7 +19,7 @@ import { byId, el } from './ui/dom';
 import { createEventDialog } from './ui/event-dialog';
 import { inlineHasUnsaved } from './ui/inline';
 import { createInstructions } from './ui/instructions';
-import type { Unsaved } from './ui/language-switch';
+import { unsavedIn, type Unsaved } from './ui/language-switch';
 import { createPaymentForm } from './ui/payment-form';
 import { createBookkeepingView } from './ui/bookkeeping/view';
 import { openCount } from './ui/debts/rows';
@@ -354,9 +354,6 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   window.addEventListener('hashchange', route);
 
   return {
-    unsaved: () => ({
-      files: bookkeepingView.hasFiles() || taxmanView.hasFiles(),
-      form: form.hasUnsaved() || settingsView.hasUnsaved() || inlineHasUnsaved(),
-    }),
+    unsaved: () => unsavedIn([bookkeepingView, taxmanView, form, settingsView, { hasUnsaved: inlineHasUnsaved }]),
   };
 }

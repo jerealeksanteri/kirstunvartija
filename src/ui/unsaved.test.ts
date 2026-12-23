@@ -32,6 +32,13 @@ describe('formState', () => {
     control.value = '15';
     expect(formState([control])).toBe(before);
   });
+
+  it('differs while a date is half typed, although its value is still empty', () => {
+    const date = (badInput: boolean): Control => ({ type: 'date', value: '', validity: { badInput } });
+    const empty = formState([date(false)]);
+    expect(formState([date(true)])).not.toBe(empty);
+    expect(formState([date(false)])).toBe(empty);
+  });
 });
 
 describe('settingsState', () => {

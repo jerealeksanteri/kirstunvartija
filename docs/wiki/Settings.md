@@ -119,7 +119,7 @@ Fully blank sales point rows are ignored. The sales points matter to Kirjanpito 
 
 ## Transfer file
 
-"Vie tiedot" (export) saves `kirstunvartija-tiedot-<slug of the association name>.json`. The file is how the settings and the catalogue move to the next treasurer ([rahastonhoitaja](Glossary.md#rahastonhoitaja)) or another computer. Maksuvalvonta's decisions, per-event mappings and used payments are not in it, and neither are Perintä's cases ([perintätapaus](Glossary.md#perintätapaus)) the light/dark choice or the language. It does have the names the user typed for vakioviitteet, events and links.
+"Vie tiedot" (export) saves `kirstunvartija-tiedot-<slug of the association name>.json`. The file is how the settings and the catalogue move to the next treasurer ([rahastonhoitaja](Glossary.md#rahastonhoitaja)) or another computer. Maksuvalvonta's decisions, per-event mappings and used payments are not in it, and neither are Perintä's cases ([perintätapaus](Glossary.md#perintätapaus)), the light/dark choice or the language. It does have the names the user typed for vakioviitteet, events and links.
 
 **Open cases stay behind on purpose:** they hold names, e-mails and notes, so the treasurer settles or waives them before handing over. When there are any, `exportNote` in [`ui/debts/rows.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/debts/rows.ts) says so beside "Vie tiedot": `N avointa perintätapausta ei siirry tiedoston mukana. Selvitä ne ennen kuin rahastonhoitaja vaihtuu.` An import does not change the cases already in the app. A copy of the whole database does contain them.
 

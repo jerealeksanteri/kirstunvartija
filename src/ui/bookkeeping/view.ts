@@ -18,7 +18,7 @@ import { renderResults } from './results';
 export interface BookkeepingView {
   open(): void;
   close(): void;
-  /** Whether leaving the page for good would forget files. */
+  /** Whether leaving the page for good would forget files, those that are still being read included. */
   hasFiles(): boolean;
 }
 
@@ -306,6 +306,6 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
       /* Intake is idle until files arrive; nothing to prepare. */
     },
     close: reset,
-    hasFiles: () => intake.entries().length > 0,
+    hasFiles: intake.hasFiles,
   };
 }

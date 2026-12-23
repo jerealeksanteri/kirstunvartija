@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLanguage, type Language } from '../texts';
-import { changeLanguage, initLanguageSwitch, type ChangeDeps, type Unsaved } from './language-switch';
+import { changeLanguage, initLanguageSwitch, unsavedIn, type ChangeDeps, type Unsaved } from './language-switch';
 
 const NOTHING: Unsaved = { files: false, form: false };
 
@@ -19,6 +19,19 @@ function recorded(over: Partial<ChangeDeps> = {}) {
   };
   return { calls, deps: { ...deps, ...over } };
 }
+
+describe('unsavedIn', () => {
+  const files = (has: boolean) => ({ hasFiles: () => has });
+  const form = (has: boolean) => ({ hasUnsaved: () => has });
+
+  it('finds files and typed data in any of the places', () => {
+    expect(unsavedIn([])).toEqual(NOTHING);
+    expect(unsavedIn([files(false), files(false), form(false), form(false)])).toEqual(NOTHING);
+    expect(unsavedIn([files(false), files(true), form(false)])).toEqual({ files: true, form: false });
+    expect(unsavedIn([files(false), form(false), form(true)])).toEqual({ files: false, form: true });
+    expect(unsavedIn([files(true), form(true)])).toEqual({ files: true, form: true });
+  });
+});
 
 describe('changeLanguage', () => {
   it('asks nothing when nothing would be lost', async () => {

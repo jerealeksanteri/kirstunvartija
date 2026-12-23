@@ -187,6 +187,7 @@ export function createPaymentForm(opts: { onChange(): void; onNewEvent(): void }
     },
 
     saved: () => watch.settle(),
-    hasUnsaved: () => watch.changed(),
+    // A link can be saved while a date is half typed, and then the date is not in the link.
+    hasUnsaved: () => due.validity.badInput || watch.changed(),
   };
 }

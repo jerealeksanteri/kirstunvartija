@@ -7,6 +7,17 @@ export interface Unsaved {
   readonly form: boolean;
 }
 
+/** A part of the page that can have files, or data typed but not saved. */
+export interface Keeper {
+  hasFiles?(): boolean;
+  hasUnsaved?(): boolean;
+}
+
+export const unsavedIn = (places: readonly Keeper[]): Unsaved => ({
+  files: places.some((p) => p.hasFiles?.()),
+  form: places.some((p) => p.hasUnsaved?.()),
+});
+
 export interface ChangeDeps {
   unsaved(): Unsaved;
   ask(question: string): Promise<boolean>;

@@ -6,13 +6,15 @@ export interface Control {
   readonly type: string;
   readonly value: string;
   readonly checked?: boolean;
+  readonly validity?: { readonly badInput: boolean };
 }
 
-/** Equal strings: nothing has changed. */
+/** Equal strings: nothing has changed. A half-typed date reads as empty, so it is told apart by its validity. */
 export function formState(controls: Iterable<Control>): string {
-  return JSON.stringify(
-    [...controls].map(({ type, value, checked }) => (type === 'checkbox' || type === 'radio' ? [value, checked] : value)),
-  );
+  return JSON.stringify([...controls].map(({ type, value, checked, validity }) => {
+    if (validity?.badInput) return { incomplete: value };
+    return type === 'checkbox' || type === 'radio' ? [value, checked] : value;
+  }));
 }
 
 /** The state of the settings form. The ids of the sales points do not show, and a blank row is not saved either. */

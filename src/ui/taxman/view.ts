@@ -23,6 +23,7 @@ import type { AppStore } from '../../services/store';
 import { texts } from '../../texts';
 import { askConfirm } from '../confirm';
 import { byId, el, icon, type IconName } from '../dom';
+import { createReading } from '../reading';
 import { toast } from '../toast';
 import { messageTemplates } from './copy';
 import { nextStep, type Cause } from './follow';
@@ -32,7 +33,7 @@ import { renderConflict, renderEventCard, renderUnmatched, type CardContext, typ
 export interface TaxmanView {
   open(): void;
   close(): void;
-  /** Whether leaving the page for good would forget files. */
+  /** Whether leaving the page for good would forget files, those that are still being read included. */
   hasFiles(): boolean;
   /** The registrant of a collection case in the event's open registration file, null when there is none. */
   registrantOf(debt: Debt): string | null;
@@ -113,6 +114,7 @@ export function createTaxmanView(deps: {
   const selected = new Set<string>();
   /** Bumped by every reset so a file read that finishes after leaving the page is ignored. */
   let generation = 0;
+  const reading = createReading();
   let active = false;
   /** The view itself is changing the store. */
   let own = false;
@@ -184,10 +186,12 @@ export function createTaxmanView(deps: {
     follow('own');
   }
 
-  const hasFiles = () => paymentFiles.length > 0 || Object.keys(registrations).length > 0;
+  /** Files that have been read. */
+  const hasReadFiles = () => paymentFiles.length > 0 || Object.keys(registrations).length > 0;
 
   function clearFiles(): void {
     generation++;
+    reading.drop();
     paymentFiles = [];
     registrations = {};
     unread = [];
@@ -250,7 +254,7 @@ export function createTaxmanView(deps: {
       }, 0);
     }
     focusResult();
-    clear.hidden = !hasFiles();
+    clear.hidden = !hasReadFiles();
   }
 
   /** Makes the view's own change, which is shown at once: the form it came from is done. */
@@ -523,7 +527,7 @@ export function createTaxmanView(deps: {
         btn,
         fileInput,
       );
-      wireDrop(dropEl, fileInput, btn, (files) => void addRegistration(e, files));
+      wireDrop(dropEl, fileInput, btn, (files) => void reading.during(() => addRegistration(e, files)));
       const wrap = el('div', { className: 'tx-registration' }, [dropEl]);
       if (reg && !reg.table.ok) wrap.append(callout('error', reg.table.error));
       if (reg?.table.ok) {
@@ -646,7 +650,7 @@ export function createTaxmanView(deps: {
     window.setTimeout(() => (tabTarget = null), 0);
   });
   store.onChange(() => void follow(own ? 'own' : 'elsewhere'));
-  wireDrop(drop, input, pick, (files) => void addPaymentFiles(files));
+  wireDrop(drop, input, pick, (files) => void reading.during(() => addPaymentFiles(files)));
   clear.addEventListener('click', () => {
     clearFiles();
     render();
@@ -660,7 +664,7 @@ export function createTaxmanView(deps: {
       for (const name of unread.splice(0)) tellUnread(name);
     },
     close: reset,
-    hasFiles,
+    hasFiles: () => hasReadFiles() || reading.active(),
     registrantOf: (debt) => registrantOf(debt, store.data.debts, openRegistrants(debt.eventId)),
   };
 }
