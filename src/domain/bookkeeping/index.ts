@@ -2,6 +2,7 @@
  * Bookkeeper's Helper: reads the dropped files, reconciles the statement with the reports and decides whether the
  * cleaned statement and the voucher lines may be downloaded. File contents stay in memory.
  */
+import { texts } from '../../texts';
 import type { SalesPoint } from '../settings';
 import { buildAttachment, type Attachment, type ReportSource } from './attachment';
 import { cleanedFileName, cleanStatement } from './clean';
@@ -30,7 +31,7 @@ export interface FileStatus {
   readonly to: string | null;
   /** Reports only, display names. */
   readonly salesPoints: readonly string[];
-  /** Finnish. */
+  /** In the chosen language. */
   readonly error: string | null;
 }
 
@@ -63,9 +64,6 @@ export interface BookkeepingRun {
   readonly notice: string | null;
 }
 
-export const UNREADABLE = 'Tiedostoa ei voitu lukea CSV-tiedostona.';
-const SECOND_STATEMENT = 'Vain yksi tiliote kerrallaan – poista toinen.';
-
 /** A report is recognised without `Viesti`, so `parseReport` can tell how to download it again. */
 const reportColumns = (s: BookkeepingSettings) => {
   const { message: _message, ...others } = s.mpColumns;
@@ -87,7 +85,7 @@ export function unknownError(header: readonly string[], s: BookkeepingSettings):
   const op = missing(s.opColumns);
   const mp = missing(s.mpColumns);
   const list = (mp.matched > op.matched ? mp : op).missing;
-  return `Tuntematon tiedosto. Odotettiin OP:n tiliotetta tai MobilePayn raporttia. Puuttuvat sarakkeet: ${list.join(', ')}.`;
+  return texts.bookkeeping.errors.unknownFile(list.join(', '));
 }
 
 const status = (name: string, kind: FileKind, fields: Partial<FileStatus> = {}): FileStatus => ({
@@ -127,7 +125,7 @@ export function runBookkeeping(
         statuses.push(status(f.name, kind, { error: unknownError(table.header, settings) }));
       } else if (kind === 'statement') {
         if (sawStatement) {
-          statuses.push(status(f.name, kind, { rows, error: SECOND_STATEMENT }));
+          statuses.push(status(f.name, kind, { rows, error: texts.bookkeeping.errors.secondStatement }));
           continue;
         }
         sawStatement = true;
@@ -157,15 +155,15 @@ export function runBookkeeping(
         );
       }
     } catch {
-      statuses.push(status(f.name, 'unknown', { error: UNREADABLE }));
+      statuses.push(status(f.name, 'unknown', { error: texts.bookkeeping.errors.unreadable }));
     }
   }
 
-  if (!statement) return { files: statuses, result: null, notice: 'Lisää OP:n tiliote.' };
+  if (!statement) return { files: statuses, result: null, notice: texts.bookkeeping.files.addStatement };
   return {
     files: statuses,
     result: bookkeep(statement.file, statement.value, reports, sources, settings, salesPoints),
-    notice: reports.length === 0 ? 'Lisää MobilePayn raportit.' : null,
+    notice: reports.length === 0 ? texts.bookkeeping.files.addReports : null,
   };
 }
 
@@ -207,10 +205,7 @@ function bookkeep(
 
   const reasons = [...new Set(reconciliation.matches.flatMap((m) => (m.reason === null ? [] : [m.reason])))];
   if (reasons.length === 0 && removedCents !== voucherNetCents) {
-    reasons.push(
-      `Tiliotteelta poistettavien MobilePay-rivien summa (${formatCents(removedCents)} €) ei vastaa tositerivien ` +
-        `nettosummaa (${formatCents(voucherNetCents)} €). Puhdistettua tiliotetta ja tositerivejä ei voi ladata.`,
-    );
+    reasons.push(texts.bookkeeping.matches.totalsDiffer(`${formatCents(removedCents)} €`, `${formatCents(voucherNetCents)} €`));
   }
   const gate: BookkeepingResult['gate'] = reasons.length === 0 ? { open: true } : { open: false, reasons };
 

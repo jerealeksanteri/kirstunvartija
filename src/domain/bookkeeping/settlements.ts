@@ -3,6 +3,7 @@
  * previous Saldo plus its Summa), and a settlement is every row after the previous payout row, that payout included.
  * Booking dates never decide where a settlement ends.
  */
+import { texts } from '../../texts';
 import type { ReportRow, ReportRowType } from './report';
 
 /** Cents per type, payout row excluded. */
@@ -40,8 +41,7 @@ function firstBreak(rows: readonly ReportRow[]): number {
   return rows.length;
 }
 
-const inFileError = (row: ReportRow) =>
-  `Saldo ei täsmää rivillä ${row.line} (tiedosto ${row.fileName}) – tiedosto on muokattu tai rivejä puuttuu.`;
+const inFileError = (row: ReportRow) => texts.bookkeeping.errors.balanceInFile(row.line, row.fileName);
 
 /**
  * One file's rows of one sales point in chain order, or the error naming the first row that breaks it. When the
@@ -56,7 +56,7 @@ function orient(slice: readonly ReportRow[]): { rows: readonly ReportRow[] } | {
     const last = slice[slice.length - 1]!;
     if (first.bookingDate < last.bookingDate) return { rows: slice };
     if (first.bookingDate > last.bookingDate) return { rows: reversed };
-    return { error: `Rivien järjestystä ei voi päätellä (tiedosto ${first.fileName}) – lataa raportti uudelleen.` };
+    return { error: texts.bookkeeping.errors.rowOrder(first.fileName) };
   }
   if (forward === slice.length) return { rows: slice };
   if (backward === reversed.length) return { rows: reversed };
@@ -140,7 +140,7 @@ function buildLedger(
       return fail(
         prev.fileName === row.fileName
           ? inFileError(row)
-          : `Saldo ei täsmää tiedostojen ${prev.fileName} ja ${row.fileName} välillä – raporttien väliin jää aukko.`,
+          : texts.bookkeeping.errors.balanceBetweenFiles(prev.fileName, row.fileName),
       );
     }
     rows.push(row);

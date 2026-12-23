@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLanguage } from '../../texts';
 import { mpCsv, mobilePayRef, ledger } from '../bookkeeping/fixtures';
 import { DEFAULT_BOOKKEEPING } from '../bookkeeping/settings';
 import { fnv1a, readPaymentFiles } from './payments';
@@ -10,6 +11,8 @@ const range = { from: '2026-03-01', to: '2026-03-31' };
 const read = (...files: [string, Uint8Array][]) =>
   readPaymentFiles(files.map(([name, bytes]) => ({ name, bytes })), DEFAULT_BOOKKEEPING, tx, range);
 const mp = (rows: Parameters<typeof mpCsv>[0]) => mpCsv(rows);
+
+afterEach(() => setLanguage('fi'));
 const sale = (over = {}) => ({
   salesPointName: 'Testi', shortNumber: '12345', bookingDate: '2026-03-10', type: 'Toteutunut', amount: '10.00',
   balance: '10.00', name: 'Testi Asiakas', message: 'Ilmo', pspRef: 'P1', ...over,
@@ -109,6 +112,15 @@ describe('MobilePay payments', () => {
 });
 
 describe('files', () => {
+  it('has the messages of Kirjanpito in English too', () => {
+    setLanguage('en');
+    const other = new TextEncoder().encode('Nimi;Osoite\nTesti;Testikatu 1\n');
+    const broken = { name: 'rikki.csv', get bytes(): Uint8Array { throw new Error('broken'); } };
+    const { files } = readPaymentFiles([{ name: 'muu.csv', bytes: other }, broken], DEFAULT_BOOKKEEPING, tx, range);
+    expect(files[0]!.error).toMatch(/^Unknown file\./);
+    expect(files[1]!.error).toBe('The file could not be read as a CSV file.');
+  });
+
   it('reports unknown and unreadable files with Bookkeeper messages', () => {
     const r = read(['x.csv', new TextEncoder().encode('a;b\n1;2\n')]);
     expect(r.files[0]!.kind).toBe('unknown');

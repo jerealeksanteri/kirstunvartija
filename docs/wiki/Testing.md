@@ -34,6 +34,7 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
 | `clean.test.ts` | Removing only the given records; a missing final newline; nothing removed; BOM and blank lines; the file name |
 | `attachment.test.ts` | Header and rows byte for byte; newest-first order kept; a combined report filtered; overlapping reports; files without a final newline; LF and CRLF seams; the unterminated row's own line ending; mixed headers refused; the file name; name and phone copied |
 | `index.test.ts` | File kind detection; a whole month end to end; duplicates; a second statement; unknown files; missing-column lists; the outgoing Vipps payment kept; every gate condition ([Download gate](Download-Gate.md#tests)); a statement without MobilePay rows; notices; a multi-month statement; attachments per sales point, their sums, the cross-year case, index alignment, none while the gate is closed, the format error |
+| `languages.test.ts` | The same month in Finnish and in English: equal sums, gate, voucher amounts and downloaded files; voucher labels in the chosen language; a MobilePay report in English read with the English names in the settings, and refused with the default ones |
 | `fixtures.test.ts` | The fixture builders themselves: a consistent ledger, the reference, carrying a non-positive saldo, Windows-1252 with CRLF, omitted columns and newest-first |
 
 ### Maksuvalvonta (`src/domain/taxman/`)
@@ -137,7 +138,7 @@ Use an isolated build instead:
 [`src/domain/bookkeeping/fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/fixtures.ts) builds files as bytes, with invented data only:
 
 - `opCsv(rows, { eol, encoding, trailingEol })`: an OP statement with the ten columns, `;`-separated, optionally CRLF, Windows-1252 or without a final newline.
-- `mpCsv(rows, { bom, newestFirst, quoteAll, omit })`: a MobilePay report with the 21 columns, `,`-separated, RFC 4180 quoting where needed; options for a BOM, reversed order, quoting every field and leaving columns out (for example `Viesti`).
+- `mpCsv(rows, { bom, newestFirst, quoteAll, omit, english })`: a MobilePay report with the 21 columns, `,`-separated, RFC 4180 quoting where needed; options for a BOM, reversed order, quoting every field and leaving columns out (for example `Viesti`), and writing the header and row types in English. `ENGLISH_BOOKKEEPING` has the settings that read such a report.
 - `ledger(salesPoint, days, { name, payoutEvery })`: a consistent ledger: each day's sales, refunds and extra rows, one fee row per day (30 cents per sale), and a payout after every `payoutEvery` days when the balance is positive (otherwise after the next day that ends positive). Every row has a correct `Saldo`. The customer is always "Testi Asiakas".
 - `mobilePayRef(salesPoint, isoDate)`: the default reference in its report form and its grouped bank form (with a fixed check digit, since nothing validates it).
 

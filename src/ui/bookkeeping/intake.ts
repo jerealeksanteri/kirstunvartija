@@ -1,4 +1,5 @@
 /** The files of Kirjanpito, in memory only. Batches are taken one at a time, so a question never mixes two of them. */
+import { texts } from '../../texts';
 import type { FileKind, InputFile } from '../../domain/bookkeeping';
 
 export interface Entry extends InputFile {
@@ -27,7 +28,7 @@ export function createIntake(deps: { ask(question: string): Promise<boolean>; on
       // The same file again replaces itself; only another statement is asked about.
       const old = entry.kind === 'statement' ? entries.find((e) => e.kind === 'statement' && e.name !== entry.name) : undefined;
       if (old) {
-        const yes = await deps.ask(`Korvataanko tiliote ${old.name} tiedostolla ${entry.name}?`);
+        const yes = await deps.ask(texts.bookkeeping.files.replaceStatement(old.name, entry.name));
         if (gen !== generation) return;
         if (!yes) continue;
       }

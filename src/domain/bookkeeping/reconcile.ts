@@ -3,6 +3,7 @@
  * settlements per sales point. Each row goes to the previous year when its own booking date falls in an earlier
  * year than the OP booking date of its settlement.
  */
+import { texts } from '../../texts';
 import { formatDate } from '../format';
 import { isReference, normaliseReference } from '../reference';
 import type { SalesPoint } from '../settings';
@@ -20,9 +21,9 @@ export interface Match {
   readonly status: MatchStatus;
   /** row.amountCents − period.payoutCents; 0 when missing. */
   readonly differenceCents: number;
-  /** Finnish notes: the reason for missing / difference / check, top-ups and unknown types. */
+  /** Notes in the chosen language: the reason for missing / difference / check, top-ups and unknown types. */
   readonly notes: readonly string[];
-  /** The Finnish message that blocks downloads: the incomplete notice, the missing note or the difference/check note; null when ok. */
+  /** The message that blocks downloads: the incomplete notice, the missing note or the difference/check note; null when ok. */
   readonly reason: string | null;
 }
 
@@ -36,7 +37,11 @@ export interface Totals {
 }
 
 export interface VoucherLine {
-  /** 'Pankki' | 'Netto (siirtosaamisia vastaan)' | 'MobilePay-palkkiot' | 'Myynti, viite <ref>' | 'Myynti ilman viitettä' | 'Myynti' | raw type name. */
+  /**
+   * In the chosen language, or the raw type name as in the report. In Finnish: 'Pankki' | 'Netto (siirtosaamisia
+   * vastaan)' | 'MobilePay-palkkiot' | 'Myynti, viite <ref>' | 'Myynti ilman viitettä' | 'Myynti' | a refund's raw type
+   * name and date | raw type name.
+   */
   readonly label: string;
   /** Extra context for the line, e.g. a refund's message; free text, so the UI hides it from print. */
   readonly detail?: string;
@@ -45,7 +50,7 @@ export interface VoucherLine {
   /** Cents, both ≥ 0, one of them 0. */
   readonly debit: number;
   readonly credit: number;
-  /** The UI shows "valitse tili Kitsaassa". */
+  /** The UI tells to choose the account in Kitsas ("valitse tili Kitsaassa"). */
   readonly chooseAccount: boolean;
   readonly needsAction: string | null;
 }
@@ -83,8 +88,6 @@ export interface Reconciliation {
   readonly needsAction: readonly { readonly salesPoint: string; readonly rawType: string; readonly count: number; readonly cents: number }[];
 }
 
-export const UNKNOWN_TYPE_ACTION = 'Tuntematon rivityyppi – selvitä, mitä se on, ennen kuin kirjaat.';
-
 const euros = (cents: number) => `${formatCents(cents)} €`;
 const byNumber = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
 const year = (iso: string) => iso.slice(0, 4);
@@ -100,9 +103,7 @@ function matchRow(row: StatementRow, period: Period | null, label: SalesPointLab
   const sp = label(row.salesPoint ?? '');
   const date = formatDate(row.settlementDate);
   if (!period) {
-    const note =
-      `Tiliotteella on myyntipaikan ${sp} tilitys ${date}, jota ei löydy raporteista. ` +
-      `Lataa myyntipaikan ${sp} raportti, joka kattaa tämän päivän.`;
+    const note = texts.bookkeeping.matches.missing(sp, date);
     return { row, period: null, status: 'missing', differenceCents: 0, notes: [note], reason: note };
   }
   const differenceCents = row.amountCents - (period.payoutCents ?? 0);
@@ -111,8 +112,7 @@ function matchRow(row: StatementRow, period: Period | null, label: SalesPointLab
   }
 
   const sumNote = (reportCents: number) =>
-    `Myyntipaikan ${sp} tilityksen ${date} summa raportissa (${euros(reportCents)}) ei vastaa tiliotetta ` +
-    `(${euros(row.amountCents)}). Selvitä ero ennen latausta.`;
+    texts.bookkeeping.matches.sumDiffers(sp, date, euros(reportCents), euros(row.amountCents));
   const notes: string[] = [];
   let status: MatchStatus = 'ok';
   let reason: string | null = null;
@@ -126,21 +126,16 @@ function matchRow(row: StatementRow, period: Period | null, label: SalesPointLab
   }
   if (reason !== null) notes.push(reason);
   if (period.sums.topUp !== 0) {
-    notes.push(
-      `Saldo oli negatiivinen, ja MobilePay laskuttaa ${euros(Math.abs(period.sums.topUp))} erikseen. ` +
-        'Kirjaa lasku sen maksun yhteydessä.',
-    );
+    notes.push(texts.bookkeeping.matches.topUp(euros(Math.abs(period.sums.topUp))));
   }
   for (const u of period.unknownTypes) {
-    notes.push(`Tilityksessä on tuntematon rivityyppi ${u.rawType} (${u.count} kpl, ${euros(u.cents)}).`);
+    notes.push(texts.bookkeeping.matches.unknownType(u.rawType, u.count, euros(u.cents)));
   }
   return { row, period, status, differenceCents, notes, reason };
 }
 
 const incompleteNotice = (row: StatementRow, label: SalesPointLabel) =>
-  `Myyntipaikan ${label(row.salesPoint ?? '')} raportti alkaa kesken tilitysjakson, joten tilitykseltä ` +
-  `${formatDate(row.settlementDate)} puuttuu rivejä. Puhdistettua tiliotetta ja tositerivejä ei voi ladata, ` +
-  'ennen kuin lataat raportin, joka alkaa aikaisemmasta päivästä.';
+  texts.bookkeeping.matches.incomplete(label(row.salesPoint ?? ''), formatDate(row.settlementDate));
 
 /* ----------------------------------------------------------------- Totals */
 
@@ -201,6 +196,7 @@ function addRow(acc: Acc, period: Period, r: ReportRow): void {
 }
 
 function buildVoucher(acc: Acc, bankLabel: string): VoucherLine[] {
+  const words = texts.bookkeeping.voucher;
   const lines: VoucherLine[] = [];
   /** `signed` is debit − credit. */
   const add = (
@@ -213,16 +209,16 @@ function buildVoucher(acc: Acc, bankLabel: string): VoucherLine[] {
     });
   };
   add(bankLabel, acc.net, false, null, '', true);
-  add('MobilePay-palkkiot', -acc.fees);
+  add(words.fees, -acc.fees);
   if (acc.references.size) {
-    for (const [reference, r] of sortedReferences(acc)) add(`Myynti, viite ${reference}`, -r.saleCents);
-    add('Myynti ilman viitettä', -acc.noReference.saleCents);
+    for (const [reference, r] of sortedReferences(acc)) add(words.salesOfReference(reference), -r.saleCents);
+    add(words.salesWithoutReference, -acc.noReference.saleCents);
   } else {
-    add('Myynti', -acc.sale);
+    add(words.sales, -acc.sale);
   }
   for (const r of acc.refunds) add(`${r.rawType} ${formatDate(r.date)}`, -r.cents, true, null, r.message);
   for (const [rawType, item] of acc.items) {
-    add(rawType, -item.cents, true, item.type === 'unknown' ? UNKNOWN_TYPE_ACTION : null);
+    add(rawType, -item.cents, true, item.type === 'unknown' ? words.unknownType : null);
   }
   return lines;
 }
@@ -327,8 +323,8 @@ export function reconcile(
 
   return {
     matches,
-    current: finishAll(current, 'Pankki'),
-    previousYear: finishAll(previous, 'Netto (siirtosaamisia vastaan)'),
+    current: finishAll(current, texts.bookkeeping.voucher.bank),
+    previousYear: finishAll(previous, texts.bookkeeping.voucher.receivables),
     notOnStatement,
     unpaid,
     suspects: statement.rows.filter((r) => r.kind === 'suspect'),

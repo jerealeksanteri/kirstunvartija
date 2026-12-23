@@ -1,6 +1,7 @@
 /** Turns the OP statement and the MobilePay report into one list of payments for Maksuvalvonta. */
+import { texts } from '../../texts';
 import { readCsv, matchColumns } from '../bookkeeping/csv';
-import { detectKind, unknownError, UNREADABLE, type InputFile } from '../bookkeeping/index';
+import { detectKind, unknownError, type InputFile } from '../bookkeeping/index';
 import { parseReport } from '../bookkeeping/report';
 import type { BookkeepingSettings } from '../bookkeeping/settings';
 import { parseStatement } from '../bookkeeping/statement';
@@ -148,7 +149,7 @@ export function readPaymentFiles(
         statuses.push(status(f.name, kind, { ok: true, rows, from, to, coverageNote: coverageNote(from, to, range) }));
       }
     } catch {
-      statuses.push(status(f.name, 'unknown', { error: UNREADABLE }));
+      statuses.push(status(f.name, 'unknown', { error: texts.bookkeeping.errors.unreadable }));
     }
   }
 

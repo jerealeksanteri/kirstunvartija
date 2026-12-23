@@ -8,6 +8,7 @@ import { formatCents } from '../../domain/bookkeeping/values';
 import { formatDate } from '../../domain/format';
 import type { Settings } from '../../domain/settings';
 import { isDesktop, saveFile } from '../../services/platform';
+import { texts } from '../../texts';
 import { askConfirm } from '../confirm';
 import { byId, el, icon, type IconName } from '../dom';
 import { toast } from '../toast';
@@ -19,14 +20,7 @@ export interface BookkeepingView {
   close(): void;
 }
 
-const KIND_LABELS: Record<FileKind, string> = {
-  statement: 'OP:n tiliote',
-  report: 'MobilePay-raportti',
-  unknown: 'Tuntematon',
-};
-
 const euros = (cents: number) => `${formatCents(cents)} €`;
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const range = (from: string, to: string) => (from === to ? formatDate(from) : `${formatDate(from)} – ${formatDate(to)}`);
 /** "5.1.–30.1.2026" within one year, otherwise the full range. */
 const spanOf = (from: string, to: string) =>
@@ -76,7 +70,7 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
       try {
         bytes = new Uint8Array(await f.arrayBuffer());
       } catch {
-        toast(`Tiedostoa ${f.name} ei voitu lukea.`, { tone: 'error' });
+        toast(texts.bookkeeping.files.readFailed(f.name), { tone: 'error' });
         continue;
       }
       incoming.push({ name: f.name, bytes, kind: kindOf(bytes) });
@@ -116,27 +110,28 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
   /* -------------------------------------------------------- File list */
 
   function fileRow(f: FileStatus): HTMLElement {
+    const words = texts.bookkeeping.files;
     const meta = el('div', { className: 'file-row__meta' }, [
-      f.ok ? pill('ok', 'check', 'Luettu') : pill('error', 'alert', 'Ei käytössä'),
-      el('span', { text: KIND_LABELS[f.kind] }),
+      f.ok ? pill('ok', 'check', words.read) : pill('error', 'alert', words.notUsed),
+      el('span', { text: texts.bookkeeping.kinds[f.kind] }),
     ]);
     const li = el('li', { className: 'file-row' }, [el('div', { className: 'file-row__name', text: f.name }), meta]);
     if (f.error) {
       const msg = el('p', { className: 'file-row__error', text: f.error });
       if (/sarakkeet/i.test(f.error)) {
-        msg.append(' ', el('a', { text: 'Tarkista sarakkeiden nimet asetuksista.', attrs: { href: '#/asetukset' } }));
+        msg.append(' ', el('a', { text: words.checkColumns, attrs: { href: '#/asetukset' } }));
       }
       li.append(msg);
     } else {
-      meta.append(el('span', { text: plural(f.rows, 'rivi', 'riviä') }));
+      meta.append(el('span', { text: words.rows(f.rows) }));
       if (f.from && f.to) meta.append(el('span', { text: range(f.from, f.to) }));
       if (f.kind === 'report' && f.salesPoints.length > 0) {
-        meta.append(el('span', { text: `Myyntipaikat: ${f.salesPoints.join(', ')}` }));
+        meta.append(el('span', { text: words.salesPoints(f.salesPoints.join(', ')) }));
       }
     }
     const remove = el('button', {
       className: 'btn btn--ghost btn--icon btn--danger file-row__remove',
-      attrs: { type: 'button', 'aria-label': `Poista ${f.name}`, title: 'Poista' },
+      attrs: { type: 'button', 'aria-label': words.removeFile(f.name), title: words.remove },
     }, [icon('trash')]);
     remove.addEventListener('click', () => intake.remove(f.name));
     li.append(remove);
@@ -159,15 +154,16 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
   }
 
   function summaryOf(res: BookkeepingResult): HTMLElement[] {
+    const words = texts.bookkeeping.summary;
     const out: HTMLElement[] = [];
     const st = res.statement;
 
     const facts: [string, string][] = [
       // First and last booking date, not the statement's period: a full month often starts after the 1st.
-      ['Tiliotteen tapahtumat', `${spanOf(st.from, st.to)} (${st.fileName})`],
-      ['Rivejä yhteensä', String(st.totalRows)],
-      ['Poistetaan (MobilePay)', String(st.removedRows)],
-      ['Jää tiliotteelle', String(st.keptRows)],
+      [words.transactions, `${spanOf(st.from, st.to)} (${st.fileName})`],
+      [words.totalRows, String(st.totalRows)],
+      [words.removedRows, String(st.removedRows)],
+      [words.keptRows, String(st.keptRows)],
     ];
     out.push(
       el('dl', { className: 'kv' }, facts.map(([k, v]) =>
@@ -175,78 +171,75 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
       )),
     );
     if (st.multiMonth) {
-      out.push(callout('neutral', 'Tiliote kattaa useamman kuukauden.', [], 'Tarkista, että tositteet kirjataan oikeille kuukausille.'));
+      out.push(callout('neutral', words.multiMonth, [], words.multiMonthText));
     }
 
     const c = res.counts;
     const counts: HTMLElement[] = [
-      pill('ok', 'check', `${c.ok} täsmää`),
-      ...(c.difference ? [pill('error', 'alert', `${c.difference} summa eroaa`)] : []),
-      ...(c.check ? [pill('warn', 'alert', `${c.check} tarkistettava`)] : []),
-      ...(c.missing ? [pill('error', 'alert', `${c.missing} ilman raporttia`)] : []),
-      ...(c.incomplete ? [pill('neutral', 'info', `${c.incomplete} odottaa laajempaa raporttia`)] : []),
+      pill('ok', 'check', words.ok(c.ok)),
+      ...(c.difference ? [pill('error', 'alert', words.difference(c.difference))] : []),
+      ...(c.check ? [pill('warn', 'alert', words.check(c.check))] : []),
+      ...(c.missing ? [pill('error', 'alert', words.missing(c.missing))] : []),
+      ...(c.incomplete ? [pill('neutral', 'info', words.incomplete(c.incomplete))] : []),
     ];
-    out.push(el('ul', { className: 'bk-counts', attrs: { 'aria-label': 'Tilitykset tiliotteella' } }, counts.map((p) => el('li', {}, [p]))));
+    out.push(el('ul', { className: 'bk-counts', attrs: { 'aria-label': words.settlements } }, counts.map((p) => el('li', {}, [p]))));
 
     if (res.incompleteNotices.length > 0) {
-      out.push(callout('neutral', 'Raportti alkaa kesken tilitysjakson:', res.incompleteNotices));
+      out.push(callout('neutral', words.incompleteTitle, res.incompleteNotices));
     }
     if (res.needsAction.length > 0) {
-      out.push(callout('warn', 'Vaatii toimenpiteen:', res.needsAction.map(
-        (a) => `Myyntipaikka ${a.salesPoint}: tuntematon rivityyppi ${a.rawType} (${a.count} kpl, ${euros(a.cents)})`,
+      out.push(callout('warn', words.actionTitle, res.needsAction.map(
+        (a) => words.unknownType(a.salesPoint, a.rawType, a.count, euros(a.cents)),
       )));
     }
 
     const info: string[] = [];
-    if (res.notOnStatement.length > 0) {
-      info.push(`${plural(res.notOnStatement.length, 'tilitys', 'tilitystä')} muilta kuukausilta, ei vaikutusta.`);
-    }
-    if (res.duplicates > 0) info.push(`${plural(res.duplicates, 'päällekkäinen rivi', 'päällekkäistä riviä')} ohitettu.`);
-    if (info.length > 0) out.push(callout('neutral', 'Huomioitavaa:', info));
+    if (res.notOnStatement.length > 0) info.push(words.otherMonths(res.notOnStatement.length));
+    if (res.duplicates > 0) info.push(words.duplicates(res.duplicates));
+    if (info.length > 0) out.push(callout('neutral', words.noteTitle, info));
 
     const warnings = warningsOf(res);
-    if (warnings.length > 0) out.push(callout('warn', 'Tarkista ennen kirjausta:', warnings));
+    if (warnings.length > 0) out.push(callout('warn', words.checkTitle, warnings));
     // With the gate closed the download callout lists them next to the reasons.
-    if (res.gate.open && res.ledgerErrors.length > 0) out.push(callout('error', 'Raportin rivejä ei voitu lukea:', res.ledgerErrors));
+    if (res.gate.open && res.ledgerErrors.length > 0) out.push(callout('error', words.ledgerErrors, res.ledgerErrors));
 
     out.push(downloadBlock(res));
-    const print = el('button', { className: 'btn btn--secondary bk-print', attrs: { type: 'button' } }, [icon('download'), 'Tulosta']);
+    const print = el('button', { className: 'btn btn--secondary bk-print', attrs: { type: 'button' } }, [icon('download'), words.print]);
     print.addEventListener('click', () => window.print());
     out.push(print);
     return out;
   }
 
   function warningsOf(res: BookkeepingResult): string[] {
+    const words = texts.bookkeeping.summary;
     const w: string[] = [];
     if (res.suspects.length > 0) {
       const rows = res.suspects
         .map((s) => `${formatDate(s.bookingDate)} ${euros(s.amountCents)}`)
         .join('; ');
-      w.push(
-        `${plural(res.suspects.length, 'tiliotteen rivi muistuttaa', 'tiliotteen riviä muistuttaa')} MobilePay-tilitystä, ` +
-          `mutta maksaja ei ole MobilePay. Se jää tiliotteelle: ${rows}.`,
-      );
+      w.push(words.suspects(res.suspects.length, rows));
     }
     const periods = res.matches.flatMap((m) => (m.period ? [m.period] : []));
     const topUps = periods.filter((p) => p.sums.topUp !== 0).length;
-    if (topUps > 0) w.push(`${topUps} tilityksellä on saldon täydennys. Kirjaa lasku sen maksun yhteydessä.`);
+    if (topUps > 0) w.push(words.topUps(topUps));
     const refunds = [...res.current, ...res.previousYear].reduce((n, t) => n + t.refunds.length, 0);
-    if (refunds > 0) w.push(`${plural(refunds, 'hyvitys', 'hyvitystä')} raporteissa. Tarkista, että ne on kirjattu oikein.`);
+    if (refunds > 0) w.push(words.refunds(refunds));
     const unknown = periods.reduce((n, p) => n + p.unknownTypes.reduce((m, u) => m + u.count, 0), 0);
-    if (unknown > 0) w.push(`${plural(unknown, 'tuntemattoman tyyppinen rivi', 'tuntemattoman tyyppistä riviä')} raporteissa. Selvitä ne ennen kirjaamista.`);
+    if (unknown > 0) w.push(words.unknownRows(unknown));
     for (const p of res.unpaid) {
-      w.push(`Myyntipaikan ${p.salesPointName || p.salesPoint} rivejä ${range(p.firstDate, p.lastDate)} ei ole vielä tilitetty.`);
+      w.push(words.unpaid(p.salesPointName || p.salesPoint, range(p.firstDate, p.lastDate)));
     }
     return w;
   }
 
   function downloadBlock(res: BookkeepingResult): HTMLElement {
+    const words = texts.bookkeeping.summary;
     const block = el('div', { className: 'bk-download' });
     if (!res.gate.open) {
       // The ledger errors explain the real cause when a saldo chain breaks and its rows turn into "missing".
-      block.append(callout('error', 'Puhdistettua tiliotetta ja tositerivejä ei voi ladata:', [...res.gate.reasons, ...res.ledgerErrors]));
+      block.append(callout('error', words.gateClosed, [...res.gate.reasons, ...res.ledgerErrors]));
     }
-    const btn = el('button', { className: 'btn btn--primary', attrs: { type: 'button' } }, [icon('download'), 'Lataa puhdistettu tiliote']);
+    const btn = el('button', { className: 'btn btn--primary', attrs: { type: 'button' } }, [icon('download'), words.download]);
     btn.disabled = !res.gate.open;
     btn.addEventListener('click', () => void download(res));
     block.append(btn);
@@ -254,7 +247,7 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
     if (res.gate.open) {
       block.append(el('p', {
         className: 'bk-download__caption',
-        text: `Poistettu ${plural(res.statement.removedRows, 'MobilePay-rivi', 'MobilePay-riviä')}, jäljellä ${res.statement.keptRows}.`,
+        text: words.removed(res.statement.removedRows, res.statement.keptRows),
       }));
     }
     return block;
@@ -262,15 +255,16 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
 
   async function download(res: BookkeepingResult): Promise<void> {
     if (!res.gate.open || !res.cleaned || downloading) return;
+    const words = texts.bookkeeping.summary;
     downloading = true;
     try {
       const saved = await saveFile(res.cleaned, {
         fileName: res.cleanedFileName,
-        filter: { name: 'CSV-tiedosto', extensions: ['csv'] },
+        filter: { name: texts.bookkeeping.files.csv, extensions: ['csv'] },
       });
-      if (saved) toast(isDesktop ? 'Puhdistettu tiliote tallennettu' : 'Puhdistettu tiliote ladattu');
+      if (saved) toast(isDesktop ? words.saved : words.downloaded);
     } catch {
-      toast('Tiedostoa ei voitu tallentaa. Yritä uudelleen.', { tone: 'error' });
+      toast(words.saveFailed, { tone: 'error' });
     } finally {
       downloading = false;
     }

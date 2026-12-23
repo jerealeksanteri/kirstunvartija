@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATTACHMENT_FORMAT_ERROR, attachmentFileName, buildAttachment, type ReportSource } from './attachment';
+import { attachmentFileName, buildAttachment, type ReportSource } from './attachment';
 import { readCsv } from './csv';
 import { ledger, mpCsv, type LedgerDay } from './fixtures';
 import { parseReport, type ReportRow } from './report';
@@ -172,7 +172,7 @@ describe('buildAttachment', () => {
     const periods = periodsOf('12345');
     expect(new Set(periods.flatMap((p) => p.rows).map((r) => r.source))).toEqual(new Set([0, 1]));
     const a = buildAttachment('12345', periods, sources, '2026-03-01', '2026-03-06');
-    expect(a).toEqual({ ok: false, salesPoint: '12345', error: ATTACHMENT_FORMAT_ERROR });
+    expect(a).toEqual({ ok: false, salesPoint: '12345', error: 'Raportit ovat eri muodossa. Lataa myyntipaikan raportti yhtenä tiedostona, niin liite voidaan muodostaa.' });
   });
 
   it('names the file by sales point and statement dates', () => {

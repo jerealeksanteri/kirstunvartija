@@ -15,6 +15,9 @@ const both = [
 const ENGLISH_WITH_FINNISH: readonly string[] = [
   // The event name goes to the payers, so the example shows it in both languages.
   'page.links.namePlaceholder',
+  // MobilePay's name of the choice, in brackets after the English one.
+  'bookkeeping.errors.reportMessage',
+  'bookkeeping.errors.reportMessage#one1',
 ];
 
 /** Keys of texts that are the same in English as in Finnish on purpose, such as a name. */

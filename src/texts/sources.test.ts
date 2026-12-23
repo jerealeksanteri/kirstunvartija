@@ -19,20 +19,22 @@ const importers = Object.fromEntries(
 );
 
 /** Finnish literals that stay in the code for good, by file under src/: file names, message templates and the like. */
-const ALLOWED: Record<string, readonly string[]> = {};
+const ALLOWED: Record<string, readonly string[]> = {
+  // Default names of the columns and row types in OP's and MobilePay's files.
+  'domain/bookkeeping/settings.ts': [
+    'Palkkiot vähennetty',
+    'Kirjauspäivä',
+    'Arvopäivä',
+    'Määrä EUROA',
+    'Suunniteltu maksupäivä',
+  ],
+};
 
 /** Files whose texts have not been moved to src/texts/ yet. Each one leaves the list when its texts do. */
 const NOT_MOVED: readonly string[] = [
   'app.ts',
   'domain/accents.ts',
   'domain/amount.ts',
-  'domain/bookkeeping/attachment.ts',
-  'domain/bookkeeping/index.ts',
-  'domain/bookkeeping/reconcile.ts',
-  'domain/bookkeeping/report.ts',
-  'domain/bookkeeping/settings.ts',
-  'domain/bookkeeping/settlements.ts',
-  'domain/bookkeeping/statement.ts',
   'domain/catalogue.ts',
   'domain/debts.ts',
   'domain/legacy/migrate.ts',
@@ -52,9 +54,6 @@ const NOT_MOVED: readonly string[] = [
   'domain/taxman/xlsx.ts',
   'domain/template.ts',
   'domain/transfer.ts',
-  'ui/bookkeeping/cards.ts',
-  'ui/bookkeeping/results.ts',
-  'ui/bookkeeping/view.ts',
   'ui/debts/rows.ts',
   'ui/debts/view.ts',
   'ui/event-dialog.ts',

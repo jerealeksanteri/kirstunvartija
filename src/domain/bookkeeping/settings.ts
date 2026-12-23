@@ -1,3 +1,4 @@
+import { texts } from '../../texts';
 import { parseDate } from './values';
 
 export interface OpColumns {
@@ -94,31 +95,32 @@ function trimNames<T extends object>(
 
 /** Validates and normalises user input; errors are keyed "bk:<field>". */
 export function validateBookkeeping(d: BookkeepingSettings): { settings: BookkeepingSettings | null; errors: Record<string, string> } {
+  const words = texts.bookkeeping.settings;
   const errors: Record<string, string> = {};
 
   const payerNames = d.payerNames.map((n) => n.trim()).filter(Boolean);
-  if (!payerNames.length) errors['bk:payerNames'] = 'Anna vähintään yksi maksajan nimi.';
+  if (!payerNames.length) errors['bk:payerNames'] = words.payerNames;
 
   const statementExplanation = d.statementExplanation.trim();
-  if (!statementExplanation) errors['bk:statementExplanation'] = 'Anna tiliotteen selitys.';
+  if (!statementExplanation) errors['bk:statementExplanation'] = words.explanation;
 
   const referencePattern = d.referencePattern.trim();
-  if (!compile(referencePattern)) errors['bk:referencePattern'] = 'Lauseke ei ole kelvollinen.';
+  if (!compile(referencePattern)) errors['bk:referencePattern'] = words.pattern;
   else if (!/\(\?<myyntipaikka>/.test(referencePattern)) {
-    errors['bk:referencePattern'] = 'Lausekkeesta puuttuu ryhmä (?<myyntipaikka>…).';
+    errors['bk:referencePattern'] = words.patternGroup;
   }
 
-  const types = trimNames(d.types, 'bk:type', 'Anna rivityypin nimi.', errors);
+  const types = trimNames(d.types, 'bk:type', words.typeName, errors);
   // Report rows are mapped by name, so two types with one name would send every such row to the later type.
   const typeNames = new Set<string>();
   for (const [key, name] of Object.entries(types) as [keyof MpTypes, string][]) {
     const folded = name.toLowerCase();
     if (!folded) continue;
-    if (typeNames.has(folded)) errors[`bk:type:${key}`] = 'Sama nimi on jo toisella rivityypillä.';
+    if (typeNames.has(folded)) errors[`bk:type:${key}`] = words.sameType;
     typeNames.add(folded);
   }
-  const opColumns = trimNames(d.opColumns, 'bk:op', 'Anna sarakkeen nimi.', errors);
-  const mpColumns = trimNames(d.mpColumns, 'bk:mp', 'Anna sarakkeen nimi.', errors);
+  const opColumns = trimNames(d.opColumns, 'bk:op', words.columnName, errors);
+  const mpColumns = trimNames(d.mpColumns, 'bk:mp', words.columnName, errors);
 
   if (Object.keys(errors).length) return { settings: null, errors };
   return {
