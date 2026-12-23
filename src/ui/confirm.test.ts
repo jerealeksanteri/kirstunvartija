@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createAsker } from './confirm';
+import { createAsker, type Tick } from './confirm';
 
 const sources = import.meta.glob<string>(['../**/*.ts', '!./confirm.test.ts'], { query: '?raw', import: 'default', eager: true });
 
@@ -59,5 +59,24 @@ describe('createAsker', () => {
     expect(await ask('Kaksi?')).toBe(true);
     expect(error).toHaveBeenCalledOnce();
     error.mockRestore();
+  });
+
+  it('passes the tick box on, and its last state is known when the answer comes', async () => {
+    let shown: Tick | undefined;
+    let answer!: (ok: boolean) => void;
+    const ask = createAsker((_, a, tick) => { shown = tick; answer = a; });
+    const tick: Tick = { label: 'Myös tämä', hint: 'Selitys', value: false };
+    const asked = ask('Suljetaanko?', tick);
+    expect(shown).toBe(tick);
+    shown!.value = true;
+    answer(true);
+    expect(await asked).toBe(true);
+    expect(tick.value).toBe(true);
+  });
+
+  it('a question without a tick box has none', async () => {
+    const show = vi.fn((_: string, answer: (ok: boolean) => void, _tick?: Tick) => answer(true));
+    await createAsker(show)('Poistetaanko?');
+    expect(show.mock.calls[0]![2]).toBeUndefined();
   });
 });

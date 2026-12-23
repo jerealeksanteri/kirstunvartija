@@ -55,6 +55,12 @@ const full: AppData = {
     mappings: { e27: { roles: { Sähköposti: 'email' }, prices: {}, pricesConfirmed: false, suggested: {} } },
   },
   used: [{ paymentId: 'mp:sale:ghi', eventId: 'e26' }],
+  debts: [
+    {
+      id: 'd1', eventId: 'e26', registrantId: 'liisa@example.com', name: 'Liisa Velallinen', email: 'liisa@example.com',
+      amountCents: 1500, note: 'soitettu', created: '2027-01-02', contacts: [],
+    },
+  ],
 };
 
 /** What JSON gives back of the exported file. */
@@ -81,12 +87,16 @@ describe('the transfer file', () => {
 
   it('the file has nothing from Maksuvalvonta except its settings', () => {
     const text = JSON.stringify(toSettingsFile(settings, full));
-    for (const s of ['decisions', 'mappings', 'used', 'mp:sale:', 'testi.asiakas@example.com', 'Testi Asiakas']) {
+    for (const s of ['decisions', 'mappings', 'used', 'mp:sale:', 'testi.asiakas@example.com', 'Testi Asiakas', 'debts', 'Liisa Velallinen', 'liisa@example.com', 'soitettu']) {
       expect(text).not.toContain(s);
     }
     expect(Object.keys(toSettingsFile(settings, full)).sort()).toEqual([
       'accent', 'app', 'bookkeeping', 'events', 'links', 'organisation', 'salesPoints', 'standardRefs', 'taxman', 'template', 'version',
     ]);
+  });
+
+  it('an import keeps the collection cases', () => {
+    expect(mergeCatalogue(full, parsed(exported(full)).catalogue).data.debts).toBe(full.debts);
   });
 
   it.each([1, 2, 3])('a version %i file has only settings', (version) => {

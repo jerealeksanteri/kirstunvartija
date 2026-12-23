@@ -1,9 +1,11 @@
 /** Reminder and collection messages, BCC lines and the list of unregistered payers. */
 import { centsForClipboard, formatCents } from '../bookkeeping/values';
+import type { Debt } from '../debts';
 import { formatDate } from '../format';
 import type { Organisation } from '../settings';
 import { MESSAGE_KEYS, renderPlainWith } from '../template';
 import type { TaxEvent } from './events';
+import { missingCents } from './debts';
 import type { RegistrantResult } from './match';
 import type { TaxPayment } from './payments';
 
@@ -25,9 +27,20 @@ export function eventMessageValues(event: TaxEvent, org: Organisation): Record<s
 
 export function personMessageValues(event: TaxEvent, org: Organisation, r: RegistrantResult): Record<string, string> {
   const values: Record<string, string> = { ...eventMessageValues(event, org), nimi: r.registrant.displayName };
-  const expected = r.registrant.expectedCents;
-  if (expected !== null) values['summa'] = euros(Math.max(expected - r.paidCents, 0));
+  const missing = missingCents(r);
+  if (missing !== null) values['summa'] = euros(missing);
   return values;
+}
+
+/** The amount is the case's own: the treasurer may have changed it. A link asks for one price, so it must be that. */
+export function debtMessageValues(event: TaxEvent, org: Organisation, debt: Debt): Record<string, string> {
+  const linkFits = event.pricesCents.length === 1 && event.pricesCents[0] === debt.amountCents;
+  return {
+    ...eventMessageValues(event, org),
+    nimi: debt.name,
+    summa: euros(debt.amountCents),
+    linkki: linkFits ? (event.linkUrl ?? '') : '',
+  };
 }
 
 export function renderMessage(template: string, values: Readonly<Record<string, string>>): string {

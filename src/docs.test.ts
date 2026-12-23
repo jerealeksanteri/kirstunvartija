@@ -164,6 +164,7 @@ const MESSAGES: readonly string[] = [
   'Vakioviitettä ei voi poistaa',
   'Poistetaanko vakioviite',
   'Samalla poistetaan',
+  'perintätapausta',
   'Tätä ei voi perua',
   'Arkistoitu: ',
   'Palautettu: ',
@@ -244,10 +245,39 @@ const MESSAGES: readonly string[] = [
   'Sähköpostit kopioitu',
   'Lista kopioitu',
   'Viesti kopioitu',
+  // Maksuvalvonta: moving to Perintä (src/domain/taxman/debts.ts, src/ui/taxman/results.ts, view.ts)
+  'Siirretäänkö silti perintään',
+  'MobilePaylla maksaneet ovat listalla',
+  'voi olla jo maksanut',
+  'Siirretty perintään',
+  'joten häntä ei siirretty',
+  'joten heitä ei siirretty',
+  'puuttuu nyt',
+  'Perintätapaus on yhä auki',
+  'Samalla sähköpostilla on avoin perintätapaus',
+  'Sama sähköposti on usealla',
+  'on yhä avoin perintätapaus',
+  'maksaneella voi olla avoin perintätapaus',
+  'ei löydy ilmoittautumisista',
+  'ei ole perinnässä',
   // Maksuvalvonta: settings (src/domain/taxman/settings.ts, src/ui/settings-view.ts)
   'Tapahtumamyynnin myyntipaikkaa ei enää löydy',
   'niin Maksuvalvonta tietää, mistä tapahtumamaksut tulevat',
   'Ei tallennettuja pohjia',
+  // Perintä (src/domain/debts.ts, src/ui/debts/)
+  'Anna päivä.',
+  'Päivä ei voi olla tulevaisuudessa',
+  'Anna summa, joka on yli 0 €',
+  'Merkitäänkö maksetuksi',
+  'Luovutaanko saatavasta',
+  'Merkitse myös selvitetyksi Maksuvalvonnassa',
+  'Poistetaanko yhteydenotto',
+  'valitulla ei ole sähköpostia',
+  'Merkitty maksetuksi. Tiedot poistettu',
+  'Saatavasta luovuttu',
+  'Ei avoimia perintätapauksia',
+  'perintätapaus ei siirry tiedoston mukana',
+  'perintätapausta ei siirry tiedoston mukana',
 ];
 
 /** Text outside fenced code blocks. */
@@ -293,7 +323,7 @@ describe('docs/kayttoohje.md', () => {
     const seen = new Map<string, number>();
     const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
     const targets = [...page.matchAll(/href="#\/ohje\/([^"]+)"/g)].map((m) => m[1]!);
-    expect(targets).toEqual(['maksulinkit', 'vakioviitteet', 'kirjanpito', 'maksuvalvonta']);
+    expect(targets).toEqual(['maksulinkit', 'vakioviitteet', 'kirjanpito', 'maksuvalvonta', 'perintä']);
     expect(targets.filter((id) => !ids.has(id))).toEqual([]);
   });
 

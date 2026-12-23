@@ -1,32 +1,40 @@
 /**
  * Maksuvalvonta view: event selection, download instructions and file intake. File contents and selections live in
- * memory only; they are dropped when the route is left (except for the guide). Only the manual decisions, the
+ * memory only; they are dropped when the route is left (except for the guide and Perintä). Only the manual decisions, the
  * per-event mappings and the status of an event are saved, through the store. The page is drawn again on every change
- * of the store, whoever made it.
+ * of the store, whoever made it, but while another page is open only when the treasurer comes back.
  */
 import type { InputFile } from '../../domain/bookkeeping';
 import { formatCents } from '../../domain/bookkeeping/values';
+import { addDebts, setDebtAmount, type Debt } from '../../domain/debts';
 import { formatDate, toIsoDate } from '../../domain/format';
+import { newId } from '../../domain/settings';
 import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
+import { leftOut, leftOutNote, linkDebts, newDebts, noAmountNote, registrantOf, transferQuestion } from '../../domain/taxman/debts';
 import { buildEvents, catalogueInputs, downloadRange, otherSalesPoints, reportInstruction, type TaxEvent } from '../../domain/taxman/events';
 import { markChecked, reopenEvent } from '../../domain/taxman/lifecycle';
 import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
-import { readRegistrationTable } from '../../domain/taxman/registrations';
+import type { EventResult } from '../../domain/taxman/match';
+import { buildRegistrants, readRegistrationTable, type Registrant } from '../../domain/taxman/registrations';
 import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/settings';
-import { DEFAULT_COLLECTION, DEFAULT_REMINDER } from '../../domain/taxman/settings';
 import { addDecision, clearDecisions, decisionCount, removeDecision, setMapping, type Decision, type TaxmanState } from '../../domain/taxman/store';
 import { copyText } from '../../services/clipboard';
 import type { AppStore } from '../../services/store';
 import { askConfirm } from '../confirm';
 import { byId, el, icon, type IconName } from '../dom';
 import { toast } from '../toast';
+import { messageTemplates } from './copy';
 import { nextStep, type Cause } from './follow';
 import { callout, clearInvalidPrices, renderMapping } from './mapping';
-import { renderConflict, renderEventCard, renderUnmatched, type ResultHandlers } from './results';
+import { renderConflict, renderEventCard, renderUnmatched, type CardContext, type ResultHandlers } from './results';
 
 export interface TaxmanView {
   open(): void;
   close(): void;
+  /** Whether leaving the page for good would forget files. */
+  hasFiles(): boolean;
+  /** The registrant of a collection case in the event's open registration file, null when there is none. */
+  registrantOf(debt: Debt): string | null;
 }
 
 interface RegistrationEntry extends RegistrationInput {
@@ -88,6 +96,7 @@ export function createTaxmanView(deps: {
   store: AppStore;
   saveTemplate(t: MappingTemplate): void;
 }): TaxmanView {
+  const page = byId('taxman-view');
   const eventsBox = byId('tx-events');
   const rangeBox = byId('tx-range');
   const drop = byId('tx-drop');
@@ -112,11 +121,13 @@ export function createTaxmanView(deps: {
   let active = false;
   /** The view itself is changing the store. */
   let own = false;
-  /** The store was changed from elsewhere while a note was being typed, and the page does not show it yet. */
+  /** Something changed while a note was being typed or another page was open, and the page does not show it yet. */
   let waiting = false;
   /** The latest render; every one makes a new run. */
   let shownRun = {};
   let checkedOpen = false;
+  /** Files that could not be read while another page was open: told when the treasurer comes back. */
+  let unread: string[] = [];
   /** Where focus goes after the next render, when it cannot be read from the focused control. `ref` is an event id. */
   let pendingFocus: { ref: string; action: string } | null = null;
   /** Event id of the result card whose heading takes focus after the next render. */
@@ -128,11 +139,17 @@ export function createTaxmanView(deps: {
 
   const today = () => toIsoDate(new Date());
 
+  const tellUnread = (name: string) => toast(`Tiedostoa ${name} ei voitu lukea.`, { tone: 'error' });
+
   async function readBytes(f: File): Promise<Uint8Array | null> {
+    const gen = generation;
     try {
       return new Uint8Array(await f.arrayBuffer());
     } catch {
-      toast(`Tiedostoa ${f.name} ei voitu lukea.`, { tone: 'error' });
+      if (gen === generation) {
+        if (page.hidden) unread.push(f.name);
+        else tellUnread(f.name);
+      }
       return null;
     }
   }
@@ -147,7 +164,7 @@ export function createTaxmanView(deps: {
     }
     if (gen !== generation || incoming.length === 0) return;
     for (const f of incoming) paymentFiles = [...paymentFiles.filter((e) => e.name !== f.name), f];
-    render();
+    follow('own');
   }
 
   async function addRegistration(event: TaxEvent, files: readonly File[]): Promise<void> {
@@ -170,13 +187,16 @@ export function createTaxmanView(deps: {
       mapping = stored ? completeMapping(stored, suggestion.mapping, table.sheet.header) : suggestion.mapping;
     }
     registrations = { ...registrations, [event.id]: { fileName: file.name, table, mapping, notes } };
-    render();
+    follow('own');
   }
+
+  const hasFiles = () => paymentFiles.length > 0 || Object.keys(registrations).length > 0;
 
   function clearFiles(): void {
     generation++;
     paymentFiles = [];
     registrations = {};
+    unread = [];
     clearInvalidPrices();
     input.value = '';
     drop.classList.remove('is-over');
@@ -189,6 +209,7 @@ export function createTaxmanView(deps: {
     checkedOpen = false;
     pendingFocus = null;
     resultFocus = null;
+    shownResults = [];
     collectionMode.clear();
     for (const box of [eventsBox, rangeBox, list, regBox, notices, results, unmatched]) box.replaceChildren();
     clear.hidden = true;
@@ -235,7 +256,7 @@ export function createTaxmanView(deps: {
       }, 0);
     }
     focusResult();
-    clear.hidden = paymentFiles.length === 0 && Object.keys(registrations).length === 0;
+    clear.hidden = !hasFiles();
   }
 
   /** Makes the view's own change, which is shown at once: the form it came from is done. */
@@ -264,7 +285,7 @@ export function createTaxmanView(deps: {
       if (field) field.value = value;
     }
     if (key === null) return;
-    const same = [results, unmatched].flatMap((box) => [...box.querySelectorAll<HTMLElement>('button, h2')]).find((n) => controlKey(n) === key);
+    const same = [results, unmatched].flatMap((box) => [...box.querySelectorAll<HTMLElement>('button, a, h2')]).find((n) => controlKey(n) === key);
     if (same) same.focus();
     else {
       resultFocus = card;
@@ -274,7 +295,7 @@ export function createTaxmanView(deps: {
 
   /** Draws what `cause` asks for, and says whether the page was drawn. */
   function follow(cause: Cause): boolean {
-    const step = nextStep(cause, { active, formOpen: formOpen(), waiting });
+    const step = nextStep(cause, { active, hidden: Boolean(page.hidden), formOpen: formOpen(), waiting });
     if (step === 'wait') waiting = true;
     else if (step === 'render') render();
     else if (step === 'refresh') refresh();
@@ -334,6 +355,13 @@ export function createTaxmanView(deps: {
     return (await askConfirm(question)) && active && store.data.events.some((x) => x.id === e.id && x.status === e.status);
   }
 
+  /** Who would be forgotten, when the page has ready results for the event: the end of a question, or ''. */
+  function leftOutOf(eventId: string): string {
+    const r = shownResults.find((x) => x.event.id === eventId && x.ready);
+    const card = shownCards.get(eventId);
+    return r && card ? leftOutNote(leftOut(r, card.debts)) : '';
+  }
+
   /** For an event that is not going to be matched, for example one whose payments were checked elsewhere. */
   function closeButton(e: TaxEvent): HTMLElement {
     const close = el('button', {
@@ -341,7 +369,7 @@ export function createTaxmanView(deps: {
     });
     close.addEventListener('click', async () => {
       const question = `Suljetaanko ${e.title} tarkistamatta? Tapahtuma merkitään tarkistetuksi, ja sen tallennetut päätökset ` +
-        `(${decisionCount(state(), e.id)} kpl) poistetaan.`;
+        `(${decisionCount(state(), e.id)} kpl) poistetaan.${leftOutOf(e.id)}`;
       if (!(await confirmFor(e, question))) return;
       resultFocus = '';
       change(() => store.update(markChecked(store.data, e.id, new Map())));
@@ -466,6 +494,15 @@ export function createTaxmanView(deps: {
     }
   }
 
+  /** The event's registrants when its file is open and its columns and prices are in order. */
+  function openRegistrants(eventId: string): readonly Registrant[] | null {
+    const reg = registrations[eventId];
+    const event = buildEvents(store.data, today()).find((e) => e.id === eventId);
+    if (!reg?.table.ok || !event) return null;
+    const built = buildRegistrants(reg.table.sheet, reg.mapping, event);
+    return built.ready ? built.registrants : null;
+  }
+
   function changeMapping(event: TaxEvent, m: FormMapping): void {
     const reg = registrations[event.id];
     if (!reg) return;
@@ -511,6 +548,10 @@ export function createTaxmanView(deps: {
 
   /** Payment id → id of its own event in the shown results, see MatchResult. */
   let ownEvents: ReadonlyMap<string, string | null> = new Map();
+  /** What the shown cards were made of, by event id. */
+  let shownCards: ReadonlyMap<string, CardContext> = new Map();
+  /** The results of the selected events in the last run. */
+  let shownResults: readonly EventResult[] = [];
 
   function persist(next: TaxmanState, focusId: string | null): void {
     resultFocus = focusId;
@@ -546,30 +587,51 @@ export function createTaxmanView(deps: {
     formClosed() {
       follow('formClosed');
     },
+    toDebts(r, list, mode) {
+      const { id } = r.event;
+      const card = shownCards.get(id);
+      if (!card) return;
+      const { add, noAmount } = newDebts(list, card.debts, mode);
+      const move = () => {
+        resultFocus = id;
+        change(() => store.update(addDebts(store.data, id, add, today(), newId)));
+        toast(`Siirretty perintään: ${add.length}.${noAmountNote(noAmount)}`);
+      };
+      const question = transferQuestion({ hasStatement: card.hasStatement, hasReport: card.hasReport, suggestions: r.suggestions.length });
+      if (question !== null) handlers.ifConfirmed(question, move);
+      // Results older than the data are drawn again here too: the treasurer has not seen who would be moved.
+      else if (!follow('question')) move();
+    },
+    setDebtAmount(eventId, debtId, cents) {
+      if (follow('question')) return;
+      resultFocus = eventId;
+      change(() => store.update(setDebtAmount(store.data, debtId, cents)));
+    },
   };
 
   function renderResults(run: TaxmanRun | null, known: readonly TaxEvent[]): void {
     notices.replaceChildren(...(run ? run.notices.map((n) => callout('warn', n)) : []));
     const match = run?.match ?? null;
     ownEvents = match?.ownEvents ?? new Map();
+    shownCards = new Map();
+    shownResults = match?.events ?? [];
     if (!run || !match) {
       unmatched.replaceChildren();
       results.replaceChildren(run ? el('p', { className: 'panel__desc', text: PLACEHOLDER }) : '');
       return;
     }
-    const s = settings();
-    const templates = {
-      reminder: s.taxman.reminderTemplate ?? DEFAULT_REMINDER,
-      collection: s.taxman.collectionTemplate ?? DEFAULT_COLLECTION,
-      org: s.organisation,
-    };
+    const templates = messageTemplates(settings());
     const multiRef = new Set(match.multiRef.map((p) => p.id));
-    const hasStatement = run.files.some((f) => f.kind === 'statement' && f.ok);
+    const has = (kind: 'statement' | 'report') => run.files.some((f) => f.kind === kind && f.ok);
+    const files = { hasStatement: has('statement'), hasReport: has('report') };
+    const cardOf = (r: EventResult): CardContext => ({
+      ...files, decisions: decisionCount(state(), r.event.id), multiRef, templates, collectionMode, stored: state().decisions, events: match.events,
+      debts: linkDebts(store.data.debts, r.event.id, r.registrants.map((x) => x.registrant)),
+    });
+    shownCards = new Map(match.events.map((r) => [r.event.id, cardOf(r)]));
     results.replaceChildren(
       ...match.conflicts.map((c) => renderConflict(c, match.events, known, handlers, state().decisions)),
-      ...match.events.map((r) => renderEventCard(r, handlers, {
-        hasStatement, decisions: decisionCount(state(), r.event.id), multiRef, templates, collectionMode, stored: state().decisions, events: match.events,
-      })),
+      ...match.events.map((r) => renderEventCard(r, handlers, shownCards.get(r.event.id)!)),
     );
     unmatched.replaceChildren(...(match.unmatchedNoRef.length > 0 ? [renderUnmatched(match.unmatchedNoRef, match.events, handlers, state().decisions)] : []));
   }
@@ -595,8 +657,12 @@ export function createTaxmanView(deps: {
   return {
     open() {
       active = true;
-      render();
+      // A note that was being typed stays if nothing has changed meanwhile.
+      if (waiting || !formOpen()) refresh();
+      for (const name of unread.splice(0)) tellUnread(name);
     },
     close: reset,
+    hasFiles,
+    registrantOf: (debt) => registrantOf(debt, store.data.debts, openRegistrants(debt.eventId)),
   };
 }

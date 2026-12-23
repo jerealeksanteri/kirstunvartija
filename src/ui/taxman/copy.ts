@@ -1,12 +1,22 @@
 /** The texts the copy buttons of a Taxman result card put on the clipboard. */
-import type { Organisation } from '../../domain/settings';
+import type { Organisation, Settings } from '../../domain/settings';
 import type { EventResult, RegistrantResult, RegistrantStatus } from '../../domain/taxman/match';
 import { bccLine, eventMessageValues, personMessageValues, renderMessage, unregisteredTsv, withoutEmail } from '../../domain/taxman/messages';
+import { DEFAULT_COLLECTION, DEFAULT_REMINDER } from '../../domain/taxman/settings';
 
 export interface MessageTemplates {
   readonly reminder: string;
   readonly collection: string;
   readonly org: Organisation;
+}
+
+/** The treasurer's own templates, or the default ones. */
+export function messageTemplates(s: Settings): MessageTemplates {
+  return {
+    reminder: s.taxman.reminderTemplate ?? DEFAULT_REMINDER,
+    collection: s.taxman.collectionTemplate ?? DEFAULT_COLLECTION,
+    org: s.organisation,
+  };
 }
 
 const withStatus = (r: EventResult, status: RegistrantStatus): RegistrantResult[] => r.registrants.filter((x) => x.status === status);

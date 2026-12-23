@@ -3,7 +3,7 @@ import { ACCENTS, DEFAULT_ACCENT_ID, accentById } from '../domain/accents';
 import { slugify, toIsoDate } from '../domain/format';
 import { DEFAULT_COLLECTION, DEFAULT_REMINDER, defaultTaxman, effectiveSalesPoint, salesPointNotice, type MappingTemplate, type TaxmanSettings } from '../domain/taxman/settings';
 import { DEFAULT_BOOKKEEPING, type BookkeepingSettings, type MpColumns, type MpTypes, type OpColumns } from '../domain/bookkeeping/settings';
-import type { Catalogue } from '../domain/catalogue';
+import type { AppData } from '../domain/data';
 import { formatIban } from '../domain/iban';
 import { buildInstructions } from '../domain/instructions';
 import { buildPaymentUrl, isValidPhone, type Payment } from '../domain/payment';
@@ -15,6 +15,7 @@ import { DEFAULT_TEMPLATE, MESSAGE_KEYS, PLACEHOLDER_CHIPS, findTemplateIssues }
 import { isNewerFile, parseCatalogue } from '../domain/transfer';
 import { pickTextFile } from '../services/files';
 import { saveFile } from '../services/platform';
+import { exportNote } from './debts/rows';
 import { byId, el, icon } from './dom';
 import { toast } from './toast';
 
@@ -42,8 +43,8 @@ export type ImportedCatalogue = NonNullable<ReturnType<typeof parseCatalogue>>;
 export interface SettingsViewOptions {
   /** `imported` is null when no file was imported, or it had only settings. */
   onSave(settings: Settings, imported: ImportedCatalogue | null): void;
-  /** The saved vakioviitteet, events and links, for the export. */
-  getCatalogue(): Catalogue;
+  /** The saved data: the export takes the catalogue and tells what it leaves out. */
+  getData(): AppData;
   /** Called while picking a colour, so the whole app previews it before saving. */
   onAccentPreview(accentId: string): void;
 }
@@ -479,7 +480,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     const s = validated();
     if (!s) return;
     try {
-      const saved = await saveFile(JSON.stringify(toSettingsFile(s, opts.getCatalogue()), null, 2), {
+      const saved = await saveFile(JSON.stringify(toSettingsFile(s, opts.getData()), null, 2), {
         fileName: `kirstunvartija-tiedot-${slugify(s.organisation.name, 'yhdistys')}.json`,
         filter: { name: 'Siirtotiedosto', extensions: ['json'] },
       });
@@ -528,6 +529,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       back.hidden = setup;
       cancel.hidden = setup;
       callout.hidden = !setup;
+      byId('settings-export-debts').textContent = exportNote(opts.getData().debts.length);
       save.textContent = setup ? 'Aloita käyttö' : 'Tallenna asetukset';
       document.title = `${setup ? 'Tervetuloa' : 'Asetukset'} · ${APP_NAME}`;
 

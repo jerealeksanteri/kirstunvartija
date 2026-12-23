@@ -1,6 +1,7 @@
 /** Everything the app keeps between runs. */
 
 import type { Catalogue } from './catalogue';
+import type { Debt } from './debts';
 import type { Settings } from './settings';
 import { emptyState, type TaxmanState } from './taxman/store';
 
@@ -15,8 +16,9 @@ export interface AppData extends Catalogue {
   readonly settings: Settings | null;
   readonly taxman: TaxmanState;
   readonly used: readonly UsedPayment[];
+  readonly debts: readonly Debt[];
 }
 
 export function emptyData(): AppData {
-  return { settings: null, refs: [], events: [], links: [], taxman: emptyState(), used: [] };
+  return { settings: null, refs: [], events: [], links: [], taxman: emptyState(), used: [], debts: [] };
 }

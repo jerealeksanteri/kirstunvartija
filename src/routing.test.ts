@@ -18,8 +18,13 @@ describe('parseRoute', () => {
     expect(parseRoute('#/ohje/tammikuu')).toEqual({ view: 'help', section: 'tammikuu' });
   });
 
+  it('maps Perintä and its cases', () => {
+    expect(parseRoute('#/perinta')).toEqual({ view: 'debts', debt: null });
+    expect(parseRoute('#/perinta/abc-1')).toEqual({ view: 'debts', debt: 'abc-1' });
+    expect(parseRoute('#/perinta/a%2Fb')).toEqual({ view: 'debts', debt: 'a/b' });
+  });
+
   it('falls back to the menu for unknown hashes', () => {
     expect(parseRoute('#/tuntematon')).toEqual({ view: 'menu' });
-    expect(parseRoute('#/perinta')).toEqual({ view: 'menu' });
   });
 });

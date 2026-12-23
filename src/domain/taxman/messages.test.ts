@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_COLLECTION, DEFAULT_REMINDER } from './settings';
 import { payment, registrant, taxEvent } from './fixtures';
 import type { RegistrantResult } from './match';
-import { bccLine, eventMessageValues, personMessageValues, renderMessage, unregisteredTsv, withoutEmail } from './messages';
+import { bccLine, debtMessageValues, eventMessageValues, personMessageValues, renderMessage, unregisteredTsv, withoutEmail } from './messages';
 
 const org = { name: 'Testi ry', iban: 'FI21 1234 5600 0007 85', bic: '' };
 
@@ -78,5 +78,32 @@ describe('message values', () => {
       expect(out).not.toContain('Hei ,');
       expect(out.startsWith('Hei,')).toBe(true);
     }
+  });
+});
+
+describe('debtMessageValues', () => {
+  const debt = {
+    id: 'd1', eventId: 'e1', registrantId: 'id:7', name: 'Matti Meikäläinen', email: '',
+    amountCents: 1500, note: '', created: '2027-01-01', contacts: [],
+  };
+  const linkUrl = 'https://example.com/maksa';
+
+  it('gives the name and amount of the case', () => {
+    const v = debtMessageValues(taxEvent({ linkUrl }), org, { ...debt, amountCents: 700 });
+    expect(v['nimi']).toBe('Matti Meikäläinen');
+    expect(v['summa']).toBe('7,00 €');
+    expect(v['viite']).toBe('1834');
+  });
+
+  it('has the link only when it asks for the amount of the case', () => {
+    expect(debtMessageValues(taxEvent({ linkUrl }), org, debt)['linkki']).toBe(linkUrl);
+    expect(debtMessageValues(taxEvent({ linkUrl }), org, { ...debt, amountCents: 700 })['linkki']).toBe('');
+    expect(debtMessageValues(taxEvent({ linkUrl, pricesCents: [1500, 2000] }), org, debt)['linkki']).toBe('');
+  });
+
+  it('leaves the MobilePay line out of an event without links', () => {
+    const v = debtMessageValues(taxEvent({ pricesCents: [], linkUrl: null }), org, debt);
+    expect(v['linkki']).toBe('');
+    expect(renderMessage(DEFAULT_COLLECTION, v)).not.toContain('MobilePay:');
   });
 });

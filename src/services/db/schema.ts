@@ -14,6 +14,10 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     'CREATE INDEX links_event ON links (event_id)',
     'CREATE INDEX events_reference ON events (reference)',
   ],
+  [
+    'CREATE TABLE debts (id TEXT PRIMARY KEY, event_id TEXT NOT NULL REFERENCES events (id) ON DELETE CASCADE, registrant_id TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, amount_cents INTEGER NOT NULL CHECK (amount_cents > 0), note TEXT NOT NULL, created TEXT NOT NULL, UNIQUE (event_id, registrant_id)) STRICT',
+    "CREATE TABLE debt_contacts (debt_id TEXT NOT NULL REFERENCES debts (id) ON DELETE CASCADE, position INTEGER NOT NULL, date TEXT NOT NULL, type TEXT NOT NULL CHECK (type IN ('reminder', 'collection', 'other')), PRIMARY KEY (debt_id, position)) STRICT",
+  ],
 ];
 
 export const SCHEMA_VERSION: number = MIGRATIONS.length;

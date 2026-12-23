@@ -221,7 +221,7 @@ export function migrateLegacy(raw: LegacyRaw, newId: () => string): { data: AppD
   const { refs, events, links, eventOfRef } = buildCatalogue(old, newId);
   const taxman = readTaxman(raw.taxman, old, eventOfRef, skipped);
   return {
-    data: { settings, refs, events, links, taxman, used: [] },
+    data: { settings, refs, events, links, taxman, used: [], debts: [] },
     report: {
       refs: refs.length,
       events: events.length,

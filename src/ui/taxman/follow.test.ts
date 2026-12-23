@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nextStep, type Cause, type PageState } from './follow';
 
-const calm: PageState = { active: true, formOpen: false, waiting: false };
+const calm: PageState = { active: true, hidden: false, formOpen: false, waiting: false };
 const step = (cause: Cause, over: Partial<PageState> = {}) => nextStep(cause, { ...calm, ...over });
 
 describe('nextStep', () => {
@@ -29,9 +29,17 @@ describe('nextStep', () => {
     expect(step('question')).toBe('none');
   });
 
+  it('a change made while another page is open waits until the page is opened again', () => {
+    for (const cause of ['own', 'elsewhere'] as const) {
+      expect(step(cause, { hidden: true })).toBe('wait');
+      expect(step(cause, { hidden: true, formOpen: true, waiting: true })).toBe('wait');
+    }
+  });
+
   it('nothing is drawn when the page is closed', () => {
     for (const cause of ['own', 'elsewhere', 'formClosed', 'question'] as const) {
       expect(step(cause, { active: false, waiting: true })).toBe('none');
+      expect(step(cause, { active: false, hidden: true })).toBe('none');
     }
   });
 });
