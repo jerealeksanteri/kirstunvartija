@@ -124,6 +124,17 @@ describe('runTaxman', () => {
     expect(run.notices).toEqual(['1 maksua kuuluu tapahtumiin tai vakioviitteisiin, joita ei valittu.']);
   });
 
+  it('notices payments of a selected event of several years without usable registrations', () => {
+    const X25 = taxEvent({ id: 'x25', start: '2025-11-01', due: '2025-11-30', status: 'checked' });
+    const text = '2 maksua kuuluu valittuihin tapahtumiin, joiden ilmoittautumiset puuttuvat tai ovat kesken.';
+    const missing = base({ selected: [X], allEvents: [X, X25, Y], registrations: {} });
+    expect(runTaxman(missing).notices).toEqual([text]);
+    // The file is there, but the columns have no roles yet.
+    expect(runTaxman({ ...missing, registrations: { '1834': reg([['Matti Meikäläinen']], false) } }).notices).toEqual([text]);
+    // One event on the reference: as before.
+    expect(runTaxman({ ...missing, allEvents: [X, Y] }).notices).toEqual([]);
+  });
+
   it('names the checked events whose payments are already used, with the dates that tell them apart', () => {
     const X25 = taxEvent({ id: 'x25', start: '2025-11-01', due: '2025-11-30', status: 'checked' });
     const Z = taxEvent({ reference: '987', name: 'Syysretki', status: 'checked' });

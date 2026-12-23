@@ -97,6 +97,9 @@ export function runTaxman(input: TaxmanInput): TaxmanRun {
   if (match && match.otherEventPayments > 0) {
     notices.push(`${match.otherEventPayments} maksua kuuluu tapahtumiin tai vakioviitteisiin, joita ei valittu.`);
   }
+  if (match && match.notReadyPayments > 0) {
+    notices.push(`${match.notReadyPayments} maksua kuuluu valittuihin tapahtumiin, joiden ilmoittautumiset puuttuvat tai ovat kesken.`);
+  }
   if (match && match.used.count > 0) {
     const names = match.used.eventIds.flatMap((id) => input.allEvents.filter((e) => e.id === id)).map((e) => eventTitle(e, input.allEvents));
     notices.push(`${match.used.count} maksua on jo käytetty tarkistetuissa tapahtumissa: ${names.join(', ')}.`);

@@ -176,6 +176,80 @@ describe('rule 3: its own event is not selected', () => {
   });
 });
 
+describe('its own event is selected but its registrations are not ready', () => {
+  const late = paid('2027-11-05');
+  const not27: BothOptions = { e26Status: 'unchecked', registrants: { e27: null } };
+
+  it('a late payment for the earlier event is suggested there', () => {
+    const res = both(late, not27);
+    expect(of(res, 'e26').suggestions).toEqual([
+      { payment: late, tier: 'certain', candidates: ['matti'], reason: DURING_27, crossFrom: 'e27' },
+    ]);
+    expect(of(res, 'e27')).toMatchObject({ unregistered: [], totals: { receivedCents: 0 } });
+    expect(res.notReadyPayments).toBe(0);
+  });
+
+  it('a likely match in a later event is suggested too', () => {
+    const p = paid('2026-11-05');
+    const res = both(p, { registrants: { e26: null } });
+    expect(of(res, 'e27').suggestions).toMatchObject([
+      { candidates: ['matti'], reason: 'Maksu tuli tapahtuman Pikkujoulut (1.11.2026–30.11.2026) aikana.', crossFrom: 'e26' },
+    ]);
+    const weak = both(paid('2026-11-05', { payerName: 'Pekka Meikäläinen' }), { registrants: { e26: null } });
+    expect(of(weak, 'e27').suggestions).toEqual([]);
+    expect(weak.notReadyPayments).toBe(1);
+  });
+
+  it('a weak match is suggested only among the unpaid of an earlier event', () => {
+    const p = paid('2027-11-05', { payerName: 'Pekka Meikäläinen' });
+    expect(of(both(p, not27), 'e26').suggestions).toMatchObject([{ tier: 'weak', reason: DURING_27, crossFrom: 'e27' }]);
+    const covered = both([paid('2026-11-05'), p], not27);
+    expect(of(covered, 'e26').suggestions).toEqual([]);
+    expect(covered.notReadyPayments).toBe(1);
+  });
+
+  it('the rest are counted, both channels', () => {
+    const stranger = { payerName: 'Testi Asiakas' };
+    const res = both([paid('2027-11-05', stranger), paid('2027-11-06', { ...stranger, ...transfer })], not27);
+    expect(res).toMatchObject({ notReadyPayments: 2, otherEventPayments: 0 });
+    expect(res.events.flatMap((e) => [...e.suggestions, ...e.unregistered])).toEqual([]);
+    expect(both(late, { registrants: { e26: null, e27: null } }).notReadyPayments).toBe(1);
+  });
+
+  it('a rejected suggestion is counted and can be taken back', () => {
+    const reject: Decision = { type: 'reject', paymentId: late.id, registrantId: 'matti' };
+    const res = both(late, { ...not27, decisions: { e26: [reject] } });
+    expect(res.notReadyPayments).toBe(1);
+    expect(of(res, 'e26')).toMatchObject({ suggestions: [], rejected: [late] });
+  });
+
+  it('a payment with two references is compared or counted only when no ready event lists it', () => {
+    const p = paid('2027-11-05', { texts: ['1834 ja 1847'] });
+    const o: BothOptions = { ...not27, others: [trip] };
+    const hidden = both(p, { ...o, registrants: { e27: null, trip: null }, selected: ['e26', 'e27', 'trip'] });
+    expect(of(hidden, 'e26').suggestions).toMatchObject([{ candidates: ['matti'], reason: DURING_27, crossFrom: 'e27' }]);
+    expect(hidden).toMatchObject({ multiRef: [], notReadyPayments: 0 });
+    expect(hidden.events.flatMap((e) => e.unregistered)).toEqual([]);
+    // Its own event of 1834 is not selected, and the one of 1847 is not ready.
+    const other = both(p, { ...o, registrants: { trip: null }, selected: ['e26', 'trip'] });
+    expect(of(other, 'e26').suggestions).toMatchObject([{ reason: DURING_27, crossFrom: 'e27' }]);
+    const stranger = both({ ...p, payerName: 'Testi Asiakas' }, { ...o, selected: ['e26', 'e27'] });
+    expect(stranger.notReadyPayments).toBe(1);
+    const listed = both(p, { ...o, selected: ['e26', 'e27', 'trip'] });
+    expect(of(listed, 'trip').unregistered).toEqual([p]);
+    expect(listed).toMatchObject({ multiRef: [p], notReadyPayments: 0 });
+    expect(of(listed, 'e26').suggestions).toEqual([]);
+  });
+
+  it('a reference with one event works as before', () => {
+    const p = paid('2027-11-05', { texts: ['1847'] });
+    const res = both(p, { selected: ['e26', 'trip'], others: [trip], registrants: { trip: null } });
+    expect(of(res, 'trip').unregistered).toEqual([p]);
+    expect(res.notReadyPayments).toBe(0);
+    expect(of(res, 'e26').suggestions).toEqual([]);
+  });
+});
+
 it("received money is counted once, in the payment's own event", () => {
   const stranger = { payerName: 'Testi Asiakas' };
   for (const [p, own, other] of [

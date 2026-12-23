@@ -137,6 +137,7 @@ const MESSAGES: readonly string[] = [
   'MobilePay-maksuja ei tarkistettu',
   'riviä tuntematonta tyyppiä',
   'kuuluu tapahtumiin tai vakioviitteisiin, joita ei valittu',
+  'joiden ilmoittautumiset puuttuvat tai ovat kesken',
   'on jo käytetty tarkistetuissa tapahtumissa',
   'Tulokset näkyvät tässä',
   // Maksuvalvonta: mapping (src/domain/taxman/mapping.ts, registrations.ts; src/ui/taxman/mapping.ts, src/main.ts)
