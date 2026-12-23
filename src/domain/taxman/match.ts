@@ -107,8 +107,8 @@ export interface MatchResult {
    */
   readonly unmatchedNoRef: readonly TaxPayment[];
   /**
-   * Payments whose own event is not selected, or that are decided in an unselected event of the same reference, and that
-   * are not suggested to a selected one. Transfers are counted only when a selected event has the same reference.
+   * Payments whose own event is not selected, or that are decided in an unselected event, and that no selected event
+   * suggests or lists. Transfers are counted only when a selected event has the same reference.
    */
   readonly otherEventPayments: number;
   /**
@@ -208,7 +208,7 @@ interface EventWork {
   readonly rejectedPayments: Set<string>;
   /** resolveRegistrant notes by registrant id. */
   readonly notes: Map<string, string>;
-  /** Payments decided in another event of the reference: the reason to show, by payment id. Never automatic here. */
+  /** Payments decided in another event, see `linkedElsewhere`: the reason to show, by payment id. Never automatic here. */
   readonly linkedElsewhere: ReadonlyMap<string, string>;
 }
 
@@ -417,12 +417,20 @@ function decidedIn(decisions: MatchInput['decisions']): Map<string, Set<string>>
   return eventsOf;
 }
 
-/** Why a payment is not automatic in `event`: the treasurer has decided it in another event of the reference. */
-function linkedElsewhere(event: EventItem, all: readonly EventItem[], decided: ReadonlyMap<string, ReadonlySet<string>>): Map<string, string> {
-  const siblings = all.filter((e) => e.reference === event.reference && e.id !== event.id).sort(compareEvents);
+/**
+ * Why a payment is not automatic in `event`: the treasurer has decided it in an event that is not selected, or in
+ * another event of the reference. Accepting it here would remove that decision, so a suggestion always tells it.
+ */
+function linkedElsewhere(
+  event: EventItem,
+  all: readonly EventItem[],
+  selected: ReadonlySet<string>,
+  decided: ReadonlyMap<string, ReadonlySet<string>>,
+): Map<string, string> {
+  const others = all.filter((e) => e.id !== event.id && (e.reference === event.reference || !selected.has(e.id))).sort(compareEvents);
   const out = new Map<string, string>();
   for (const [paymentId, ids] of decided) {
-    const other = siblings.find((e) => ids.has(e.id));
+    const other = others.find((e) => ids.has(e.id));
     if (other) out.set(paymentId, `Maksu on jo liitetty tapahtumaan ${eventTitle(other, all)}.`);
   }
   return out;
@@ -533,6 +541,7 @@ export function matchEvents(input: MatchInput): MatchResult {
   const refs = new Map(payments.map((p) => [p.id, findReferences(p.texts.join(' '), input.knownRefs)] as const));
 
   const decided = decidedIn(input.decisions);
+  const selectedIds = new Set(input.events.map((e) => e.event.id));
   const works: EventWork[] = input.events.map(({ event, registrants, notReadyReason }) => {
     const sorted = registrants ? [...registrants].sort(byRow) : [];
     return {
@@ -548,7 +557,7 @@ export function matchEvents(input: MatchInput): MatchResult {
       rejected: new Set(),
       rejectedPayments: new Set(),
       notes: new Map(),
-      linkedElsewhere: linkedElsewhere(event, input.allEvents, decided),
+      linkedElsewhere: linkedElsewhere(event, input.allEvents, selectedIds, decided),
     };
   });
   const byId = new Map(works.map((w) => [w.event.id, w] as const));
@@ -563,9 +572,9 @@ export function matchEvents(input: MatchInput): MatchResult {
   /** With one event on the reference, a payment can only be that event's. */
   const hasSeveral = (reference: string) => input.allEvents.filter((e) => e.reference === reference).length > 1;
 
-  /** The payment is decided in an event of the reference that is not selected: its money belongs there. */
-  const takenElsewhere = (p: TaxPayment, reference: string) =>
-    input.allEvents.some((e) => e.reference === reference && !byId.has(e.id) && decided.get(p.id)?.has(e.id));
+  /** The events where the payment is decided and that are not selected: its money belongs there. */
+  const takenBy = (p: TaxPayment) => input.allEvents.filter((e) => !selectedIds.has(e.id) && decided.get(p.id)?.has(e.id));
+  const takenElsewhere = (p: TaxPayment) => takenBy(p).length > 0;
 
   // (1) Decisions override the calculation, across sales points, windows and references.
   const handled = applyDecisions(works, payments, input.decisions);
@@ -612,8 +621,10 @@ export function matchEvents(input: MatchInput): MatchResult {
       }
       if (!crossed) notReady.push(payment);
     } else if (found.length >= 2) {
-      const listed = selected.filter((w) => !takenElsewhere(payment, w.event.reference));
-      if (listed.length < selected.length && !listed.some((w) => w.ready)) {
+      // The other references may still be for something else, so their events list the payment; it is in no sum.
+      const taken = takenBy(payment);
+      const listed = selected.filter((w) => !taken.some((e) => e.reference === w.event.reference));
+      if (taken.length > 0 && !listed.some((w) => w.ready)) {
         // Decided elsewhere, and no card would show it.
         otherEventPayments++;
       } else {
@@ -636,7 +647,7 @@ export function matchEvents(input: MatchInput): MatchResult {
     const list = candidates.get(w)!;
     const unmatched = w.ready ? assign(w, list, (p) => gateReason(w.event, p.salesPoint, input)) : list.map((c) => c.payment);
     for (const p of unmatched) {
-      if (takenElsewhere(p, w.event.reference)) otherEventPayments++;
+      if (takenElsewhere(p)) otherEventPayments++;
       else w.unregistered.push(p);
     }
   }
@@ -661,7 +672,7 @@ export function matchEvents(input: MatchInput): MatchResult {
     let suggested = false;
     for (const own of owns.get(payment.id)!) if (suggestToEarlier(payment, own)) suggested = true;
     if (suggested) continue;
-    if (refs.get(payment.id)!.some((ref) => takenElsewhere(payment, ref))) otherEventPayments++;
+    if (takenElsewhere(payment)) otherEventPayments++;
     else notReadyPayments++;
   }
 
