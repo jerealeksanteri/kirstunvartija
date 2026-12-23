@@ -11,6 +11,13 @@ const sources = Object.fromEntries(
   ).map(([key, code]) => [key.replace('../', ''), code]),
 );
 
+/** Every file outside src/texts/ but the tests: these may import the texts only through the index. */
+const importers = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>(['../**/*.ts', '!../**/*.test.ts', '!../texts/**'], { query: '?raw', import: 'default', eager: true }),
+  ).map(([key, code]) => [key.replace('../', ''), code]),
+);
+
 /** Finnish literals that stay in the code for good, by file under src/: file names, message templates and the like. */
 const ALLOWED: Record<string, readonly string[]> = {};
 
@@ -93,6 +100,25 @@ function finnishLiterals(path: string, code: string): string[] {
   return found;
 }
 
+/** The absolute path under /src/ that a file, at this path under src/, imports. */
+const resolved = (path: string, source: string) => new URL(source, `file:///src/${path}`).pathname;
+const TEXTS_INDEX = /^\/src\/texts(\/index)?(\.ts)?$/;
+
+/** What the file imports from inside src/texts/ past the index. */
+function importsPastTheIndex(path: string, code: string): string[] {
+  const found: string[] = [];
+  const visit = (node: Node) => {
+    const source = isNode(node.source) ? node.source.value : null;
+    if (typeof source === 'string' && source.startsWith('.')) {
+      const target = resolved(path, source);
+      if (target.startsWith('/src/texts/') && !TEXTS_INDEX.test(target)) found.push(`${path}: ${source}`);
+    }
+    children(node).forEach(visit);
+  };
+  visit(parse(path, code));
+  return found;
+}
+
 const FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 /** Parts of the tree that name a binding without reading it. */
 const NOT_A_READ = new Set(['ImportDeclaration', 'TSTypeAnnotation', 'TSTypeAliasDeclaration', 'TSInterfaceDeclaration', 'TSTypeQuery', 'TSTypeReference', 'TSTypeParameterInstantiation']);
@@ -105,8 +131,7 @@ function moduleLevelReads(path: string, code: string): string[] {
   const namespaces = new Set<string>();
   for (const node of children(program)) {
     if (node.type !== 'ImportDeclaration') continue;
-    const from = new URL((node.source as { value: string }).value, `file:///src/${path}`).pathname;
-    if (!/^\/src\/texts(\/index)?(\.ts)?$/.test(from)) continue;
+    if (!TEXTS_INDEX.test(resolved(path, (node.source as { value: string }).value))) continue;
     for (const specifier of node.specifiers as Node[]) {
       const local = (specifier.local as { name: string }).name;
       if (specifier.type === 'ImportNamespaceSpecifier') namespaces.add(local);
@@ -165,7 +190,23 @@ describe('the finder of module-level reads', () => {
   });
 });
 
+describe('the finder of imports past the index', () => {
+  it('lets the index be imported', () => {
+    const code = "import { texts } from '../texts';\nimport type { Texts } from '../texts/index';\nimport './texts';";
+    expect(importsPastTheIndex('ui/a.ts', code)).toEqual([]);
+  });
+
+  it('finds every other way in', () => {
+    const code = "import { fi } from '../texts/fi';\nexport * from '../texts/en/common';\nconst r = () => import('../texts/render');";
+    expect(importsPastTheIndex('ui/a.ts', code)).toEqual(['ui/a.ts: ../texts/fi', 'ui/a.ts: ../texts/en/common', 'ui/a.ts: ../texts/render']);
+  });
+});
+
 describe('the sources', () => {
+  it('imports the texts only through the index', () => {
+    expect(Object.entries(importers).flatMap(([path, code]) => importsPastTheIndex(path, code))).toEqual([]);
+  });
+
   it('reads no text at module level', () => {
     expect(Object.entries(sources).flatMap(([path, code]) => moduleLevelReads(path, code))).toEqual([]);
   });

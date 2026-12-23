@@ -14,16 +14,33 @@ const both = [
 /** Keys of English texts that keep a Finnish name on purpose, such as a MobilePay column in brackets. */
 const ENGLISH_WITH_FINNISH: readonly string[] = [];
 
+/** Keys of texts that are the same in English as in Finnish on purpose, such as a name. */
+const SAME_IN_BOTH: readonly string[] = ['common.ok'];
+
+/** Keys of the texts that do not use the same values in both languages. */
+function differentValues(first: ReadonlyMap<string, string>, second: ReadonlyMap<string, string>): string[] {
+  const marks = (s = '') => [...new Set(s.match(/‹\d+›/g))].sort().join();
+  return [...first].filter(([k, s]) => marks(s) !== marks(second.get(k))).map(([k]) => k);
+}
+
 afterEach(() => setLanguage('fi'));
 
 describe('renderAll', () => {
-  it('calls a function text with markers and with ones', () => {
+  it('calls a function text with markers, and with a one in each place in turn', () => {
     const sample = { area: { plain: 'a', f: (name: string, n: number) => `${name}:${n}` } };
     expect([...renderAll(sample as unknown as Texts)]).toEqual([
       ['area.plain', 'a'],
       ['area.f', '‹1›:‹2›'],
-      ['area.f#one', '1:1'],
+      ['area.f#one1', '1:‹2›'],
+      ['area.f#one2', '‹1›:1'],
     ]);
+  });
+
+  it('shows a value that a singular drops', () => {
+    const render = (f: (name: string, n: number) => string) => renderAll({ f } as unknown as Texts);
+    const whole = render((name, n) => (n === 1 ? `${name}: yksi` : `${name}: ${n}`));
+    const dropped = render((name, n) => (n === 1 ? 'one' : `${name}: ${n}`));
+    expect(differentValues(whole, dropped)).toEqual(['f#one2']);
   });
 });
 
@@ -32,14 +49,20 @@ describe('the two languages', () => {
 
   it.each(both)('has no empty text in %s', (_, all) => expect([...all].filter(([, s]) => !s.trim())).toEqual([]));
 
-  it('uses the same values in both languages', () => {
-    const marks = (s: string) => [...new Set(s.match(/‹\d+›/g))].sort();
-    expect([...fiTexts].filter(([k, s]) => `${marks(s)}` !== `${marks(enTexts.get(k)!)}`).map(([k]) => k)).toEqual([]);
-  });
+  it('uses the same values in both languages', () => expect(differentValues(fiTexts, enTexts)).toEqual([]));
 
   it('has no Finnish left in the English texts', () => {
     const finnish = [...enTexts].filter(([k, s]) => /[äöÄÖ]/.test(s) && !ENGLISH_WITH_FINNISH.includes(k));
     expect(finnish).toEqual([]);
+  });
+
+  it('has no English text that is still the Finnish one', () => {
+    expect([...enTexts].filter(([k, s]) => s === fiTexts.get(k) && !SAME_IN_BOTH.includes(k))).toEqual([]);
+  });
+
+  it('lists no key that no longer needs listing', () => {
+    expect(SAME_IN_BOTH.filter((k) => !enTexts.has(k) || enTexts.get(k) !== fiTexts.get(k))).toEqual([]);
+    expect(ENGLISH_WITH_FINNISH.filter((k) => !/[äöÄÖ]/.test(enTexts.get(k) ?? ''))).toEqual([]);
   });
 
   it('changes the language for everyone who reads it', () => {

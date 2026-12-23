@@ -31,7 +31,7 @@ The app's texts are in Finnish and in English, in `src/texts/fi/` and `src/texts
 - A text with changing values is a function of strings and counts; format amounts, dates and lists before the call.
 - Never compare, key or look up by a text.
 
-The tests in `src/texts/` check that both languages have the same texts with the same values, that no text is empty, that no Finnish is left in the English texts or in the code, and that no text is read at module level.
+The tests in `src/texts/` check that both languages have the same texts with the same values, that no text is empty or left as the Finnish one, that no Finnish is left in the English texts or in the code, that no text is read while a module loads, and that the text files are imported only through `src/texts/index.ts`. A name that is the same in both languages goes on the list in `texts.test.ts`.
 
 When you add or change a message:
 
