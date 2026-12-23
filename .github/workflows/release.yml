@@ -120,7 +120,7 @@ jobs:
 
             ## Päivitys versioon 2.0.0
 
-            Tiedot siirtyvät uuteen tietokantaan, kun avaat sovelluksen ensimmäisen kerran. Tarkista ne Vakioviitteissä. Jos samalla viitteellä oli linkkejä kahdelta vuodelta, niistä tuli yksi tapahtuma. Älä käytä enää vanhaa versiota: siinä tehdyt muutokset eivät siirry uuteen. Työpöytäsovellus kysyy nyt varmistuksen ennen kuin se poistaa tai sulkee jotakin; aiemmissa versioissa nämä kysymykset eivät näkyneet. *Vie asetukset* ja *Tuo asetukset* ovat nyt **Vie tiedot** ja **Tuo tiedot**.
+            Tiedot siirtyvät uuteen tietokantaan, kun avaat sovelluksen ensimmäisen kerran. Tarkista ne Vakioviitteissä. Jos samalla viitteellä oli linkkejä kahdelta vuodelta ja ainakin yhdellä niistä oli eräpäivä, niistä tuli yksi tapahtuma. Älä käytä enää vanhaa versiota: siinä tehdyt muutokset eivät siirry uuteen. Työpöytäsovellus näyttää nyt varmistuskysymykset, esimerkiksi ennen kuin poistat tapahtuman tallennetut päätökset tai merkitset tapahtuman tarkistetuksi. Aiemmissa versioissa nämä kysymykset eivät näkyneet. *Vie asetukset* ja *Tuo asetukset* ovat nyt **Vie tiedot** ja **Tuo tiedot**.
 
             ## Lataus
 
