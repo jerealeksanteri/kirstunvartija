@@ -10,9 +10,11 @@ use serde_json::Map;
 pub use serde_json::Value;
 
 /// Takes the file for this connection and keeps it until it closes: a second window would write over newer data.
+/// In exclusive mode the journal file stays after a commit, so it is cut to nothing to keep deleted names out of it.
 const SETUP: &str = "
   PRAGMA locking_mode=EXCLUSIVE;
   PRAGMA journal_mode=DELETE;
+  PRAGMA journal_size_limit=0;
   PRAGMA foreign_keys=ON;
   PRAGMA secure_delete=ON;
   BEGIN EXCLUSIVE;
@@ -64,7 +66,8 @@ impl Database {
       if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder).map_err(|e| failed(&e))?;
       }
-    } else if !path.exists() {
+    } else if !path.try_exists().map_err(|e| failed(&e))? {
+      // An unreachable file is not a missing one: that would offer to start over.
       return Err(OpenError::new(OpenErrorKind::Missing, path, "no database file"));
     }
     let setup = || -> rusqlite::Result<Connection> {
@@ -239,6 +242,34 @@ mod tests {
     // SQLite counts this one as a write even without a value, so `select` refuses it.
     let journal_mode: String = db.0.query_row("PRAGMA journal_mode", [], |row| row.get(0)).unwrap();
     assert_eq!(journal_mode, "delete");
+  }
+
+  #[test]
+  fn deleted_values_do_not_stay_on_disk() {
+    let (dir, mut db) = temp_db();
+    let marker = "Testi Asiakas";
+    let insert = Statement { sql: "INSERT INTO t VALUES (?1)".into(), params: vec![json!(marker)] };
+    db.batch(&[sql("CREATE TABLE t (name TEXT) STRICT"), insert]).unwrap();
+    db.batch(&[sql("DELETE FROM t")]).unwrap();
+    // The database is still open, as it is in the running app and after a crash.
+    for name in ["x.db", "x.db-journal"] {
+      let bytes = std::fs::read(dir.path().join(name)).unwrap_or_default();
+      assert!(!bytes.windows(marker.len()).any(|window| window == marker.as_bytes()), "{name} still has the deleted value");
+    }
+  }
+
+  #[cfg(unix)]
+  #[test]
+  fn an_unreachable_file_is_not_reported_as_missing() {
+    use std::os::unix::fs::PermissionsExt;
+    let (dir, db) = temp_db();
+    drop(db);
+    let path = dir.path().join("x.db");
+    let set_mode = |mode| std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(mode)).unwrap();
+    set_mode(0o000);
+    let kind = Database::open(&path, false).err().map(|e| e.kind);
+    set_mode(0o700); // so that the folder can be removed
+    assert_eq!(kind, Some(OpenErrorKind::Failed));
   }
 
   #[test]

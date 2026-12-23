@@ -138,7 +138,7 @@ Expected: does not compile, `Database` not found.
 `open`: `missing` when `!create && !path.exists()`; with `create`, make the parent folder. Flags `READ_WRITE | NO_MUTEX`, plus `CREATE` only when asked. Busy timeout 1 s. Then exactly this order, which takes the file for this app and keeps it:
 
 ```sql
-PRAGMA locking_mode=EXCLUSIVE; PRAGMA journal_mode=DELETE; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; BEGIN EXCLUSIVE; COMMIT;
+PRAGMA locking_mode=EXCLUSIVE; PRAGMA journal_mode=DELETE; PRAGMA journal_size_limit=0; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; BEGIN EXCLUSIVE; COMMIT;
 ```
 
 `DatabaseBusy` and `DatabaseLocked` → `locked`; every other error → `failed`. `select` refuses a statement whose `readonly()` is false. `batch` uses `Connection::transaction()`, `execute`s each statement and commits; any error returns before the commit, and dropping the transaction rolls back. A parameter that is an array or object is an error. `reopen` sets the slot to `None` before it opens, so a retry or a reload does not meet its own lock; after an error the slot stays empty.
