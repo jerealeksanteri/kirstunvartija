@@ -146,6 +146,19 @@ const MESSAGES: readonly string[] = [
   'ei voi olla eräpäivän jälkeen',
   'Samalla vakioviitteellä on jo tapahtuma',
   'Viitettä ei voi vaihtaa',
+  // Vakioviitteet (src/domain/catalogue.ts, src/ui/references/)
+  'Ei vakioviitteitä. Lisää kirjanpito-ohjelman antama vakioviite',
+  'Kaikki vakioviitteet on arkistoitu',
+  'Ei tapahtumia · ',
+  'linkkiä ilman tapahtumaa',
+  'Numeroa ei voi muuttaa',
+  'Vakioviitettä ei voi poistaa',
+  'Poistetaanko vakioviite',
+  'Samalla poistetaan',
+  'Tätä ei voi perua',
+  'Arkistoitu: ',
+  'Palautettu: ',
+  'Poistettu: ',
   // Maksuvalvonta: events (src/domain/taxman/events.ts, src/ui/taxman/view.ts)
   'Ei eräpäivää',
   'Ei maksulinkkejä',
@@ -271,7 +284,7 @@ describe('docs/kayttoohje.md', () => {
     const seen = new Map<string, number>();
     const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
     const targets = [...page.matchAll(/href="#\/ohje\/([^"]+)"/g)].map((m) => m[1]!);
-    expect(targets).toEqual(['maksulinkit', 'kirjanpito', 'maksuvalvonta']);
+    expect(targets).toEqual(['maksulinkit', 'vakioviitteet', 'kirjanpito', 'maksuvalvonta']);
     expect(targets.filter((id) => !ids.has(id))).toEqual([]);
   });
 
@@ -302,6 +315,7 @@ describe('docs/kayttoohje.md', () => {
     const seen = new Map<string, number>();
     const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
     expect(ids).toContain('maksulinkit');
+    expect(ids).toContain('vakioviitteet');
     expect(ids).toContain('kirjanpito');
     expect(ids).toContain('maksuvalvonta');
 

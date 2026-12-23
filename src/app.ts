@@ -21,15 +21,16 @@ import { createPaymentForm } from './ui/payment-form';
 import { createBookkeepingView } from './ui/bookkeeping/view';
 import { createTaxmanView } from './ui/taxman/view';
 import { createHelpView } from './ui/help/view';
+import { createReferencesView } from './ui/references/view';
 import { createSaveNotice } from './ui/save-notice';
 import { createSavedList } from './ui/saved-list';
 import { createSettingsView } from './ui/settings-view';
 import { createSummary } from './ui/summary';
 import { toast } from './ui/toast';
 
-type ViewId = 'menu-view' | 'main' | 'bookkeeping-view' | 'taxman-view' | 'settings-view' | 'help-view';
+type ViewId = 'menu-view' | 'main' | 'references-view' | 'bookkeeping-view' | 'taxman-view' | 'settings-view' | 'help-view';
 
-const TOOL_NAMES = { links: 'Maksulinkit', bookkeeping: 'Kirjanpito', taxman: 'Maksuvalvonta' } as const;
+const TOOL_NAMES = { links: 'Maksulinkit', references: 'Vakioviitteet', bookkeeping: 'Kirjanpito', taxman: 'Maksuvalvonta' } as const;
 
 /** Runs once. `start.reportShown` is called when the treasurer has acknowledged the report of the move. */
 export function runApp(store: AppStore, start: { report: MigrationReport | null; reportShown(): void }): void {
@@ -42,11 +43,12 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   /* ---------- Views ---------- */
   const menuMain = byId('menu-view');
   const appMain = byId('main');
+  const referencesMain = byId('references-view');
   const bookkeepingMain = byId('bookkeeping-view');
   const taxmanMain = byId('taxman-view');
   const settingsMain = byId('settings-view');
   const helpMain = byId('help-view');
-  const views = [menuMain, appMain, bookkeepingMain, taxmanMain, settingsMain, helpMain];
+  const views = [menuMain, appMain, referencesMain, bookkeepingMain, taxmanMain, settingsMain, helpMain];
   let visibleView: HTMLElement = menuMain;
   const settingsLink = byId('settings-link');
   const helpLink = byId('help-link');
@@ -70,6 +72,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     onOpen: openSaved,
     onDelete: deleteSaved,
   });
+  const referencesView = createReferencesView(store, { dialog: eventDialog, onMakeLink: makeLink });
   const bookkeepingView = createBookkeepingView({ getSettings: () => settings()! });
   const taxmanView = createTaxmanView({ store, saveTemplate });
   const helpView = createHelpView();
@@ -128,7 +131,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     if ((r.view !== 'bookkeeping' && r.view !== 'help') || !s) bookkeepingView.close();
     if ((r.view !== 'taxman' && r.view !== 'help') || !s) taxmanView.close();
     const setup = !s;
-    const tool = r.view === 'links' || r.view === 'bookkeeping' || r.view === 'taxman' ? TOOL_NAMES[r.view] : null;
+    const tool = r.view === 'menu' || r.view === 'settings' || r.view === 'help' ? null : TOOL_NAMES[r.view];
 
     if (setup || r.view === 'settings') {
       showView('settings-view');
@@ -137,6 +140,9 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
       showView('help-view');
     } else if (r.view === 'links') {
       showView('main');
+    } else if (r.view === 'references') {
+      showView('references-view');
+      referencesView.open();
     } else if (r.view === 'bookkeeping') {
       showView('bookkeeping-view');
       bookkeepingView.open();
@@ -216,6 +222,15 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     window.scrollTo({ top: 0, behavior: 'smooth' });
     form.focusAmount();
     toast(`Avattu: ${rowName(row)}`, { tone: 'info' });
+  }
+
+  /** From Vakioviitteet: only the target of the form changes. */
+  function makeLink(eventId: string): void {
+    form.selectTarget({ kind: 'event', eventId });
+    update();
+    // Added after `route`, so the form is visible by then.
+    window.addEventListener('hashchange', () => form.focusAmount(), { once: true });
+    location.hash = '#/linkit';
   }
 
   function deleteSaved(row: LinkRow): void {

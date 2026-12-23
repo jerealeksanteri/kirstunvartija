@@ -85,6 +85,7 @@ export function createEventDialog(store: AppStore): EventDialog {
     save();
   });
   byId('ev-cancel').addEventListener('click', () => dialog.close());
+  window.addEventListener('hashchange', () => dialog.close()); // the page it was opened from is gone
   reference.addEventListener('change', syncReference);
 
   return {

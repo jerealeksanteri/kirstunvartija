@@ -115,7 +115,9 @@ describe('saveRef', () => {
 
   it('stores the number without leading zeros and spaces', () => {
     const empty = emptyData();
-    expect(ok(saveRef(empty, refInput(' 0 18 34'))).refs[0]!.reference).toBe('1834');
+    const outcome = saveRef(empty, refInput(' 0 18 34'));
+    expect(ok(outcome).refs[0]!.reference).toBe('1834');
+    expect(outcome.reference).toBe('1834');
   });
 
   it('asks for a number', () => {
@@ -307,8 +309,8 @@ describe('deleting an event', () => {
   });
 
   it('counts what goes with the event', () => {
-    expect(deletionCounts(data, 'e27')).toEqual({ links: 1, decisions: 1, used: 2 });
-    expect(deletionCounts(data, 'nope')).toEqual({ links: 0, decisions: 0, used: 0 });
+    expect(deletionCounts(data, 'e27')).toEqual({ links: 1, decisions: 1, used: 2, mapping: true });
+    expect(deletionCounts(data, 'nope')).toEqual({ links: 0, decisions: 0, used: 0, mapping: false });
   });
 });
 

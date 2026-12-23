@@ -31,7 +31,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 
 export type IconName =
   | 'copy' | 'external' | 'download' | 'bookmark' | 'edit' | 'trash' | 'rotate'
-  | 'check' | 'alert' | 'info' | 'chevron' | 'monitor' | 'sun' | 'moon' | 'x' | 'upload';
+  | 'check' | 'alert' | 'info' | 'chevron' | 'monitor' | 'sun' | 'moon' | 'x' | 'upload' | 'link' | 'plus';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

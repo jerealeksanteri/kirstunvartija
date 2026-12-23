@@ -36,13 +36,14 @@ Kirjanpidollisia päätöksiä sovellus ei tee, eikä se tallenna mitään kirja
 
 ## Mikä Kirstunvartija on
 
-Kirstunvartijassa on kolme työkalua. Ne käyttävät samoja asetuksia.
+Kirstunvartijassa on neljä työkalua. Ne käyttävät samoja asetuksia.
 
 - **[Maksulinkit](#maksulinkit)** on työkalu, jolla teet MobilePay-maksulinkin, QR-koodin ja maksuohjeen esimerkiksi tapahtuman ilmoittautuneille. Käytä sitä aina, kun pyydät maksuja.
+- **[Vakioviitteet](#vakioviitteet)** on luettelo kirjanpidon vakioviitteistä ja niiden tapahtumista. Maksulinkit ja Maksuvalvonta käyttävät sitä. Lisää tapahtuma siihen, ennen kuin pyydät maksuja.
 - **[Kirjanpito](#kirjanpito)** muuttaa kuukauden OP:n tiliotteen ja MobilePayn raportit kirjanpitoon sopivaksi aineistoksi. Käytä sitä kerran kuussa, kun teet kirjanpidon.
 - **[Maksuvalvonta](#maksuvalvonta)** vertaa tapahtuman ilmoittautuneita MobilePay-maksuihin ja tilisiirtoihin. Se kertoo, ketkä ovat maksaneet ja keneltä maksu pitää periä. Käytä sitä, kun tapahtuman eräpäivä on mennyt.
 
-Sovellus avautuu aloitusvalikkoon. Siinä on kortit Maksulinkit, Kirjanpito, Maksuvalvonta ja Käyttöohje.
+Sovellus avautuu aloitusvalikkoon. Siinä on kortit Maksulinkit, Vakioviitteet, Kirjanpito, Maksuvalvonta ja Käyttöohje.
 
 ![Aloitusvalikko, jossa kortit Maksulinkit, Kirjanpito, Maksuvalvonta ja Käyttöohje](../public/ohje/aloitusvalikko.png)
 
@@ -182,6 +183,51 @@ Jokaisella rivillä on kolme painiketta:
 - **Kopioi linkki**
 - **Avaa lomakkeelle**: täyttää lomakkeen linkin tiedoilla, niin voit tehdä samanlaisen linkin uudelleen tai muuttaa sitä
 - **Poista**. Jos poistit vahingossa, valitse ilmoituksesta **Kumoa**.
+
+## Vakioviitteet
+
+Vakioviitteissä pidät luetteloa kirjanpidon vakioviitteistä ja tapahtumista, joille keräät maksuja. Avaa Vakioviitteet aloitusvalikosta.
+
+- **Vakioviite** on numero, jonka kirjanpito-ohjelma (esim. Kitsas) antaa. Se kulkee maksun viestinä ja kertoo, mihin maksu kuuluu. Sovellus ei keksi viitteitä, vaan luot ne kirjanpito-ohjelmassa.
+- **Tapahtuma** on yksi kerta, jolta keräät maksuja, esimerkiksi Pikkujoulut 2027. Sillä on nimi, aloituspäivä ja eräpäivä, ja se kuuluu yhteen vakioviitteeseen.
+
+Vakioviitteet ovat numerojärjestyksessä. Kunkin alla ovat sen tapahtumat, uusin ensin. Tapahtuman kohdalla näet päivät, linkkien määrän ja tilan **Avoin** tai **Tarkistettu**. Tilaa et voi muuttaa täällä, vaan vain [Maksuvalvonnassa](#maksuvalvonta).
+
+Vakioviite voi olla myös ilman tapahtumia, esimerkiksi jäsenmaksuille. Silloin maksulinkit tehdään suoraan vakioviitteelle, ja sen kohdalla lukee esimerkiksi ”Ei tapahtumia · 2 linkkiä”.
+
+### Vakioviitteen ja tapahtuman lisääminen
+
+1. Valitse **Uusi vakioviite**. Kirjoita numero kirjanpito-ohjelmasta ja anna nimi, esimerkiksi Pikkujoulut. Sovellus tarkistaa tarkistenumeron.
+2. Valitse vakioviitteen kohdalta **Uusi tapahtuma**. Anna nimi, aloituspäivä ja eräpäivä. Aloituspäivä on päivä, jona lähetät maksuohjeen. Eräpäivä on valinnainen, mutta ilman sitä et voi tarkistaa tapahtumaa Maksuvalvonnassa.
+3. Valitse tapahtuman kohdalta **Tee maksulinkki**. Maksulinkit avautuu, ja tapahtuma on valmiiksi valittuna. Jos lomake oli kesken, sen muut tiedot säilyvät.
+
+Jos vakioviitteellä on jo linkkejä ilman tapahtumaa, voit liittää ne ensimmäiseen tapahtumaan ruudulla **Liitä viitteen `<määrä>` linkkiä tähän tapahtumaan**. Jos et liitä niitä, vakioviitteen kohdalla lukee esimerkiksi ”Lisäksi 2 linkkiä ilman tapahtumaa.”
+
+### Sama vakioviite seuraavana vuonna
+
+Voit käyttää samaa vakioviitettä joka vuosi. Lisää sille silloin uusi tapahtuma, älä muuta vanhaa. Näin viime vuoden hinnat, linkit ja tila säilyvät.
+
+Aloituspäivä kertoo, kumpaan tapahtumaan maksu kuuluu. Siksi saman vakioviitteen tapahtumat eivät voi alkaa samana päivänä.
+
+### Muuttaminen
+
+- **Tapahtuma:** valitse tapahtuman kohdalta **Muokkaa**. Voit muuttaa nimeä ja päiviä myös, kun tapahtuma on tarkistettu. Jos tapahtuma on siirretty vanhasta versiosta ilman aloituspäivää, sovellus pyytää sen nyt. Vakioviitettä et voi vaihtaa, kun tapahtumalla on linkkejä.
+- **Vakioviite:** valitse vakioviitteen kohdalta **Muokkaa**. Nimen voit muuttaa aina. Numeron voit muuttaa vain, kun vakioviitteellä ei ole tapahtumia eikä linkkejä.
+
+Jo lähetetyt maksulinkit eivät muutu, kun muutat nimeä tai päiviä.
+
+### Arkistoiminen
+
+Arkistoi vakioviite, jota et enää käytä: valitse **Muokkaa** ja **Arkistoi**. Se siirtyy sivun alaosan kohtaan **Arkistoidut** eikä näy enää, kun valitset maksulinkin kohdetta. Maksuvalvonta tunnistaa sen maksut yhä.
+
+Saat vakioviitteen takaisin käyttöön, kun avaat kohdan **Arkistoidut** ja valitset **Muokkaa** ja **Palauta**.
+
+### Poistaminen
+
+- **Tapahtuma:** valitse tapahtuman kohdalta **Poista**. Samalla poistetaan tapahtuman linkit, Maksuvalvonnan päätökset, käytettyjen maksujen tunnisteet ja ilmoittautumisten mäppäys. Sovellus kertoo määrät ja kysyy ensin vahvistuksen. Poistoa ei voi perua.
+- **Vakioviite:** valitse **Muokkaa** ja **Poista**. Voit poistaa vain vakioviitteen, jolla ei ole tapahtumia eikä linkkejä. Muut voit arkistoida.
+
+Tapahtuman poistaminen ei mitätöi jo lähetettyjä linkkejä. Niillä voi yhä maksaa.
 
 ## Kirjanpito
 
@@ -894,13 +940,29 @@ Kun avaat uuden version ensimmäisen kerran, sivun yläosassa kerrotaan, mitä a
 | ”Viitteellä on tapahtumia – valitse tapahtuma.” | Vakioviitteellä on tapahtumia, joten uusi linkki tehdään tapahtumalle. Muuten Maksuvalvonta ei tietäisi, mihin maksu kuuluu. | Valitse listasta vakioviitteen tapahtuma tai lisää uusi. |
 | ”Linkkiä ei voi palauttaa, koska sen tapahtuma on poistettu.” | Valitsit **Kumoa** linkin poiston jälkeen, mutta linkin tapahtuma tai vakioviite ei ole enää tallella. | Tee linkki uudelleen. |
 
+### Vakioviitteiden viestit
+
+| Viesti | Mitä se tarkoittaa | Mitä teet |
+|---|---|---|
+| ”Ei vakioviitteitä. Lisää kirjanpito-ohjelman antama vakioviite, niin voit käyttää sitä maksulinkeissä.” | Luettelo on tyhjä. | Valitse **Uusi vakioviite**. |
+| ”Kaikki vakioviitteet on arkistoitu.” | Käytössä ei ole yhtään vakioviitettä. | Palauta vakioviite kohdasta **Arkistoidut** tai lisää uusi. |
+| ”Ei tapahtumia · `<määrä>` linkkiä” | Vakioviitteellä ei ole tapahtumia. Luku kertoo, montako linkkiä on tehty suoraan vakioviitteelle. | Ei vaadi toimia. Lisää tapahtuma, jos haluat tarkistaa sen maksut Maksuvalvonnassa. |
+| ”Lisäksi `<määrä>` linkkiä ilman tapahtumaa.” | Vakioviitteellä on tapahtumia ja myös linkkejä, jotka eivät kuulu mihinkään tapahtumaan. Maksusta ei näe, kummasta linkistä se tuli, joten Maksuvalvonta vain ehdottaa näitä maksuja. | Käy ehdotukset läpi Maksuvalvonnassa. |
+| ”Numeroa ei voi muuttaa, kun viitteellä on tapahtumia tai linkkejä.” | Numero on jo tapahtumilla tai lähetetyissä linkeissä. | Lisää oikea numero uutena vakioviitteenä ja arkistoi tämä. |
+| ”Vakioviitettä ei voi poistaa, kun sillä on tapahtumia tai linkkejä. Arkistoi se.” | Tapahtumat ja linkit jäisivät ilman vakioviitettä. | Valitse **Arkistoi**. |
+| ”Poistetaanko vakioviite `<numero ja nimi>`? Tätä ei voi perua.” | Vahvistus vakioviitteen poistamiselle. | Vahvista, jos vakioviite on tarpeeton. |
+| ”Poistetaanko `<tapahtuma>`? Samalla poistetaan `<määrä>` linkkiä, `<määrä>` päätöstä ja `<määrä>` käytetyn maksun tunnistetta sekä ilmoittautumisten mäppäys. Tätä ei voi perua.” | Vahvistus tapahtuman poistamiselle. Viestissä mainitaan vain ne tiedot, joita tapahtumalla on. | Vahvista vain, jos et enää tarvitse tapahtumaa etkä sen linkkejä. |
+| ”Arkistoitu: `<vakioviite>`”, ”Palautettu: `<vakioviite>`” tai ”Poistettu: `<nimi>`” | Muutos on tehty. | Ei vaadi toimia. |
+
 #### Tapahtuman lisääminen ja muokkaaminen
+
+Nämä viestit näkyvät myös, kun lisäät tapahtuman Maksulinkeissä painikkeella **Uusi**. Viestit vakioviitteen numerosta ovat kohdassa [Maksulinkkien viestit](#maksulinkkien-viestit).
 
 | Viesti | Mitä se tarkoittaa | Mitä teet |
 |---|---|---|
 | ”Anna vakioviite.” | Vakioviite puuttuu. | Valitse vakioviite listasta, tai valitse **Uusi vakioviite…** ja kirjoita numero. |
 | ”Anna vakioviitteelle nimi.” | Uudella vakioviitteellä ei ole nimeä. | Kirjoita nimi, esim. Pikkujoulut. |
-| ”Vakioviite on jo luettelossa.” | Sama numero on jo lisätty. Vakioviite voi olla arkistoitu, jolloin se ei näy listassa. | Valitse vakioviite listasta. |
+| ”Vakioviite on jo luettelossa.” | Sama numero on jo lisätty. Vakioviite voi olla arkistoitu, jolloin se ei näy listassa. | Valitse vakioviite listasta. Jos se on arkistoitu, palauta se ensin Vakioviitteissä. |
 | ”Anna tapahtumalle nimi.” | Tapahtuman nimi puuttuu. | Kirjoita nimi. |
 | ”Anna aloituspäivä.” | Aloituspäivä puuttuu tai on kirjoitettu kesken. | Valitse päivä, jona lähetät maksuohjeen. |
 | ”Tarkista eräpäivä.” | Eräpäivä on kirjoitettu kesken, tai päivää ei ole kalenterissa. | Korjaa päivä tai tyhjennä kenttä. |

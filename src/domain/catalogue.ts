@@ -65,11 +65,11 @@ function storedReference(raw: string): { value: string; error: string | null } {
   return { value, error: stripped.ok ? null : stripped.error };
 }
 
-/** Adds a standard reference (`original` null) or changes the one numbered `original`. */
+/** Adds a standard reference (`original` null) or changes the one numbered `original`, and gives its number as stored. */
 export function saveRef<T extends Catalogue>(
   d: T,
   input: { original: string | null; reference: string; name: string },
-): Outcome<T> {
+): Outcome<T> & { readonly reference?: string } {
   const errors: Record<string, string> = {};
   const name = input.name.trim();
   const old = d.refs.find((r) => r.reference === input.original);
@@ -89,7 +89,7 @@ export function saveRef<T extends Catalogue>(
 
   const saved: StandardRef = { reference, name, archived: old?.archived ?? false };
   const refs = old ? d.refs.map((r) => (r === old ? saved : r)) : [...d.refs, saved];
-  return { ok: true, data: { ...d, refs } };
+  return { ok: true, reference, data: { ...d, refs } };
 }
 
 /** Error text when the start date is after the due date, otherwise null. */
@@ -178,8 +178,7 @@ export function saveEventWithRef<T extends Catalogue>(
 ): Outcome<T> & { readonly id?: string } {
   if (!newRef) return saveEvent(d, input, newId);
   const added = saveRef(d, { original: null, ...newRef });
-  const reference = added.ok ? added.data.refs.at(-1)!.reference : '';
-  const saved = saveEvent(added.ok ? added.data : d, { ...input, reference }, newId);
+  const saved = saveEvent(added.ok ? added.data : d, { ...input, reference: added.reference ?? '' }, newId);
   if (added.ok) return saved;
 
   const errors: Record<string, string> = {};
@@ -204,11 +203,12 @@ export function deleteEvent(d: AppData, id: string): AppData {
 }
 
 /** What deleting the event would take with it, for the confirmation. */
-export function deletionCounts(d: AppData, id: string): { links: number; decisions: number; used: number } {
+export function deletionCounts(d: AppData, id: string): { links: number; decisions: number; used: number; mapping: boolean } {
   return {
     links: d.links.filter((l) => l.eventId === id).length,
     decisions: decisionCount(d.taxman, id),
     used: d.used.filter((u) => u.eventId === id).length,
+    mapping: Object.hasOwn(d.taxman.mappings, id),
   };
 }
 

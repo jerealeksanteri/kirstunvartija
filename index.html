@@ -32,6 +32,7 @@
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="m16 3-2 18"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
     <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></symbol>
@@ -100,6 +101,14 @@
         <span class="menu-card__text">
           <span class="menu-card__title">Maksulinkit</span>
           <span class="menu-card__desc">Luo MobilePay-linkki, QR-koodi ja maksuohje tapahtuman maksuille.</span>
+        </span>
+        <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+      </a>
+      <a class="menu-card" href="#/viitteet">
+        <span class="menu-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-hash"/></svg></span>
+        <span class="menu-card__text">
+          <span class="menu-card__title">Vakioviitteet</span>
+          <span class="menu-card__desc">Lisää kirjanpidon vakioviitteet ja niiden tapahtumat, joille teet maksulinkkejä.</span>
         </span>
         <svg class="icon menu-card__go" aria-hidden="true"><use href="#i-arrow-right"/></svg>
       </a>
@@ -299,6 +308,33 @@
       </header>
       <div class="panel__body panel__body--flush" id="saved-list"></div>
     </section>
+  </main>
+
+  <!-- Vakioviitteet; the lists are filled in by its own view module -->
+  <main id="references-view" class="container page" tabindex="-1" hidden aria-labelledby="references-title">
+    <div class="page-head">
+      <h1 id="references-title">Vakioviitteet</h1>
+      <p>Kirjanpito-ohjelman antamat vakioviitteet ja niiden tapahtumat. Maksulinkit ja Maksuvalvonta käyttävät niitä.</p>
+      <a class="page-head__help" href="#/ohje/vakioviitteet"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+    </div>
+
+    <section class="panel" aria-labelledby="rf-title">
+      <header class="panel__head">
+        <h2 id="rf-title" tabindex="-1">Viitteet ja tapahtumat</h2>
+        <button type="button" class="btn btn--primary" id="rf-new">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Uusi vakioviite
+        </button>
+      </header>
+      <div id="rf-list"></div>
+    </section>
+
+    <details class="panel template-panel" id="rf-archived" hidden>
+      <summary class="panel__head">
+        <h2 id="rf-archived-title"></h2>
+        <svg class="icon template-panel__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </summary>
+      <div id="rf-archived-list"></div>
+    </details>
   </main>
 
   <!-- Bookkeeping tool; filled in by its own view module -->
@@ -626,7 +662,39 @@
     </div>
   </main>
 
-  <!-- Adding and editing an event; opened from Maksulinkit -->
+  <!-- Adding and editing a vakioviite; opened from Vakioviitteet -->
+  <dialog id="ref-dialog" class="dialog" aria-labelledby="ref-dialog-title">
+    <form id="ref-form" novalidate>
+      <header class="panel__head">
+        <h2 id="ref-dialog-title"></h2>
+      </header>
+      <div class="panel__body form">
+        <div class="field">
+          <label class="field__label" for="rd-number">Numero</label>
+          <input class="input input--num" id="rd-number" type="text" inputmode="numeric" maxlength="24"
+                 placeholder="esim. 1834" autocomplete="off" aria-describedby="rd-number-hint rd-number-error">
+          <p class="field__hint" id="rd-number-hint">Kirjanpidosta, esim. Kitsas.</p>
+          <p class="field__msg field__msg--error" id="rd-number-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="rd-name">Nimi</label>
+          <input class="input" id="rd-name" type="text" placeholder="esim. Pikkujoulut" autocomplete="off" aria-describedby="rd-name-error">
+          <p class="field__msg field__msg--error" id="rd-name-error" aria-live="polite"></p>
+        </div>
+        <p class="field__msg field__msg--error span-2" id="rd-delete-error" aria-live="polite"></p>
+      </div>
+      <footer class="dialog__foot">
+        <div class="dialog__manage" id="rd-manage">
+          <button type="button" class="btn btn--ghost" id="rd-archive"></button>
+          <button type="button" class="btn btn--ghost btn--danger" id="rd-delete">Poista</button>
+        </div>
+        <button type="button" class="btn btn--secondary" id="rd-cancel">Peruuta</button>
+        <button type="submit" class="btn btn--primary">Tallenna</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Adding and editing an event; opened from Vakioviitteet and Maksulinkit -->
   <dialog id="event-dialog" class="dialog" aria-labelledby="event-dialog-title">
     <form id="event-form" novalidate>
       <header class="panel__head">
