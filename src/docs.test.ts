@@ -308,6 +308,18 @@ describe('docs/kayttoohje.md', () => {
     expect(second?.body).toContain('https://github.com/jerealeksanteri/kirstunvartija/blob/main/LICENSE');
   });
 
+  it('tells where the database is on every system and that it can contain names', () => {
+    const s = sections(guide).find((x) => x.title === 'Tietosuoja')!.body;
+    for (const p of [
+      '%LOCALAPPDATA%\\io.github.jerealeksanteri.mobilepay-helper',
+      '~/Library/Application Support/io.github.jerealeksanteri.mobilepay-helper',
+      '~/.local/share/io.github.jerealeksanteri.mobilepay-helper',
+      'kirstunvartija.db',
+    ]) expect(s).toContain(p);
+    expect(s).toMatch(/Tietokannassa ja sen kopiossa on nimiä/);
+    expect(guide).not.toMatch(/[Ss]elainversio/);
+  });
+
   it('links only to web pages that the desktop app may open', () => {
     const permission = JSON.parse(capabilities).permissions.find((p: { identifier?: string }) => p.identifier === 'opener:allow-open-url');
     const allowed = (permission.allow as { url: string }[]).map((a) => a.url.replace(/\*$/, ''));

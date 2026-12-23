@@ -1,23 +1,24 @@
 # Kirstunvartija
 
-Kirstunvartija ("keeper of the chest") bundles three tools for associations (yhdistykset): a payment-link tool (MobilePay payment links, QR codes and e-mail-ready payment instructions), a bookkeeping aid that turns MobilePay reports and a bank statement into settlement summaries, and a payment tracker that checks which event registrants have paid. Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
+Kirstunvartija ("keeper of the chest") bundles four tools for associations (yhdistykset): a payment-link tool (MobilePay payment links, QR codes and e-mail-ready payment instructions), a list of standard references (vakioviitteet) and their events, a bookkeeping aid that turns MobilePay reports and a bank statement into settlement summaries, and a payment tracker that checks which event registrants have paid. Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
 
-Everything (settings, saved links and Maksuvalvonta's manual decisions) is stored in the browser's localStorage only. Nothing is sent anywhere. Files dropped into Kirjanpito and Maksuvalvonta are handled only in memory (see below).
+Everything (settings, vakioviitteet, events, saved links and Maksuvalvonta's manual decisions) is stored in a local database on your computer only. Nothing is sent anywhere. Files dropped into Kirjanpito and Maksuvalvonta are handled only in memory (see below).
 
 ## Features
 
 - **First-launch setup:** association name, IBAN (checksum-validated), optional BIC, and your MobilePay sales points (name + short number).
-- **Payment links:** amount, event, due date and a reference number with check-digit validation; QR code (preview + PNG download).
+- **Payment links:** choose the event and the amount; the name, due date and reference number come from the event. QR code (preview + PNG download).
+- **Vakioviitteet:** reference numbers with check-digit validation, and their events from year to year. The same reference can be used again for next year's event.
 - **Payment instructions:** bilingual (FI/EN) by default. They copy as formatted e-mail (Gmail/Outlook) with a plain-text fallback.
 - **Custom instruction template (optional):** placeholders, simple formatting, and a live preview. Edit under *Asetukset → Maksuohjepohja*.
 - **Themes:** seven accent colour packs, plus light/dark mode (top bar).
 - **Kirjanpito:** cleans the monthly bank statement and settles MobilePay reports (see below).
 - **Maksuvalvonta:** checks which of an event's registrants have paid (see below).
-- **Backup:** export/import settings as a JSON file, e.g. to hand over to the next treasurer.
+- **Hand-over:** export/import settings, vakioviitteet, events and links as one JSON file, e.g. for the next treasurer. A full backup is a copy of the database file ([where it is, in Finnish](docs/kayttoohje.md#tietosuoja)).
 
 ## Kirjanpito
 
-A second tool for the treasurer or bookkeeper. Drop in the month's OP bank statement and the MobilePay settlement reports, and it produces:
+A tool for the treasurer or bookkeeper. Drop in the month's OP bank statement and the MobilePay settlement reports, and it produces:
 
 - the bank statement with the MobilePay settlement rows removed, ready to import into Kitsas;
 - per-sales-point totals, split by vakioviite (standard reference), with balanced voucher lines;
@@ -38,7 +39,7 @@ The recognition rules and column names live under *Asetukset → Kirjanpito*. Ch
 
 ## Maksuvalvonta
 
-A third tool for checking event payments. An event is the group of saved links that share a vakioviite. Drop in the MS Forms registration export (XLSX), the MobilePay report and the OP statement for the period shown, and it lists per event:
+A tool for checking event payments. The events come from Vakioviitteet and their prices from the payment links. When a vakioviite has an event every year, the payment date tells which one a payment belongs to. Drop in the MS Forms registration export (XLSX), the MobilePay report and the OP statement for the period shown, and it lists per event:
 
 - who has paid, with only certain name matches assigned automatically;
 - suggestions for the treasurer to accept or reject;
@@ -47,13 +48,15 @@ A third tool for checking event payments. An event is the group of saved links t
 
 It gives copyable BCC lists and reminder and collection messages from editable templates. When an event is done, mark it checked.
 
-**Privacy:** files are processed only in memory. The treasurer's manual decisions contain names, so they are stored locally until the event is marked checked, and then deleted. They are never included in the settings file.
+**Privacy:** files are processed only in memory. The treasurer's manual decisions contain names, so they are stored in the local database until the event is marked checked, and then deleted. They are never included in the exported file, but a copy of the database contains them.
 
 See the user guide (*Ohje → Maksuvalvonta*) and the wiki page [Payment tracking](https://github.com/jerealeksanteri/kirstunvartija/wiki/Payment-Tracking).
 
 ## Download
 
 Installers for macOS (Apple Silicon and Intel), Windows and Linux are on the [Releases page](https://github.com/jerealeksanteri/kirstunvartija/releases/latest).
+
+Updating from 1.x? The data moves into the database when you open the new version for the first time. Do not use the old version after that: changes made there do not move ([instructions, in Finnish](docs/kayttoohje.md#päivitys-versioon-200)).
 
 Updating from MobilePay Helper 1.2.0 or earlier? The data carries over, but read [the update instructions](docs/kayttoohje.md#päivitys-mobilepay-helperistä) before you remove the old app.
 
@@ -70,15 +73,17 @@ The builds are not signed with paid developer certificates, so the first launch 
 
 ## Development
 
-Requires Node.js 22+. The desktop app also needs [Rust](https://rustup.rs) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+Requires Node.js 22.13+. The desktop app also needs [Rust](https://rustup.rs) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
 npm install
-npm run dev            # web version with hot reload (http://localhost:5173)
+npm run dev            # browser preview with hot reload (http://localhost:5173); saves nothing
 npm run desktop:dev    # desktop app with hot reload
 npm test               # unit tests (Vitest)
 npm run build          # type-check + web build into dist/
 ```
+
+The browser build is only for development: it has no database, and the data disappears when the tab is closed. Never start a release build on a computer with real data ([Testing](https://github.com/jerealeksanteri/kirstunvartija/wiki/Testing)).
 
 Rules, releasing and the code structure are on the wiki pages [Development](https://github.com/jerealeksanteri/kirstunvartija/wiki/Development) and [Build and release](https://github.com/jerealeksanteri/kirstunvartija/wiki/Build-and-Release). Update the user guide and the wiki in the same pull request as the feature.
 
