@@ -1,5 +1,6 @@
 import { accentById } from '../domain/accents';
 import { loadMode, storeMode, type ThemeMode } from '../services/storage';
+import { appIconUri } from './app-icon';
 
 const root = document.documentElement;
 
@@ -8,7 +9,7 @@ export function applyAccent(id: string): void {
   const a = accentById(id);
   root.style.setProperty('--accent-l', a.light);
   root.style.setProperty('--accent-d', a.dark);
-  setFavicon(a.light);
+  setAppIcon(a.light);
 }
 
 function applyMode(mode: ThemeMode): void {
@@ -16,14 +17,13 @@ function applyMode(mode: ThemeMode): void {
   else root.dataset.theme = mode;
 }
 
-/** Tab icon: the link mark on the accent colour. */
-function setFavicon(color: string): void {
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${color}"/>` +
-    `<g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(4 4)">` +
-    `<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g></svg>`;
-  const link = document.getElementById('favicon') as HTMLLinkElement | null;
-  if (link) link.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+/** The app icon in the top bar and on the tab, on the accent's light shade in both themes. */
+function setAppIcon(color: string): void {
+  const uri = appIconUri(color);
+  const favicon = document.getElementById('favicon') as HTMLLinkElement | null;
+  if (favicon) favicon.href = uri;
+  const mark = document.getElementById('brand-mark') as HTMLImageElement | null;
+  if (mark) mark.src = uri;
 }
 
 /** Wires the light/dark switch in the top bar and restores this device's choice. */
