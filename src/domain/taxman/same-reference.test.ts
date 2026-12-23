@@ -315,6 +315,11 @@ describe('a payment made at the sales point of another link on the reference', (
     expect(locked(of(own, 'e27'))).toEqual([['matti', p.id, 'auto']]);
   });
 
+  it('also at the event sales point, when it is in no link of the reference', () => {
+    const o: BothOptions = { selected: ['e27'], salesPoints: { e27: ['34567'] }, referencePoints: { '1834': ['34567'] } };
+    expect(reasons(paid('2027-11-05'), o)).toEqual([['e27', STRANGE_27]]);
+  });
+
   it('also when the other link has no event', () => {
     const res = both({ ...p, texts: ['1847'] }, {
       selected: ['trip'], others: [trip], directRefs: ['1847'], referencePoints: { '1847': ['12345', '34567'] },
