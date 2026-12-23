@@ -412,6 +412,16 @@ describe('a payment decided in an event that is not selected and matching nobody
     expect(alone).toMatchObject({ otherEventPayments: 1, multiRef: [] });
   });
 
+  it('with two references it is counted when the event of the other reference is not ready', () => {
+    const liisas = paid('2027-11-05', { payerName: 'Liisa Virtanen', texts: ['1834 1847'] });
+    const res = both(liisas, {
+      e26Status: 'unchecked', others: [trip], selected: ['e27', 'trip'], registrants: { e27: [liisa], trip: null },
+      decisions: { e26: [assign(liisas, 'matti')] },
+    });
+    expect(res.events.flatMap((e) => [...e.unregistered, ...e.suggestions])).toEqual([]);
+    expect(res).toMatchObject({ otherEventPayments: 1, notReadyPayments: 0, multiRef: [] });
+  });
+
   it('stays when the decision is in an event of another reference, or in a selected one without the registrant', () => {
     const o: BothOptions = { e26Status: 'unchecked', others: [trip] };
     const other = both(p, { ...o, selected: ['e27'], decisions: { trip: [assign(p, 'matti')] } });
@@ -503,16 +513,18 @@ describe('every payment ends in exactly one place', () => {
     paid('2026-11-20', { payerName: 'Outi Esimerkki' }),
     paid('2026-11-21', { salesPoint: '34567' }),
     paid('2027-11-22', { payerName: 'Pekka Peloton', salesPoint: '34567' }),
+    paid('2027-11-23', { payerName: 'Liisa Virtanen', texts: ['1834 1847'] }),
   ].map((p, i) => ({ ...p, amountCents: 1500 + 2 ** i }));
   const [decided, resolved, used] = [mix[9]!, mix[13]!, mix[14]!];
   // Decided in the event that is not selected: a registrant's payment, and strangers' of both years.
   const elsewhere = [mix[1]!, mix[4]!, mix[6]!];
+  const twoRefs = mix[mix.length - 1]!;
 
-  const selections = [['e26'], ['e27'], ['e26', 'e27'], ['e27', 'e26'], ['e26', 'trip'], ['e26', 'e27', 'trip']];
+  const selections = [['e26'], ['e27'], ['e26', 'e27'], ['e27', 'e26'], ['e26', 'trip'], ['e27', 'trip'], ['e26', 'e27', 'trip']];
   const cases = selections.flatMap((selected) =>
     (['checked', 'unchecked'] as const).flatMap((e26Status) =>
       [[], ['1834']].flatMap((directRefs) =>
-        [[], ['e26'], ['e27'], ['e27', 'trip']]
+        [[], ['e26'], ['e27'], ['trip'], ['e27', 'trip']]
           .filter((ids) => ids.every((id) => selected.includes(id)))
           .map((notReady) => ({ selected, e26Status, directRefs, notReady })))));
 
@@ -528,16 +540,18 @@ describe('every payment ends in exactly one place', () => {
       referencePoints: { '1834': ['12345', '34567'] },
       decisions: {
         ...(first && { [first]: [assign(decided, 'pekka'), { type: 'resolvePayment', paymentId: resolved.id, note: 'Palautettu' }] }),
-        ...(unselected && { [unselected]: elsewhere.map((p) => assign(p, 'matti')) }),
+        ...(unselected && { [unselected]: [...elsewhere, twoRefs].map((p) => assign(p, 'matti')) }),
       },
       used: [{ paymentId: used.id, eventId: 'e25' }, { paymentId: decided.id, eventId: 'e25' }],
     });
 
     const multi = new Set(res.multiRef.map((p) => p.id));
+    // The card of an event that is not ready shows no lists: only with one event per reference is that enough.
+    const shown = (e: EventResult, p: TaxPayment) => e.ready || !p.texts.join(' ').includes('1834');
     const lists: Record<string, readonly string[]> = {
       matched: res.events.flatMap((e) => locked(e).map(([, id]) => id!)),
       suggested: res.events.flatMap((e) => e.suggestions.map((s) => s.payment.id)),
-      unregistered: res.events.flatMap((e) => e.unregistered.map((p) => p.id)),
+      unregistered: res.events.flatMap((e) => e.unregistered.filter((p) => shown(e, p)).map((p) => p.id)),
       resolved: res.events.flatMap((e) => e.resolvedPayments.map((x) => x.payment.id)),
       unmatched: res.unmatchedNoRef.map((p) => p.id),
     };
@@ -555,8 +569,8 @@ describe('every payment ends in exactly one place', () => {
     // Automatic only from the event's own sales points.
     const auto = res.events.flatMap((e) => e.registrants.flatMap((r) => r.payments.filter((l) => l.how === 'auto').map((l) => l.payment.salesPoint)));
     expect(auto).not.toContain('34567');
-    // The card of an event that is not ready shows no lists; its payments of a reference with several events are told.
-    expect(res.events.filter((e) => !e.ready && e.event.reference === '1834').flatMap((e) => e.unregistered.filter((p) => !multi.has(p.id)))).toEqual([]);
+    const hidden = res.events.flatMap((e) => e.unregistered.filter((p) => !shown(e, p)));
+    expect(hidden.filter((p) => !lists.unregistered!.includes(p.id))).toEqual([]);
     // Only a payment that names several events may be listed as unregistered twice; nobody's payment is matched twice.
     expect(new Set(lists.matched).size).toBe(lists.matched!.length);
     const single = lists.unregistered!.filter((id) => !multi.has(id));

@@ -613,9 +613,13 @@ export function matchEvents(input: MatchInput): MatchResult {
       if (!crossed) notReady.push(payment);
     } else if (found.length >= 2) {
       const listed = selected.filter((w) => !takenElsewhere(payment, w.event.reference));
-      if (listed.length > 0) multiRef.push(payment);
-      else otherEventPayments++;
-      for (const w of listed) w.unregistered.push(payment);
+      if (listed.length < selected.length && !listed.some((w) => w.ready)) {
+        // Decided elsewhere, and no card would show it.
+        otherEventPayments++;
+      } else {
+        multiRef.push(payment);
+        for (const w of listed) w.unregistered.push(payment);
+      }
     } else {
       const own = selected[0]!;
       const targets = crossTargets(own, works, payment);
