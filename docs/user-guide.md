@@ -115,12 +115,16 @@ A field is a Finnish word in curly brackets. The app puts the details of the pay
 | `{summa}` | the amount |
 | `{erapaiva}` | the due date |
 | `{viite}` | the reference |
-| `{painike: Pay with MobilePay}` | a button that opens the payment link; the text after the colon is the text of the button, and you can change it |
+| `{painike: Pay with MobilePay}` | a button that opens the payment link; the text after the colon is the text of the button |
 | `{linkki}` | the payment link |
 | `{saaja}` | the recipient, which is the name of your association |
 | `{tilinumero}` | the account number |
 | `{bic}` | the BIC |
-| `{nimi}` | the name of the registrant; only for the reminder and collection templates (see [The Payment tracking section](#the-payment-tracking-section)), and empty in a message that is the same for everybody |
+| `{nimi}` | the name of the registrant; only for the reminder and collection templates (see [The Payment tracking section](#the-payment-tracking-section)), and empty in a message that is the same for everybody (see below) |
+
+The button **Payment button** adds the field with a Finnish text, `{painike: Maksa MobilePaylla}`, which means “Pay with MobilePay”. You can change the text after the colon.
+
+If a field has no value, the app leaves out the whole line that the field is on. If the field is inside `[ … ]`, only the part inside the brackets is left out. For example, `Hi[ {nimi}],` becomes “Hi,” when there is no name. Without the brackets, `Hi {nimi},` would disappear completely.
 
 The reminder and collection templates have buttons for the same fields, except the payment button.
 
@@ -215,7 +219,7 @@ The data is saved only on this computer. The section **Backup** in the settings 
 
 **When the treasurer changes,** export the data to a file and give the file to your successor. Your successor imports it on their own computer. Do the same if you change computers.
 
-**Open collection cases do not move in the file.** If there are any, their number is shown below the buttons. Settle them before the treasurer changes (see [When the treasurer changes](#when-the-treasurer-changes)).
+**Open collection cases do not move in the file.** If there are any, their number is shown below the buttons. Deal with them before the treasurer changes (see [When the treasurer changes](#when-the-treasurer-changes)).
 
 An event that you have checked is also checked for your successor, but the information about its [payments that have already been used](#how-payment-tracking-works-out-who-paid) does not move. So near the turn of the year your successor should look for themselves whether a late payment from the previous year has been matched to a new event. Or you can give your successor a copy of the whole database. The copy also has the unfinished decisions and the collection cases, which contain people’s names.
 
@@ -313,7 +317,7 @@ A standard reference can also have no events, for example for membership fees. T
 2. Choose **New event** beside the standard reference. Give the name, the start date and the due date. The start date is the day you send the payment instructions. The due date is optional, but without it you cannot check the event in Payment tracking.
 3. Choose **Make payment link** beside the event. Payment links opens, and the event is already chosen. If you were in the middle of filling in the form, its other details are kept.
 
-If the standard reference already has links without an event, you can attach them to its first event with the box **Attach the reference’s `<number>` links to this event**. If you do not attach them, you see for example “Also 2 links without an event.” beside the standard reference.
+If the standard reference already has links without an event, you can attach them to its first event with a box, for example **Attach the reference’s 2 links to this event**. If you do not attach them, you see for example “Also 2 links without an event.” beside the standard reference.
 
 ### The same standard reference next year
 
@@ -440,7 +444,7 @@ Book one voucher (*tosite*) in your accounting software from the card of each sa
 | Line | Side | What it is |
 |---|---|---|
 | Bank | debit | The net amount, which is the money that reached the bank. It is usually booked to the bank account. |
-| MobilePay fees | debit | MobilePay’s fees. Book them to an expense account that you, as the bookkeeper, choose, for example service charges. |
+| MobilePay fees | debit | MobilePay’s fees. Book them to an expense account that the person who keeps the books chooses, for example service charges. |
 | Sales, reference `<reference>` | credit | The gross sales of the standard reference. The reference tells you which event or account the sales belong to. |
 | Sales without a reference | credit | Payments that have no valid standard reference. The line is there only when the sales of the sales point are divided by reference. Allocate them yourself. |
 | Sales | credit | All the gross sales, when the sales of the sales point are not divided by reference. |
@@ -502,7 +506,7 @@ You need:
 - **the OP bank statement** (*tiliote*) as a CSV file (optional, but bank transfers are not checked without it)
 - the **registrations** of the event from Forms as an Excel file (.xlsx) or a CSV file.
 
-**Payment tracking does not guess.** It matches a payment to a registrant by itself only when the payment has the reference of the event and the name of the payer clearly matches one registrant. Everything else is shown as a suggestion or in a list, and you decide.
+**Payment tracking does not guess.** It matches a payment to a registrant by itself only when the payment has the reference of the event and the name of the payer matches one registrant and nobody else. Everything else is shown as a suggestion or in a list, and you decide.
 
 The files are not saved. The app forgets them when you leave Payment tracking. Opening the user guide or [Collection](#collection) does not clear them. The app remembers only the decisions you made by hand, the column mapping of the registrations, the IDs of some used payments (without names), and the people you move to Collection. The decisions are deleted when you mark the event as checked. The people moved to Collection stay until you close their cases. See [Privacy](#privacy).
 
@@ -523,7 +527,7 @@ The same standard reference can have an event every year. The payment shows only
 
 Example: Christmas party 2026 starts on 1.11.2026 and Christmas party 2027 starts on 1.11.2027. A payment that arrives in October 2027 belongs to the 2026 event, and a payment that arrives in November 2027 belongs to the 2027 event.
 
-Even so, somebody can pay for last year’s ticket only after the new event has started. So the app does not match a payment by itself if it can belong somewhere else. It makes a suggestion and tells you the reason:
+Even so, somebody may pay for last year’s ticket late, when the new event has already started. So the app does not match a payment by itself if it can belong somewhere else. It makes a suggestion and tells you the reason:
 
 - “The same reference has an open event, …”: the earlier event has not been checked yet, so the payment can be a late payment for it.
 - “The payment came during the period of the event ….”: the date of the payment fits another event, but the name of the payer fits this one.
@@ -638,7 +642,7 @@ Below the summary are the lists:
 
 | List | What it contains |
 |---|---|
-| Suggestions to confirm | Payments that the app suggests for somebody but does not match by itself: the level (Certain or Likely; the weak ones are in their own group, Weak suggestions), the payer, the suggested registrant, the message, the amount, the date, the channel and the reason. |
+| Suggestions to confirm | Payments that the app suggests for somebody but does not match by itself: the level (column **Match**: Certain or Likely; the weak ones are in their own group, Weak suggestions), the payer, the suggested registrant, the message, the amount, the date, the channel and the reason. |
 | Rejected suggestions | Payments whose suggestion you rejected in this event and that are not in the other lists of the card or in the list of payments without a reference, for example because they are a suggestion in another event. |
 | Unpaid | Registrants with no payment matched to them: the name, the email address and the expected amount. |
 | Paid without registering | Payments that have the reference of the event, but the payer’s name does not match any registrant, for example a ticket that was sold on. |
@@ -706,7 +710,7 @@ The same applies to a payment that you have linked to another chosen event, if t
 
 **Missing registrations.** If the same standard reference has several events, and the registrations of a chosen event are missing or not ready, its payments cannot be compared. Their number is also shown above the results. Finish the column mapping before you send reminders.
 
-**Payments that have already been used.** When you link to an event a payment that arrived during another event, without a reference or with the wrong reference, the app remembers the payment even after you have marked the event as checked. This way the same payment is not counted again in another event. Above the results you see how many payments like this were left out and in which events they have been used.
+**Payments that have already been used.** When you link to an event a payment that arrived during another event, that has no reference, or that has the wrong reference, the app remembers the payment even after you have marked the event as checked. This way the same payment is not counted again in another event. Above the results you see how many payments like this were left out and in which events they have been used.
 
 **The amount.** The total of the payments matched to a registrant is compared with the expected amount. One registrant can have several payments. If the expected amount is 0 €, the registrant is shown as paid. Differences are shown in the list Amounts that differ ([Results and amounts](#results-and-amounts)). Refunds are not matched automatically. If you link a refund to a registrant, it reduces the amount paid.
 
@@ -813,7 +817,7 @@ When you come to the page in the middle of a check in Payment tracking, the file
 
 **Several people at once:** choose the people with the tick boxes on the rows or with **Select all**. **Copy emails (BCC)** at the top of the page copies their addresses for the BCC field of your email, and **Record contact…** records the same contact for all of them. The app forgets the selection when you leave the page.
 
-**A wrong contact:** open the contacts of the row where they are listed and choose **Delete**.
+**A wrong contact:** click the line that lists the contacts, and choose **Delete** beside the wrong one.
 
 ### Changing the amount and the note
 
@@ -848,7 +852,7 @@ If rows of the registration file are deleted or put in a different order after y
 
 ### When the treasurer changes
 
-Collection cases do not move to the next treasurer in the file that Export data saves. Settle them or waive them before the change.
+Collection cases do not move to the next treasurer in the file that Export data saves. Deal with them or waive them before the change.
 
 If you only change computers and there are open cases, copy the whole database. Then the cases move too (see [Backup and restoring it](#backup-and-restoring-it)).
 
