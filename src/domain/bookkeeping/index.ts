@@ -35,6 +35,8 @@ export interface FileStatus {
   readonly error: string | null;
   /** The file was not recognised, and `error` lists the columns that are missing. */
   readonly missingColumns?: true;
+  /** A report that was read but has no known settlement row: names its row types that are not in the settings. */
+  readonly typesNote?: string;
 }
 
 export interface BookkeepingResult extends Reconciliation {
@@ -102,6 +104,16 @@ function salesPointNames(rows: readonly ReportRow[], salesPoints: readonly Sales
   return [...new Set(names)].sort((a, b) => a.localeCompare(b, 'fi'));
 }
 
+/**
+ * Without a known payout row every settlement of the report stays unfound, so the unknown types are the likely cause.
+ * Null when a payout row is known, or when every type is: then nothing has been settled yet.
+ */
+function typesNote(rows: readonly ReportRow[]): string | null {
+  if (rows.some((r) => r.type === 'payout')) return null;
+  const unknown = new Set(rows.filter((r) => r.type === 'unknown' && r.rawType).map((r) => r.rawType));
+  return unknown.size > 0 ? texts.bookkeeping.files.noSettlements([...unknown].join(', ')) : null;
+}
+
 const dateRange = (dates: readonly string[]) => {
   const sorted = [...dates].sort();
   return { from: sorted[0] ?? null, to: sorted[sorted.length - 1] ?? null };
@@ -147,12 +159,14 @@ export function runBookkeeping(
         }
         reports.push(parsed.value);
         sources.push({ name: f.name, bytes: f.bytes, table });
+        const note = typesNote(parsed.value);
         statuses.push(
           status(f.name, kind, {
             ok: true,
             rows,
             ...dateRange(parsed.value.map((r) => r.bookingDate)),
             salesPoints: salesPointNames(parsed.value, salesPoints),
+            ...(note === null ? {} : { typesNote: note }),
           }),
         );
       }

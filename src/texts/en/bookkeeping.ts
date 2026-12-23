@@ -10,6 +10,9 @@ export const bookkeeping: Texts['bookkeeping'] = {
     read: 'Read',
     notUsed: 'Not used',
     checkColumns: 'Check the column names in the settings.',
+    noSettlements: (types: string) =>
+      `No settlements were found in the report. Row type missing from the settings: ${types}. If the report is in English or MobilePay has renamed a row type, enter the names in Settings → Bookkeeping → Row types (MobilePay report).`,
+    checkTypes: 'Check the row types in the settings.',
     rows: (n: number) => (n === 1 ? '1 row' : `${n} rows`),
     salesPoints: (names: string) => `Sales points: ${names}`,
     remove: 'Remove',
