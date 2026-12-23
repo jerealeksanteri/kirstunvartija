@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOOKKEEPING } from '../bookkeeping/settings';
+import { emptyData } from '../data';
+import { parseSettings, toSettingsFile, validateSettings } from '../settings';
 import { defaultTaxman } from '../taxman/settings';
+import { mergeCatalogue, parseCatalogue } from '../transfer';
 import { hasLegacy, migrateLegacy, migrationNotice, UNREADABLE, type LegacyRaw } from './migrate';
 
 const URL_ = 'https://qr.mobilepay.fi/box/?phone=12345&amount=15&comment=1834&lock=1';
@@ -156,6 +159,46 @@ describe('migrateLegacy: links', () => {
     expect(start('2026-11-01')).toBe('2026-11-01');
     expect(start('')).toBe('');
     expect(migrate({ links: [old({ start: '2026-99-99' })] }).data.events[0]!.start).toBe('');
+  });
+
+  it('a start after the due date becomes the due date', () => {
+    // Version 1.3.0 saved an empty start as the day of saving, also when the due date had passed.
+    const { data } = migrate({
+      links: [
+        old({ id: 'a', due: '2026-11-30', start: '2026-12-23' }),
+        old({ id: 'b', reference: '1847', due: '2026-11-30', start: '2026-11-30' }),
+        // The dates of the event come from all of its links.
+        old({ id: 'c', reference: '1850', due: '2026-11-30', start: '2026-12-23' }),
+        old({ id: 'd', reference: '1850', due: '2027-01-31', start: '2027-02-01' }),
+      ],
+    });
+    expect(data.events.map((e) => [e.reference, e.start, e.due])).toEqual([
+      ['1834', '2026-11-30', '2026-11-30'],
+      ['1847', '2026-11-30', '2026-11-30'],
+      ['1850', '2026-12-23', '2027-01-31'],
+    ]);
+  });
+
+  it('leaves the start alone when the due date is no date', () => {
+    const { data } = migrate({ links: [old({ due: '2026', start: '2026-12-23' })] });
+    expect(data.events[0]).toMatchObject({ start: '2026-12-23', due: '2026' });
+  });
+
+  it('what was moved goes through an export and an import unchanged', () => {
+    const url = (amount: string, comment = '') => `https://mobilepay.fi/?phone=12345&amount=${amount}${comment}`;
+    const { data } = migrate({
+      links: [
+        old({ id: 'a', url: url('15', '&comment=1834&lock=1'), start: '2026-12-23', savedAt: 6 }),
+        old({ id: 'b', url: url('12.50', '&comment=1834&lock=1'), amount: 12.5, event: 'Pikkujoulu', start: '2026-12-24', savedAt: 5 }),
+        old({ id: 'c', url: url('15', '&comment=1847&lock=1'), reference: '1847', start: '', savedAt: 4 }),
+        old({ id: 'd', url: url('15', '&comment=1850&lock=1'), reference: '1850', due: '', start: '2026-12-23', savedAt: 3 }),
+        old({ id: 'e', url: url('5'), amount: 5, reference: '', due: '2026-11-30', start: '2026-12-23', lock: false, savedAt: 2 }),
+      ],
+    });
+    const file: unknown = JSON.parse(JSON.stringify(toSettingsFile(validateSettings(parseSettings(settings)!).settings!, data)));
+    const { catalogue, invalid } = parseCatalogue(file)!;
+    expect(invalid).toBe(0);
+    expect(mergeCatalogue(emptyData(), catalogue).data).toEqual(data);
   });
 });
 

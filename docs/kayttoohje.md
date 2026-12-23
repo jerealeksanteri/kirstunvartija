@@ -1226,6 +1226,8 @@ Versiosta 2.0.0 alkaen tiedot ovat tietokannassa. Kun avaat uuden version ensimm
 
 **Mitä linkeistä tuli:** kaikista saman vakioviitteen linkeistä tuli yksi tapahtuma, jos ainakin yhdellä oli eräpäivä. Jos eräpäivää ei ollut, linkit ovat suoraan vakioviitteen alla ilman tapahtumaa. Linkit ilman viitettä ovat yhä ilman vakioviitettä.
 
+Tapahtuman aloituspäivä on linkkien aikaisin aloituspäivä. Vanha versio tallensi tyhjän aloituspäivän tallennuspäivänä, joten päivä saattoi olla eräpäivän jälkeen. Silloin aloituspäivä on nyt sama kuin eräpäivä. Korjaa se Vakioviitteissä päiväksi, jona lähetit linkit: Maksuvalvonta neuvoo lataamaan maksutiedostot aloituspäivästä alkaen.
+
 **Älä käytä vanhaa versiota päivityksen jälkeen.** Siinä tekemäsi muutokset eivät siirry uuteen versioon, koska siirto tehdään vain kerran.
 
 **Jos samalla vakioviitteellä oli kahden vuoden linkit,** ne ovat nyt yhdessä tapahtumassa, koska sovellus ei arvaa, mikä linkki kuuluu mihinkin vuoteen. Voit antaa asian olla, jos molemmat vuodet on jo tarkistettu. Muuten tee niistä kaksi tapahtumaa.

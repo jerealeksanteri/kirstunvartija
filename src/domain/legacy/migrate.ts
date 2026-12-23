@@ -101,6 +101,16 @@ function freshId(used: Set<string>, newId: () => string, wanted = ''): string {
 }
 
 /**
+ * The start of an event. A save time or a typed value outside the calendar gives a start that is no date. The old
+ * version saved an empty start as the day of saving, also after the due date: then the event starts on its due date,
+ * because an event cannot start after it.
+ */
+function startOf(start: string, due: string): string {
+  if (!isIsoDate(start)) return '';
+  return isIsoDate(due) && start > due ? due : start;
+}
+
+/**
  * A reference whose links have a due date becomes one event; the links of the others stay directly under it. The names,
  * dates and statuses are those the old version showed, so they come from all its rows, left out ones included.
  */
@@ -113,10 +123,7 @@ function buildCatalogue({ shown, links: movable }: OldLinks, newId: () => string
     const { reference, name, start, due, status } = group;
     refs.push({ reference, name, archived: false });
     if (due === '') continue;
-    // A save time or a typed value outside the calendar gives a start that is no date.
-    const event: EventItem = {
-      id: freshId(eventIds, newId), reference, name, start: isIsoDate(start) ? start : '', due, status,
-    };
+    const event: EventItem = { id: freshId(eventIds, newId), reference, name, start: startOf(start, due), due, status };
     events.push(event);
     eventOfRef.set(reference, event);
   }
