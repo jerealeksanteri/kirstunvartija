@@ -19,7 +19,7 @@ export const settings: Texts['settings'] = {
     salesPointName: 'Enter a name for the sales point.',
     shortNumber: 'A short number has 5–6 digits.',
     sameNumber: 'The same number is already in the list.',
-    columnName: 'Enter a name for the column.',
+    columnName: 'Enter the name of the column.',
     checkFields: 'Check the fields marked in red.',
   },
   salesPoints: {

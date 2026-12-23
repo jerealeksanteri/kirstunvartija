@@ -41,7 +41,7 @@ export const references: Texts['references'] = {
     questionWith: (event: string, things: string) => `Delete ${event}? This also deletes ${things}. This cannot be undone.`,
     counts: {
       decisions: (n: number) => (n === 1 ? '1 decision' : `${n} decisions`),
-      used: (n: number) => (n === 1 ? '1 used payment ID' : `${n} used payment IDs`),
+      used: (n: number) => (n === 1 ? '1 ID of a used payment' : `${n} IDs of used payments`),
       debts: (n: number) => (n === 1 ? '1 collection case' : `${n} collection cases`),
     },
     mapping: 'the column mapping of the registrations',

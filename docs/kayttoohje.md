@@ -113,7 +113,7 @@ Osion kentät:
 
 Maksuvalvonta-osiossa ovat [Maksuvalvonnan](#maksuvalvonta) asetukset. Osio on valinnainen ja oletuksena suljettu. Oletukset sopivat useimmille.
 
-- **Tapahtumamyynnin myyntipaikka:** myyntipaikka, jolle tapahtumien maksut tulevat. Valitse se myyntipaikkojen listasta. Oletus on ensimmäinen myyntipaikka, jonka nimessä on ”tapahtum” tai ”event”, muuten ensimmäinen myyntipaikka. Maksuvalvonta vertaa viitteettömiä MobilePay-maksuja vain tämän myyntipaikan maksuihin.
+- **Tapahtumamyynnin myyntipaikka:** myyntipaikka, jolle tapahtumien maksut tulevat. Valitse se myyntipaikkojen listasta. Oletus on ensimmäinen myyntipaikka, jonka nimessä on ”tapahtum”. Jos sellaista ei ole, se on ensimmäinen, jonka nimessä on ”event”, ja muuten listan ensimmäinen. Maksuvalvonta vertaa viitteettömiä MobilePay-maksuja vain tämän myyntipaikan maksuihin.
 - **MobilePayn sarake: asiakkaan nimi** ja **MobilePayn sarake: maksun tunniste:** MobilePayn raportin sarakkeet, jotka Maksuvalvonta lukee Kirjanpito-työkalun sarakkeiden lisäksi. Oletukset ovat `Asiakkaan nimi` ja `PSP-viite`. Muuta niitä vain, jos MobilePay nimeää sarakkeet uudelleen.
 - **Muistutuspohja** ja **Perintäpohja:** viestit, jotka Maksuvalvonta ja Perintä täyttävät tapahtuman tiedoilla (ks. [vaihe 7](#7-kopioi-sähköpostit-ja-viestit) ja [Viestin lähettäminen](#viestin-lähettäminen-ja-yhteydenoton-merkitseminen)). Lisää kenttiä tekstikentän yläpuolen painikkeilla.
 - **Mäppäyspohjat:** pohjat, jotka olet tallentanut Maksuvalvonnassa ilmoittautumisten mäppäyksestä (ks. [vaihe 4](#4-mäppää-ilmoittautumisten-sarakkeet)). Poista tarpeeton pohja painikkeella **Poista**. Jos pohjia ei ole, lukee ”Ei tallennettuja pohjia.”

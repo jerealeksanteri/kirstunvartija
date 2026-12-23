@@ -63,7 +63,8 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 
 | File | Covers |
 |---|---|
-| `src/domain/amount.test.ts`, `reference.test.ts`, `iban.test.ts`, `payment.test.ts`, `template.test.ts`, `instructions.test.ts`, `format.test.ts` | Maksulinkit: amounts, the 7-3-1 reference check digit, IBAN and BIC, the payment URL, the instruction template engine, the default instructions (the same in both languages of the app), formatting |
+| `src/domain/amount.test.ts`, `reference.test.ts`, `iban.test.ts`, `payment.test.ts`, `template.test.ts`, `instructions.test.ts`, `format.test.ts` | Maksulinkit: amounts, the 7-3-1 reference check digit, IBAN and BIC, the payment URL, the instruction template engine, the default instructions, formatting |
+| `src/domain/languages.test.ts` | Maksulinkit and the move from the old version in both languages of the app: the payment link, the saved link, the default instructions and the moved data are the same |
 | `src/domain/debts.test.ts` | Perintä's cases ([perintätapaus](Glossary.md#perintätapaus)): adding without duplicates, contacts and their dates, changing the amount and the note, closing with and without the mark in Maksuvalvonta, the preselected message, the two groups and their order |
 | `src/domain/catalogue.test.ts` | Adding, changing, archiving and deleting vakioviitteet and events, every error text, attaching direct links, what goes with a deleted event (its collection cases too), order and names |
 | `src/domain/links.test.ts` | What a link can be for, the form's fields from the target, saving the same link again, deleting and undoing, the saved list's rows |

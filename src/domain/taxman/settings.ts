@@ -83,9 +83,10 @@ If you have already paid, reply to this message and tell us the payment date and
 const DEFAULT_CUSTOMER_NAME_COLUMN = 'Asiakkaan nimi';
 const DEFAULT_PAYMENT_ID_COLUMN = 'PSP-viite';
 
-/** The first one whose name, in the treasurer's own words, has events in it in Finnish or in English; otherwise the first. */
+/** The first one whose name, in the treasurer's own words, has events in it, first in Finnish, then in English; otherwise the first. */
 function defaultSalesPoint(salesPoints: readonly SalesPoint[]): SalesPoint | null {
-  return salesPoints.find((p) => /tapahtum|event/.test(p.label.toLowerCase())) ?? salesPoints[0] ?? null;
+  const named = (word: string) => salesPoints.find((p) => p.label.toLowerCase().includes(word));
+  return named('tapahtum') ?? named('event') ?? salesPoints[0] ?? null;
 }
 
 export function defaultTaxman(salesPoints: readonly SalesPoint[]): TaxmanSettings {

@@ -83,7 +83,7 @@ The section "Maksuvalvonta" is a second collapsed panel, after "Kirjanpito", and
 
 | Field | Form label | Default |
 |---|---|---|
-| `salesPoint` | `Tapahtumamyynnin myyntipaikka` (a select over the sales points) | The first sales point whose label contains `tapahtum` or `event` (case-insensitively), else the first one |
+| `salesPoint` | `Tapahtumamyynnin myyntipaikka` (a select over the sales points) | The first sales point whose label contains `tapahtum`, else the first one with `event` (case-insensitively), else the first one |
 | `customerNameColumn` | `MobilePayn sarake: asiakkaan nimi` | `Asiakkaan nimi` |
 | `paymentIdColumn` | `MobilePayn sarake: maksun tunniste` | `PSP-viite` |
 | `reminderTemplate` | `Muistutuspohja` | `null` = `DEFAULT_REMINDER` (Finnish and English) |

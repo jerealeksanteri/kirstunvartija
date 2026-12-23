@@ -11,7 +11,7 @@ export const links: Texts['links'] = {
   otherNumber: 'Other number…',
   targets: {
     choose: 'Choose what the payment is for…',
-    others: 'Others',
+    others: 'Other',
     noReference: 'Without a standard reference',
     noEvent: 'Without an event',
     checked: (event: string) => `${event} (checked)`,

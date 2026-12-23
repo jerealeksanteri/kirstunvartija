@@ -95,7 +95,7 @@ describe('deletionQuestion', () => {
   it.each([
     [{ links: 1, debts: 2 }, '1 link and 2 collection cases'],
     [{ links: 2, debts: 1 }, '2 links and 1 collection case'],
-    [{ links: 2, decisions: 1, used: 1 }, '2 links, 1 decision and 1 used payment ID'],
+    [{ links: 2, decisions: 1, used: 1 }, '2 links, 1 decision and 1 ID of a used payment'],
     [{ links: 1, mapping: true }, '1 link as well as the column mapping of the registrations'],
     [{ mapping: true }, 'the column mapping of the registrations'],
   ])('lists in English what goes with the event: %j', (counts, things) => {

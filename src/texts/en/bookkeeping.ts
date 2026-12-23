@@ -196,8 +196,8 @@ export const bookkeeping: Texts['bookkeeping'] = {
     explanation: 'Enter the explanation on the bank statement.',
     pattern: 'The expression is not valid.',
     patternGroup: 'The expression has no (?<myyntipaikka>…) group.',
-    typeName: 'Enter a name for the row type.',
+    typeName: 'Enter the name of the row type.',
     sameType: 'Another row type already has this name.',
-    columnName: 'Enter a name for the column.',
+    columnName: 'Enter the name of the column.',
   },
 };

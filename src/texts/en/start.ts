@@ -5,7 +5,7 @@ export const start: Texts['start'] = {
     failed: 'The database could not be opened.',
     locked: 'The app is already open in another window.',
     newer: 'The data was saved with a newer version. Update the app.',
-    migration: 'The old data could not be moved. It is still there. Try again.',
+    migration: 'The old data could not be moved. Nothing has been lost. Try again.',
     missing: 'The database cannot be found, although it has been on this computer.',
   },
   backup: 'If you have a backup, close the app, copy the file to the place shown below and open the app again.',
