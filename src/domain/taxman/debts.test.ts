@@ -271,6 +271,12 @@ describe('newDebts', () => {
     expect(newDebts([result('a')], l, 'one').add.map((d) => d.registrantId)).toEqual(['a']);
   });
 
+  it('skips a registrant who already has a case, also one at a time', () => {
+    // Linked by e-mail and name: the case has another id, so only the link tells about it.
+    const l = { ...links(['a']), taken: new Set(['id:7']) };
+    expect(newDebts([result('a')], l, 'one')).toEqual({ add: [], noAmount: 0 });
+  });
+
   it('never adds a registrant whose id a case already uses', () => {
     const l = { ...links([], ['a']), taken: new Set(['a', 'b']) };
     for (const mode of ['one', 'all'] as const) {

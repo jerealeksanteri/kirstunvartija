@@ -29,7 +29,7 @@ type MessageType = 'reminder' | 'collection';
 const EMPTY = 'Ei avoimia perintätapauksia. Siirrä maksamaton ilmoittautunut perintään Maksuvalvonnan tuloksista.';
 const RESOLVE_LABEL = 'Merkitse myös selvitetyksi Maksuvalvonnassa';
 const RESOLVE_HINT =
-  'Henkilö ei silloin palaa maksamattomiin. Maksuvalvonta säilyttää hänen tunnisteensa, yleensä sähköpostin, ' +
+  'Henkilö ei silloin palaa maksamattomiin. Maksuvalvonta säilyttää hänen tunnisteensa, yleensä sähköpostin, joskus nimen, ' +
   'kunnes tapahtuma merkitään tarkistetuksi.';
 const CLOSED: Record<CloseReason, string> = {
   paid: 'Merkitty maksetuksi. Tiedot poistettu.',
@@ -118,7 +118,7 @@ export function createDebtsView(deps: {
   const list = byId('dt-list');
 
   let active = false;
-  let groups = debtGroups(store.data, today());
+  let groups: ReturnType<typeof debtGroups> = { waiting: [], none: [] };
   let selected = new Set<string>();
   /** The messages the treasurer has chosen, by case; the others follow the contacts. */
   const messages = new Map<string, MessageType>();
@@ -133,11 +133,22 @@ export function createDebtsView(deps: {
   /* ---------- Focus ---------- */
   const rowOf = (id: string) => [...list.querySelectorAll<HTMLElement>('[data-debt]')].find((n) => n.dataset.debt === id);
 
+  /**
+   * The row is focusable only while the app has it focused. Otherwise a click on a button in it would focus the whole
+   * row in WebKit, which does not focus buttons on a click.
+   */
+  function focusWhole(row: HTMLElement): void {
+    row.tabIndex = -1;
+    row.addEventListener('blur', () => row.removeAttribute('tabindex'), { once: true });
+    row.focus();
+  }
+
   /** To a control of the row, or to the row itself when it does not have it. */
   function focusRow(id: string, action: string | null): void {
     const row = rowOf(id);
     const control = [...(row?.querySelectorAll<HTMLElement>('[data-action]') ?? [])].find((n) => n.dataset.action === action);
-    (control ?? row ?? title).focus();
+    if (row && !control) focusWhole(row);
+    else (control ?? title).focus();
   }
 
   /** Keeps focus where it is over a render: in the same element, or in the one that took its place. */
@@ -329,7 +340,7 @@ export function createDebtsView(deps: {
   }
 
   function rowItem({ debt, event, others }: DebtRow, form: HTMLElement | undefined): HTMLElement {
-    return el('li', { className: 'dt-row', attrs: { tabindex: '-1' }, dataset: { debt: debt.id } }, [
+    return el('li', { className: 'dt-row', dataset: { debt: debt.id } }, [
       el('div', { className: 'dt-row__head' }, [
         el('div', { className: 'dt-row__name' }, [
           el('label', {}, [tickBox('select', () => [debt.id]), priv(shownName(debt))]),
@@ -384,8 +395,9 @@ export function createDebtsView(deps: {
       active = true;
       render();
       const row = debtId === null ? undefined : rowOf(debtId);
-      row?.focus();
-      row?.scrollIntoView({ block: 'center' });
+      if (!row) return;
+      focusWhole(row);
+      row.scrollIntoView({ block: 'center' });
     },
     close() {
       active = false;

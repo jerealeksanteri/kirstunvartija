@@ -1251,7 +1251,7 @@ Maksuvalvonta ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, j
 | ”`<määrä>` valitulla ei ole sähköpostia: `<nimet>`” | Näiden valittujen sähköposti puuttuu, joten he eivät ole kopioitavassa listassa. Nimet eivät näy tulosteessa. | Ota heihin yhteyttä muuta kautta. |
 | ”Merkitäänkö maksetuksi: `<nimi>`, `<tapahtuma>`, `<summa>`? Tapauksen tiedot poistetaan, eikä niitä saa takaisin.” | Vahvistus ennen kuin tapaus poistetaan maksettuna. | Vahvista, kun olet nähnyt maksun. |
 | ”Luovutaanko saatavasta: `<nimi>`, `<tapahtuma>`, `<summa>`? Tapauksen tiedot poistetaan, eikä niitä saa takaisin.” | Vahvistus ennen kuin tapaus poistetaan ilman maksua. | Vahvista, jos et enää odota maksua. |
-| ”Merkitse myös selvitetyksi Maksuvalvonnassa” | Valinta edellisissä vahvistuksissa. Sen alla lukee: ”Henkilö ei silloin palaa maksamattomiin. Maksuvalvonta säilyttää hänen tunnisteensa, yleensä sähköpostin, kunnes tapahtuma merkitään tarkistetuksi.” | Katso [Kun maksu on tullut](#kun-maksu-on-tullut). |
+| ”Merkitse myös selvitetyksi Maksuvalvonnassa” | Valinta edellisissä vahvistuksissa. Sen alla lukee: ”Henkilö ei silloin palaa maksamattomiin. Maksuvalvonta säilyttää hänen tunnisteensa, yleensä sähköpostin, joskus nimen, kunnes tapahtuma merkitään tarkistetuksi.” | Katso [Kun maksu on tullut](#kun-maksu-on-tullut). |
 | ”Merkitty maksetuksi. Tiedot poistettu.” tai ”Saatavasta luovuttu. Tiedot poistettu.” | Tapaus, sen yhteydenotot ja huomautus on poistettu. | Ei vaadi toimia. |
 | ”Poistetaanko yhteydenotto `<tapa ja päivä>`?” | Vahvistus ennen yhteydenoton poistamista. Tapaus jää auki. | Vahvista, jos yhteydenotto on merkitty väärin. |
 

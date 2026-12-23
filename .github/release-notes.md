@@ -2,7 +2,7 @@ Viisi työkalua: Maksulinkit (maksulinkit, QR-koodit ja maksuohjeet), Vakioviitt
 
 ## Päivitys versioon 2.1.0
 
-- **Uusi työkalu Perintä** muistaa, keneltä odotat maksua ja milloin otit yhteyttä. Siirrä maksamaton ilmoittautunut perintään Maksuvalvonnan tuloksista. Kun maksu on tullut, merkitse tapaus maksetuksi, niin se poistetaan yhteydenottoineen ja huomautuksineen. Jos merkitset henkilön samalla selvitetyksi Maksuvalvonnassa, hänen tunnisteensa (yleensä sähköposti, joskus nimi) säilyy, kunnes tapahtuma merkitään tarkistetuksi.
+- **Uusi työkalu Perintä** muistaa, keneltä odotat maksua ja milloin otit yhteyttä. Siirrä maksamaton ilmoittautunut perintään Maksuvalvonnan tuloksista. Kun maksu on tullut, merkitse tapaus maksetuksi, niin se poistetaan yhteydenottoineen ja huomautuksineen. Jos merkitset henkilön samalla selvitetyksi Maksuvalvonnassa, hänen tunnisteensa (yleensä sähköposti, joskus Formsin vastausnumero tai nimi) säilyy, kunnes tapahtuma merkitään tarkistetuksi.
 - **Aloitusvalikon työkalut ovat ryhmissä:** Kerää maksuja, Seuraa maksuja ja Tee kirjanpito.
 - **Vanhempi versio ei enää avaa tietojasi,** kun olet avannut ne versiolla 2.1.0.
 - **Avoimet perintätapaukset eivät siirry seuraavalle rahastonhoitajalle** *Vie tiedot* -tiedostossa. Selvitä ne ennen vaihtoa.
