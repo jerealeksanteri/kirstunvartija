@@ -19,6 +19,7 @@ import { exportNote } from './debts/rows';
 import { texts } from '../texts';
 import { byId, el, icon } from './dom';
 import { toast } from './toast';
+import { createWatch, settingsState } from './unsaved';
 
 export type SettingsMode = 'setup' | 'edit';
 
@@ -36,11 +37,14 @@ export interface SettingsViewOptions {
 
 export interface SettingsView {
   open(mode: SettingsMode, current: Settings | null, opts?: { focusTemplate?: boolean }): void;
+  /** Whether the page is shown with changes, or with a file read, that are not saved. Leaving the page forgets them. */
+  hasUnsaved(): boolean;
 }
 
 /** Owns the settings page, which doubles as the first-launch setup. */
 export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   const words = texts.settings;
+  const view = byId('settings-view');
   const form = byId<HTMLFormElement>('settings-form');
   const title = byId('settings-title');
   const intro = byId('settings-intro');
@@ -453,6 +457,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
 
   /** From the file whose settings are in the form; added when they are saved. */
   let imported: ImportedCatalogue | null = null;
+  const watch = createWatch(() => settingsState(readDraft()));
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -460,6 +465,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     if (!s) return;
     opts.onSave(s, imported);
     imported = null;
+    watch.settle();
   });
 
   byId('settings-export').addEventListener('click', async () => {
@@ -525,6 +531,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
 
       imported = null;
       fill(current ?? emptySettings());
+      watch.settle();
       txPanel.open = !setup && !txNotice.hidden;
 
       if (focusTemplate) {
@@ -538,5 +545,6 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
         orgName.focus({ preventScroll: true });
       }
     },
+    hasUnsaved: () => !view.hidden && (imported !== null || watch.changed()),
   };
 }

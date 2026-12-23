@@ -16,7 +16,7 @@ docs/
 public/ohje/                Screenshots used by the guide (invented data only)
 scripts/help-fixtures.ts    Writes invented files for the guide's screenshots
 src/
-  main.ts                   Entry point: opens the data, shows the app or the start-up error
+  main.ts                   Entry point: chooses the language, opens the data, shows the app or the start-up error
   app.ts                    runApp: views, routing, wiring of Maksulinkit
   routing.ts                Hash → route
   config.ts                 APP_NAME, MobilePay link base, storage keys, APP_VERSION
@@ -69,6 +69,7 @@ src/
     db/                     schema.ts (migrations), read.ts, write.ts, tauri.ts (the bridge), node.ts (tests only)
     legacy.ts               The old localStorage keys and the marker of a finished database
     storage.ts              localStorage: the light/dark mode
+    language.ts             localStorage: which language to start in, and storing the choice
     platform.ts             Browser vs desktop: saving files, opening links
     reason.ts, clipboard.ts, qr.ts, files.ts
   ui/                       One module per part of the page
@@ -78,6 +79,8 @@ src/
     references/             Vakioviitteet: view.ts, rows.ts (texts and order), dialog.ts
     help/                   render.ts (Markdown → HTML, heading slugs), view.ts
     page-texts.ts           Fills index.html with the texts it names
+    language-switch.ts      The language switch: the question, waiting for the saving, loading the page again
+    unsaved.ts              Whether a form differs from its state when it was opened or saved
     start-view.ts           The start-up error and its choices
     save-notice.ts          "Muutoksia ei voitu tallentaa", until the changes are written
     confirm.ts              askConfirm, the only way to ask a question, with an optional tick box
@@ -92,9 +95,9 @@ src-tauri/                  Desktop shell: tauri.conf.json, capabilities/default
 
 ## Texts
 
-`src/texts/index.ts` exports `texts`, the texts of the chosen language, and `language`. Both are live bindings: `setLanguage` reassigns them, and every module that imported them sees the new value. A value copied from them at module level would keep the old language, so a text is read inside a function, when it is used. The language is Finnish unless `setLanguage` has been called. The English areas are typed as `Texts[…]`, so the type check fails on a missing or extra text; see [User-facing messages](Development.md#user-facing-messages) for the rules.
+`src/texts/index.ts` exports `texts`, the texts of the chosen language, and `language`. Both are live bindings: `setLanguage` reassigns them, and every module that imported them sees the new value. A value copied from them at module level would keep the old language, so a text is read inside a function, when it is used. The language is Finnish until `main.ts` calls `setLanguage`, before anything else ([Startup](#startup)). The English areas are typed as `Texts[…]`, so the type check fails on a missing or extra text; see [User-facing messages](Development.md#user-facing-messages) for the rules.
 
-`index.html` has no texts of its own: an element names one in `data-t` (its text) or `data-t-aria-label`, `data-t-title`, `data-t-placeholder` or `data-t-href`, as a path under `texts.page`. `fillPage()` in [`src/ui/page-texts.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/page-texts.ts) puts them in and sets `<html lang>`, first thing in `main.ts`; `page-texts.test.ts` fails on a text written in the page.
+`index.html` has no texts of its own: an element names one in `data-t` (its text) or `data-t-aria-label`, `data-t-title`, `data-t-placeholder` or `data-t-href`, as a path under `texts.page`. `fillPage()` in [`src/ui/page-texts.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/page-texts.ts) puts them in and sets `<html lang>`, as soon as `main.ts` has set the language; `page-texts.test.ts` fails on a text written in the page.
 
 ## Domain and UI are separate
 
@@ -201,6 +204,14 @@ The SQL is in TypeScript; Rust only runs it. [`src-tauri/src/lib.rs`](https://gi
 A version 2 database does not open in 2.0.0, which shows the `newer` failure below.
 
 ### Startup
+
+[`main.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/main.ts) does three things in this order, because each needs the one before it:
+
+1. **The language** is set: `startLanguage` in [`services/language.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/language.ts) takes the choice stored in `mph-lang`. Without one it infers the language and stores it at once: Finnish when any other `mph-…` key shows that the app has been used on this computer, otherwise Finnish for a Finnish system and English for any other. Storing it must come before the database is opened: the first start leaves the marker `mph-database-v1`, which the second start would take for an earlier use, and the language would change. Without a working `localStorage` the system's language is used.
+2. **The page** gets its texts (`fillPage`), and the start-up error page and the switches in the top bar are made. So the language can be changed also when the data cannot be opened.
+3. **The data** is opened, as below, and the app is started.
+
+Changing the language loads the page again (`changeLanguage` in [`ui/language-switch.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/language-switch.ts)), so nothing on the page has to be redrawn in place. It first asks when files or something typed would be lost, then waits for the data to be opened and the queue to be written, stores the choice and reloads. After a failed write it refuses, because the change is only in memory. A new form that keeps typed data must be added to `unsaved` in `app.ts`, or changing the language loses the data without a question. Dialogs need nothing, because the top bar cannot be used while one is open.
 
 `start` in [`startup.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/startup.ts) opens the data before any view is drawn. The guiding rule: data that is missing or cannot be read is a failure, never a first launch.
 

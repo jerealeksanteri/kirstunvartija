@@ -17,7 +17,9 @@ import { applyAccent } from './ui/appearance';
 import { parseRoute } from './routing';
 import { byId, el } from './ui/dom';
 import { createEventDialog } from './ui/event-dialog';
+import { inlineHasUnsaved } from './ui/inline';
 import { createInstructions } from './ui/instructions';
+import type { Unsaved } from './ui/language-switch';
 import { createPaymentForm } from './ui/payment-form';
 import { createBookkeepingView } from './ui/bookkeeping/view';
 import { openCount } from './ui/debts/rows';
@@ -34,8 +36,13 @@ import { texts } from './texts';
 
 type ViewId = 'menu-view' | 'main' | 'references-view' | 'bookkeeping-view' | 'taxman-view' | 'debts-view' | 'settings-view' | 'help-view';
 
+/** What the page forgets when it is loaded again. */
+export interface RunningApp {
+  unsaved(): Unsaved;
+}
+
 /** Runs once. `start.reportShown` is called when the treasurer has acknowledged the report of the move. */
-export function runApp(store: AppStore, start: { report: MigrationReport | null; reportShown(): void }): void {
+export function runApp(store: AppStore, start: { report: MigrationReport | null; reportShown(): void }): RunningApp {
   /* ---------- State ---------- */
   const settings = () => store.data.settings;
   let current: Payment | null = null;
@@ -227,6 +234,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     // The saved link is the first one.
     flash = saved.data.links[0]!.id;
     store.update(saved.data);
+    form.saved();
     toast(saved.existed ? texts.links.linkExisted : texts.links.linkSaved);
   }
 
@@ -344,4 +352,11 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   if (start.report) showMigrationNotice(start.report);
   // Last, so that after an error above no link can bring up a half-made view.
   window.addEventListener('hashchange', route);
+
+  return {
+    unsaved: () => ({
+      files: bookkeepingView.hasFiles() || taxmanView.hasFiles(),
+      form: form.hasUnsaved() || settingsView.hasUnsaved() || inlineHasUnsaved(),
+    }),
+  };
 }

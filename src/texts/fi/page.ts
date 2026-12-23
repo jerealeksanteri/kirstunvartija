@@ -1,6 +1,12 @@
 /** Texts of index.html, which names each one in a `data-t…` attribute. */
 export const page = {
   skipToContent: 'Siirry sisältöön',
+  /** Each language is called by its own name, so that anybody finds theirs. */
+  language: {
+    legend: 'Kieli',
+    fi: 'Suomi',
+    en: 'English',
+  },
   theme: {
     legend: 'Teema',
     auto: 'Järjestelmän mukaan',

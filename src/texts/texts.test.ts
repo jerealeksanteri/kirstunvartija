@@ -30,6 +30,8 @@ const ENGLISH_WITH_FINNISH: readonly string[] = [
 /** Keys of texts that are the same in English as in Finnish on purpose, such as a name. */
 const SAME_IN_BOTH: readonly string[] = [
   'common.ok',
+  'page.language.fi',
+  'page.language.en',
   'page.links.amountPlaceholder',
   'page.links.currency',
   'page.settings.ibanPlaceholder',

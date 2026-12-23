@@ -57,6 +57,7 @@ Alimpana on Käyttöohje. Perintä-kortissa lukee, montako tapausta on auki, esi
 Yläpalkissa on aina:
 
 - sovelluksen nimi, joka vie takaisin aloitusvalikkoon
+- kielivalinta: **FI** on suomi ja **EN** englanti (ks. [Kieli](#kieli))
 - teemavalinta: järjestelmän mukaan, vaalea tai tumma
 - **Käyttöohje**, joka avaa tämän ohjeen
 - **Asetukset**.
@@ -70,6 +71,16 @@ Kun avaat sovelluksen ensimmäisen kerran, näet Tervetuloa-sivun. Täytä yhdis
 Jos edellinen rahastonhoitaja on vienyt tiedot tiedostoon, valitse Tervetuloa-sivulla **Tuo tiedot**. Kun valitset sitten **Aloita käyttö**, kaikki on valmiina.
 
 ![Asetukset-sivu, jossa yhdistyksen tiedot ja kolme myyntipaikkaa](../public/ohje/asetukset.png)
+
+### Kieli
+
+Sovellus on suomeksi ja englanniksi. Kun avaat sen ensimmäisen kerran, se on suomeksi, jos tietokoneesi kieli on suomi, ja muuten englanniksi. Jos olet käyttänyt tällä koneella aiempaa versiota, sovellus pysyy suomeksi.
+
+Vaihda kieli yläpalkista: **FI** on suomi ja **EN** englanti. Sama sivu avautuu uudelleen valitulla kielellä. Käyttöohje avautuu alusta. Tallennetut tiedot säilyvät.
+
+**Kielen vaihto unohtaa tiedostot,** jotka olet lisännyt Kirjanpitoon tai Maksuvalvontaan, ja tiedot, joita et ole vielä tallentanut lomakkeelta. Sovellus kysyy ensin. Jos valitset **Peruuta**, kieli ei vaihdu ja kaikki jää ennalleen.
+
+Valinta koskee vain tätä tietokonetta. Se ei muuta viestejä, jotka lähetät maksajille.
 
 ### Yhdistys, myyntipaikat ja ulkoasu
 
@@ -137,7 +148,7 @@ Tarkistettu tapahtuma on tarkistettu myös seuraajalla, mutta tieto siinä [jo k
 
 Tuonti ei muuta eikä poista vakioviitteitä, tapahtumia tai linkkejä, jotka ovat jo koneella. Voit siis tuoda saman tiedoston uudelleen. Tapahtuma on sama, jos sen vakioviite ja aloituspäivä ovat samat. Silloin tiedoston uudet linkit lisätään koneella jo olevaan tapahtumaan.
 
-Tiedostossa ovat myös Maksuvalvonnan asetukset, viestipohjat ja mäppäyspohjat sekä nimet, jotka olet kirjoittanut vakioviitteille, tapahtumille ja linkeille. Maksuvalvonnan päätökset, käytettyjen maksujen tunnisteet, ilmoittautumisten mäppäykset ja Perinnän tapaukset eivät ole mukana. Teema ei myöskään siirry. Jos haluat siirtää aivan kaiken, kopioi koko tietokanta (ks. [Varmuuskopio ja sen palauttaminen](#varmuuskopio-ja-sen-palauttaminen)).
+Tiedostossa ovat myös Maksuvalvonnan asetukset, viestipohjat ja mäppäyspohjat sekä nimet, jotka olet kirjoittanut vakioviitteille, tapahtumille ja linkeille. Maksuvalvonnan päätökset, käytettyjen maksujen tunnisteet, ilmoittautumisten mäppäykset ja Perinnän tapaukset eivät ole mukana. Teema ja kieli eivät myöskään siirry. Jos haluat siirtää aivan kaiken, kopioi koko tietokanta (ks. [Varmuuskopio ja sen palauttaminen](#varmuuskopio-ja-sen-palauttaminen)).
 
 Myös aiempien versioiden asetustiedostot voi tuoda. Niissä on vain asetukset.
 
@@ -1068,6 +1079,10 @@ Jos sovellus ei saa tietojasi auki, se näyttää valikon sijaan sivun, jolla on
 | ”Aloitetaanko alusta? Sovellus luo uuden tyhjän tietokannan.” | Vahvistus painikkeelle **Aloita alusta**. | Vahvista vain, jos tietoja ei saa takaisin. Annat silloin asetukset, vakioviitteet ja linkit uudelleen. |
 | ”Avaa käyttöohje selaimessa” | Painike avaa tämän ohjeen selaimeen kohdasta [Tietokanta on vioittunut tai kadonnut](#tietokanta-on-vioittunut-tai-kadonnut). Se ei muuta tietojasi eikä käynnistä mitään. Tarvitset verkkoyhteyden. | Jos selain ei avaudu, kopioi painikkeen alla näkyvä osoite ja liitä se selaimeen. |
 | ”Muutoksia ei voitu tallentaa. Älä sulje sovellusta, ennen kuin tallennus onnistuu.” | Viimeisimmät muutokset ovat vasta sovelluksen muistissa. Ne katoavat, jos suljet sovelluksen. | Valitse **Yritä uudelleen**. Jos se ei auta, tarkista, että levyllä on tilaa. Viesti katoaa, kun kaikki on tallennettu. |
+| ”Vaihdetaanko kieli? Lisätyt tiedostot unohdetaan.” | Vahvistus, kun vaihdat kielen ja Kirjanpidossa tai Maksuvalvonnassa on tiedostoja. | Peruuta, jos työ on kesken. Jos vaihdat kielen, lisää tiedostot sen jälkeen uudelleen. |
+| ”Vaihdetaanko kieli? Lomakkeen tallentamattomat tiedot katoavat.” | Vahvistus, kun vaihdat kielen ja jollakin lomakkeella on tietoja, joita ei ole tallennettu. Lomake voi olla myös toisella sivulla: Maksulinkit muistaa täytetyt kentät, vaikka käyt välillä muualla. | Peruuta ja tallenna tiedot ensin, jos tarvitset niitä. Jos Maksulinkkien kentät ovat turhia, valitse siellä **Tyhjennä**. |
+| ”Kieltä ei voi vaihtaa, ennen kuin muutokset on tallennettu.” | Viimeisimpien muutosten tallennus epäonnistui, ja ne katoaisivat kielen vaihtuessa. | Valitse sivun yläosan ilmoituksesta **Yritä uudelleen**. Vaihda kieli, kun ilmoitus on kadonnut. |
+| ”Kieltä ei voitu vaihtaa.” | Sovellus ei voinut tallentaa valintaa tälle koneelle. Tietosi ovat ennallaan. | Käynnistä sovellus uudelleen ja vaihda kieli sitten. Jos se ei auta, tarkista, että levyllä on tilaa. |
 | ”Esikatselu – tietoja ei tallenneta.” | Käytät sovellusta selaimessa. Tiedot katoavat, kun suljet välilehden. | Käytä työpöytäsovellusta, kun haluat säilyttää tiedot. |
 
 #### Vanhojen tietojen siirto
@@ -1303,6 +1318,7 @@ Kirjanpito-työkalu käyttää raportista vain summia, päivämääriä, rivityy
 **Mitä sovellus tallentaa:** vain tälle koneelle
 
 - asetukset, myös Maksuvalvonnan asetukset, viestipohjat ja mäppäyspohjat (pohjissa on vain sarakkeiden otsikot ja roolit)
+- kielen (suomi tai englanti)
 - teeman (järjestelmän mukaan, vaalea tai tumma)
 - vakioviitteet, tapahtumat ja tallennetut maksulinkit
 - **Maksuvalvonnan päätökset:** jokaisesta käsin tekemästäsi päätöksestä maksun tunniste, ilmoittautuneen tunniste (sähköposti, Formsin vastausnumero tai nimi), päätöksen tyyppi ja kirjoittamasi huomautus. Nämä ovat henkilötietoja.
@@ -1310,7 +1326,7 @@ Kirjanpito-työkalu käyttää raportista vain summia, päivämääriä, rivityy
 - **Joidenkin käytettyjen maksujen tunnisteet** tarkistetuista tapahtumista. Niissä ei ole nimiä (ks. [vaihe 8](#8-merkitse-tapahtuma-tarkistetuksi)).
 - **Maksuvalvonnan mäppäykset tapahtumittain:** sarakkeiden otsikot, roolit sekä ne hintaluokkien vastaukset, joille on annettu summa, summineen.
 
-**Missä tiedot ovat:** teemaa lukuun ottamatta kaikki on yhdessä tiedostossa, tietokannassa `kirstunvartija.db`. Se on tässä kansiossa:
+**Missä tiedot ovat:** kieltä ja teemaa lukuun ottamatta kaikki on yhdessä tiedostossa, tietokannassa `kirstunvartija.db`. Se on tässä kansiossa:
 
 | Järjestelmä | Kansio |
 |---|---|
@@ -1339,7 +1355,7 @@ Tietokantaa ei ole salattu. Säilytä kopio yhtä huolellisesti kuin ilmoittautu
 
 **Mitä sovellus ei tallenna:**
 
-- Pudottamiasi tiedostoja, ilmoittautuneiden listoja eikä tuloksia. Ne ovat vain muistissa ja unohtuvat, kun poistut Kirjanpidosta tai Maksuvalvonnasta tai valitset Tyhjennä. Käyttöohjeen avaaminen ei tyhjennä niitä, eikä Perinnässä käyminen tyhjennä Maksuvalvontaa.
+- Pudottamiasi tiedostoja, ilmoittautuneiden listoja eikä tuloksia. Ne ovat vain muistissa ja unohtuvat, kun poistut Kirjanpidosta tai Maksuvalvonnasta, vaihdat kielen tai valitset Tyhjennä. Käyttöohjeen avaaminen ei tyhjennä niitä, eikä Perinnässä käyminen tyhjennä Maksuvalvontaa.
 - Muita henkilötietoja maksajista ja ilmoittautuneista kuin Maksuvalvonnan päätökset ja Perinnän tapaukset. Perintään tallentuvat vain ne, jotka siirrät sinne itse.
 - Sovellus ei lähetä mitään verkkoon. Linkit avautuvat selaimessa vain, kun itse valitset ne. Sovellus ei myöskään lähetä sähköpostia: kopioit osoitteet ja viestit itse.
 

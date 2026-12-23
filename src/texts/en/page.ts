@@ -2,6 +2,11 @@ import type { Texts } from '..';
 
 export const page: Texts['page'] = {
   skipToContent: 'Skip to content',
+  language: {
+    legend: 'Language',
+    fi: 'Suomi',
+    en: 'English',
+  },
   theme: {
     legend: 'Theme',
     auto: 'Match system',

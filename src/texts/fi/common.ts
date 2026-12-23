@@ -19,6 +19,14 @@ export const common = {
   copyBlocked: 'Selain esti kopioinnin. Valitse teksti ja kopioi käsin.',
   closeNotice: 'Sulje ilmoitus',
   saveFailed: 'Muutoksia ei voitu tallentaa. Älä sulje sovellusta, ennen kuin tallennus onnistuu.',
+  /** The language switch. The question is followed by what would be lost. */
+  changeLanguage: {
+    question: 'Vaihdetaanko kieli?',
+    files: 'Lisätyt tiedostot unohdetaan.',
+    form: 'Lomakkeen tallentamattomat tiedot katoavat.',
+    notSaved: 'Kieltä ei voi vaihtaa, ennen kuin muutokset on tallennettu.',
+    failed: 'Kieltä ei voitu vaihtaa.',
+  },
   /** The names of the tools, by their code names. */
   tools: {
     links: 'Maksulinkit',

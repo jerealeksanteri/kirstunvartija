@@ -20,13 +20,15 @@ export function guideUrl(): string {
 export const OTHER_SALES_POINT = 'other';
 
 /**
- * localStorage keys. The data itself is in the database: only the light/dark mode is still written here, and the old
- * settings, links and decisions are read once, for the move (services/legacy.ts).
+ * localStorage keys. The data itself is in the database: only the light/dark mode, the language and the marker are still
+ * written here, and the old settings, links and decisions are read once, for the move (services/legacy.ts). Any key but
+ * the language's own tells that the app has been used on this computer (services/language.ts).
  */
 export const STORAGE_KEYS = {
   settings: 'mph-settings-v1',
   saved: 'mph-saved-links-v1',
   mode: 'mph-mode',
+  language: 'mph-lang',
   taxman: 'mph-taxman-v1',
   /** Written once this computer has had a finished database, so that a lost file is not taken for a first launch. */
   database: 'mph-database-v1',

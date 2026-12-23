@@ -18,6 +18,8 @@ import { renderResults } from './results';
 export interface BookkeepingView {
   open(): void;
   close(): void;
+  /** Whether leaving the page for good would forget files. */
+  hasFiles(): boolean;
 }
 
 const euros = (cents: number) => `${formatCents(cents)} €`;
@@ -304,5 +306,6 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
       /* Intake is idle until files arrive; nothing to prepare. */
     },
     close: reset,
+    hasFiles: () => intake.entries().length > 0,
   };
 }

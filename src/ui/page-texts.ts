@@ -14,7 +14,7 @@ export function pageText(path: string): string {
   return value;
 }
 
-/** Fills every element that names a text, and sets <html lang>. Called once, first thing in main.ts. */
+/** Fills every element that names a text, and sets <html lang>. Called once, as soon as main.ts has set the language. */
 export function fillPage(root: Document = document): void {
   for (const element of root.querySelectorAll('[data-t]')) element.textContent = pageText(element.getAttribute('data-t')!);
   for (const attribute of ATTRIBUTES) {

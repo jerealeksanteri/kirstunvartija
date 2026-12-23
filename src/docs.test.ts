@@ -123,6 +123,11 @@ const MESSAGES: readonly string[] = [
   'Aloitetaanko alusta',
   'Avaa käyttöohje selaimessa',
   'Muutoksia ei voitu tallentaa',
+  // The language switch (src/ui/language-switch.ts)
+  'Vaihdetaanko kieli? Lisätyt tiedostot unohdetaan.',
+  'Vaihdetaanko kieli? Lomakkeen tallentamattomat tiedot katoavat.',
+  'Kieltä ei voi vaihtaa, ennen kuin muutokset on tallennettu',
+  'Kieltä ei voitu vaihtaa',
   'Esikatselu – tietoja ei tallenneta',
   // The move from an older version (src/domain/legacy/migrate.ts)
   'Tiedot siirrettiin',

@@ -47,8 +47,8 @@ describe('the texts that index.html names', () => {
 });
 
 describe('index.html', () => {
-  /** The name of the app, and the group names of the reference pattern, which are the same in every language. */
-  const SAME_EVERYWHERE = ['Kirstunvartija', '(?<myyntipaikka>…)', '(?<paiva>…)'];
+  /** The name of the app, the language switch, and the group names of the reference pattern: the same in every language. */
+  const SAME_EVERYWHERE = ['Kirstunvartija', 'FI', 'EN', '(?<myyntipaikka>…)', '(?<paiva>…)'];
   const decoded = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
   it('has no text of its own', () => {
