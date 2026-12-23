@@ -63,6 +63,10 @@ describe('index.html', () => {
     expect(tags.filter((tag) => /\s(aria-label|title|placeholder)=/.test(tag))).toEqual([]);
   });
 
+  it('names every link to a section of the guide, so that it is translated and checked', () => {
+    expect(tags.filter((tag) => /\shref="#\/ohje\//.test(tag))).toEqual([]);
+  });
+
   it('leaves an element that names a text empty', () => {
     const filled = tokens.filter((t, i) => {
       const name = /^<([\w-]+)[^>]*\sdata-t="/.exec(t)?.[1];
