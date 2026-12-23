@@ -99,7 +99,7 @@ Change only what the inspection showed, and write the test first with invented d
 Then:
 
 1. Keep the old format working if users may still have old files (for example a report downloaded before the change that covers the previous month), unless that makes the rules ambiguous. A column can only have one name today, so supporting both means changing `matchColumns` to accept alternatives.
-2. Update the documentation in the same pull request: [File formats](File-Formats.md), [Settings](Settings.md) if a default changed, and the user guide (the Kirjanpito-osio section and any message that changed). New or changed messages also go into `MESSAGES` in `src/docs.test.ts` ([Development](Development.md#user-facing-messages)).
+2. Update the documentation in the same pull request: [File formats](File-Formats.md), [Settings](Settings.md) if a default changed, and both user guides (the sections Kirjanpito-osio and The Bookkeeping section, and any message that changed). New or changed messages also go into `MESSAGES` in `src/docs.test.ts` ([Development](Development.md#user-facing-messages)).
 3. If the screenshots show the changed part, regenerate the help fixtures and retake them ([Testing](Testing.md#help-fixtures-and-the-guides-screenshots)).
 4. Release a new version, and say in the release notes whether users must reset the Kirjanpito section.
 
@@ -109,5 +109,5 @@ Vipps MobilePay has announced that from 12 January 2027 the column `MSN/MobilePa
 
 - **Immediate fix (settings):** in Asetukset → Kirjanpito → MobilePayn raportti, set `Lyhytnumero` to `MSN/Vipps-numero` and save.
 - **Mixed files:** a January statement needs reports reaching back into December. If some were downloaded before the change, download them all again so they share the new header.
-- **Code:** change `mpColumns.shortNumber` in `DEFAULT_BOOKKEEPING` and `MP_COLUMNS` in `fixtures.ts`, update the defaults test, this wiki and the guide, and tell existing users to update the field or reset the section. Consider accepting both names for a while, as in point 1 above.
+- **Code:** change `mpColumns.shortNumber` in `DEFAULT_BOOKKEEPING` and `MP_COLUMNS` in `fixtures.ts`, update the defaults test, this wiki and both guides, and tell existing users to update the field or reset the section. Consider accepting both names for a while, as in point 1 above.
 - **Not affected:** the values in `Maksuratkaisu` also change, but the app does not read that column.

@@ -728,6 +728,28 @@ describe('no real-looking data in the docs', () => {
   });
 });
 
+describe('the release notes', () => {
+  const parts = sections(releaseNotes);
+  const section = (title: string) => parts.find((s) => s.title === title)?.body ?? '';
+
+  it('end with an English section that has the files to download, the first launch and the English guide', () => {
+    const english = section('In English');
+    expect(parts.at(-1)?.title).toBe('In English');
+    const files = [...section('Lataus').matchAll(/`([^`]+)`/g)].map((m) => m[1]!);
+    expect(files).toEqual(expect.arrayContaining(['.dmg', '-setup.exe', '.AppImage']));
+    expect(files.filter((file) => !english.includes(`\`${file}\``))).toEqual([]);
+    expect(english).toContain('Kirstunvartija.app');
+    expect(english).toContain('Open Anyway');
+    expect(english).toContain('Run anyway');
+    expect(english).toContain(`${REPO_URL}blob/main/docs/user-guide.md`);
+  });
+
+  it('link only to sections that the English guide has', () => {
+    const linked = [...releaseNotes.matchAll(/user-guide\.md#([^)\s]+)/g)].map((m) => m[1]!);
+    expect(linked.filter((id) => !headingIds(englishGuide).has(id))).toEqual([]);
+  });
+});
+
 describe('updating from MobilePay Helper', () => {
   const conf = JSON.parse(tauriConf);
 

@@ -1,5 +1,11 @@
 Viisi työkalua: Maksulinkit (maksulinkit, QR-koodit ja maksuohjeet), Vakioviitteet (kirjanpidon vakioviitteet ja niiden tapahtumat), Kirjanpito (OP-tiliote ja MobilePay-raportit Kitsas-tuontia varten), Maksuvalvonta (tapahtuman ilmoittautuneiden maksujen tarkistus) ja Perintä (lista ihmisistä, joiden maksua odotat).
 
+## Päivitys versioon 2.2.0
+
+- **Sovelluksen saa nyt myös englanniksi.** Valitse kieli yläpalkista: **FI** on suomi ja **EN** englanti. Sovellus pysyy suomeksi, kunnes vaihdat kielen itse.
+- **Myös käyttöohje on englanniksi.** Sovellus näyttää ohjeen valitsemallasi kielellä.
+- **Tietosi eivät muutu,** eikä sinun tarvitse tehdä mitään. Kieli ei vaikuta viesteihin, jotka lähetät maksajille.
+
 ## Päivitys versioon 2.1.1
 
 - **Uusi kuvake:** vanhan sinisen linkkikuvakkeen tilalla on arkku, joka vahtii itse itseään. Yläpalkissa se seuraa valitsemaasi korostusväriä. Muuta ei muutu, eikä sinun tarvitse tehdä mitään.
@@ -42,3 +48,29 @@ Sovellusta ei ole allekirjoitettu maksullisilla kehittäjävarmenteilla, joten k
 - **Linux (AppImage):** anna tiedostolle suoritusoikeus (`chmod +x`) ja käynnistä.
 
 Kaikki tiedot tallentuvat vain omalle koneellesi.
+
+## In English
+
+Kirstunvartija is an app for the treasurer of a Finnish association. It makes MobilePay payment links, checks who has paid, and turns the bank statement and the MobilePay reports into material for your bookkeeping.
+
+**New in version 2.2.0:** the app and its user guide are now also in English. If the app opens in Finnish, choose **EN** in the top bar. The tools are called Payment links, Standard references, Bookkeeping, Payment tracking and Collection. Your data does not change, and neither do the messages you send to payers.
+
+**Which file to download**
+
+| System | File |
+|---|---|
+| **macOS** (Apple Silicon and Intel) | `.dmg` |
+| **Windows** | `-setup.exe` (or `.msi`) |
+| **Linux** | `.AppImage`, `.deb` (Debian/Ubuntu) or `.rpm` (Fedora) |
+
+**Opening the app for the first time**
+
+The app has not been signed with a paid developer certificate, so the system warns you the first time:
+
+- **macOS:** open the app once, close the warning, and choose *System Settings → Privacy & Security → Open Anyway*. If macOS says that the app is damaged, run `xattr -cr "/Applications/Kirstunvartija.app"` in Terminal.
+- **Windows:** in the SmartScreen window, choose *More info → Run anyway*.
+- **Linux (AppImage):** make the file executable (`chmod +x`) and start it.
+
+**Updating from MobilePay Helper (1.2.0 or older)?** Read [the instructions](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/user-guide.md#updating-from-mobilepay-helper) before you remove the old app. When you remove it from Windows, **do not choose to delete the data of the app** (“Delete the application data”): the new version uses the same data.
+
+All data is saved only on your own computer. The [user guide](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/user-guide.md) explains every tool step by step. You can also open it in the app.

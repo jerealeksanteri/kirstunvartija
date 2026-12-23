@@ -135,6 +135,7 @@ Use an isolated build instead:
 - **The database in the guide:** "Tietosuoja" / "Privacy" names the folder on every system and says that the database and its copy contain names.
 - **The names:** the guides, `index.html`, the app's sources (except comments in `src/domain/bookkeeping/`) and the wiki use the present names. A guide may use the old app name only in its update section, and the wiki only as "MobilePay Helper 1.2.0".
 - **Updating from MobilePay Helper 1.2.0:** the values installed copies depend on ([Build and release](Build-and-Release.md#values-that-must-not-change)) the warning about deleting the data, which both guides and the release notes must give before they tell the user to remove the old app, and the separate tag name of a manual test build.
+- **The release notes:** they end with the section `In English`, which has every file type of the Finnish download table, the first launch and a link to the English guide.
 - **The wiki:**
   - exactly the planned pages exist, and `Home.md` starts with the overwrite warning;
   - every `Page.md` / `Page.md#anchor` / `#anchor` link resolves to a page and a heading slug, and every `images/…` file exists;

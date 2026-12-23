@@ -95,4 +95,4 @@ In [`index.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main
 - `keeps the gate open when the incomplete period is not on the statement`
 - `has no attachments while the gate is closed`
 
-A new blocking condition needs: its reason on the match (or in `bookkeep()`), a test here, the message in the user guide and its fragment in `MESSAGES` ([Development](Development.md#user-facing-messages)).
+A new blocking condition needs: its reason on the match (or in `bookkeep()`), a test here, the message in both user guides and its pair of fragments in `MESSAGES` ([Development](Development.md#user-facing-messages)).

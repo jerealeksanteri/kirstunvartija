@@ -10,10 +10,11 @@ package.json                Version (single source), scripts, exact-pinned marke
 vite.config.ts              Relative base './', dev port 5173, Vitest config (node environment)
 LICENSE                     MIT
 docs/
-  kayttoohje.md             Finnish user guide; bundled into the app and shown at #/ohje
+  kayttoohje.md             User guide in Finnish
+  user-guide.md             User guide in English; both are bundled into the app, which shows the one in the chosen language at #/ohje
   wiki/                     This wiki (published to the GitHub wiki)
   superpowers/specs/        Design specs (Finnish); plans/ holds the implementation plans
-public/ohje/                Screenshots used by the guide (invented data only)
+public/ohje/                Screenshots of the Finnish guide, and of the English one in en/ (invented data only)
 scripts/help-fixtures.ts    Writes invented files for the guide's screenshots
 src/
   main.ts                   Entry point: chooses the language, opens the data, shows the app or the start-up error
@@ -106,7 +107,7 @@ Everything that decides something lives in [`src/domain/`](https://github.com/je
 
 [`src/ui/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src/ui) only renders those objects and wires events. The UI never computes a sum or a status itself. One deliberate exception: the UI decides which strings are hidden in print (`.bk-private`), because that is presentation.
 
-User-facing text is in Finnish and English in `src/texts/` ([Texts](#texts)); the domain modules still decide which message applies, and return it ready. Every user-facing message is also explained in the user guide, and [`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) checks that (see [Development](Development.md)).
+User-facing text is in Finnish and English in `src/texts/` ([Texts](#texts)); the domain modules still decide which message applies, and return it ready. Every user-facing message is also explained in the user guide of both languages, and [`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) checks that (see [Development](Development.md)).
 
 ## Data flow in Kirjanpito
 
@@ -253,7 +254,7 @@ In a browser there is no database. [`preview.ts`](https://github.com/jerealeksan
 
 Without stored settings (first launch: the database has no settings row), every route shows the settings view in setup mode, and the top bar hides the Settings and guide links. Saving the settings goes to `#/`. When the data could not be opened, no route is shown at all, only `start-view`. Stored settings that cannot be read or no longer validate are such a failure too ([Settings](Settings.md#reading-stored-or-imported-values)).
 
-The user guide is [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md), imported with Vite's `?raw` and rendered by [`ui/help/render.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/help/render.ts) with `marked` (pinned exactly). `headingSlug` follows GitHub's anchor rule, so `[x](#heading)` works on GitHub and becomes `#/ohje/heading` in the app; `../public/ohje/x.png` becomes `ohje/x.png`; a blockquote becomes a notice box; external links open in the system browser.
+The user guide has two files, [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md) in Finnish and [`docs/user-guide.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/user-guide.md) in English. [`ui/help/guides.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/help/guides.ts) imports both with Vite's `?raw` and gives the one in the chosen language. The routes are the same in both languages, but a heading slug belongs to one of the guides: the "Ohje" links of the views read theirs from the texts (`guideHref`), and an unknown slug opens the guide from the beginning. The guide is rendered by [`ui/help/render.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/help/render.ts) with `marked` (pinned exactly). `headingSlug` follows GitHub's anchor rule, so `[x](#heading)` works on GitHub and becomes `#/ohje/heading` in the app; `../public/ohje/x.png` becomes `ohje/x.png`, and the English `../public/ohje/en/x.png` becomes `ohje/en/x.png`; a blockquote becomes a notice box; external links open in the system browser.
 
 ## Tauri shell and platform differences
 
