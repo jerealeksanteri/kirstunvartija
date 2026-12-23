@@ -173,6 +173,54 @@ describe('reading and writing', () => {
   });
 });
 
+/** The reply to a commit can be lost, and then the queue writes the same batch again. */
+describe('a batch that runs twice', () => {
+  async function twice(prev: AppData, next: AppData): Promise<void> {
+    const batch = diffStatements(prev, next);
+    await db.batch(batch);
+    await db.batch(batch);
+    expect(await loadAll(db)).toEqual(next);
+  }
+
+  it('writes the first data', async () => {
+    await twice(emptyData(), full);
+  });
+
+  it('changes, adds and removes something in every table', async () => {
+    await write();
+    const [first, second] = full.taxman.decisions.e27!;
+    const prev: AppData = {
+      ...full,
+      used: [...full.used, { paymentId: 'mp#old', eventId: 'e27' }],
+      taxman: {
+        version: 1,
+        decisions: { ...full.taxman.decisions, e26: [first!] },
+        mappings: { ...full.taxman.mappings, e26: full.taxman.mappings.e27! },
+      },
+    };
+    await db.batch(diffStatements(full, prev));
+    const e28 = { id: 'e28', reference: '2011', name: 'Vuosijuhla', start: '2027-02-01', due: '', status: 'unchecked' } as const;
+    await twice(prev, {
+      settings: { ...settings, accent: 'sininen' },
+      // 1847 goes, 1834 changes, 2011 comes.
+      refs: [{ ...full.refs[0]!, name: 'Uusi' }, { reference: '2011', name: 'Juhlat', archived: false }],
+      // e26 goes, e27 changes, e28 comes.
+      events: [{ ...full.events[1]!, name: 'Sitsit' }, e28],
+      // l1 and l3 go, l2 changes, l5 comes.
+      links: [link('l5', { eventId: 'e28', savedAt: 50 }), full.links[0]!, { ...full.links[2]!, amountCents: 2000 }],
+      taxman: {
+        version: 1,
+        decisions: { e27: [second!], e28: [first!] },
+        mappings: {
+          e27: { ...full.taxman.mappings.e27!, pricesConfirmed: true },
+          e28: full.taxman.mappings.e27!,
+        },
+      },
+      used: [{ paymentId: 'mp#new', eventId: 'e28' }],
+    });
+  });
+});
+
 describe('migrated data', () => {
   const old = (id: string, over: Record<string, unknown> = {}) => ({
     id,

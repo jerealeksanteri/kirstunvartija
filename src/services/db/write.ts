@@ -27,10 +27,11 @@ const usedKey = (u: UsedPayment): string => JSON.stringify([u.paymentId, u.event
 const remove = (table: string, column: string, keys: readonly string[]): Statement[] =>
   keys.map((key) => ({ sql: `DELETE FROM ${table} WHERE ${column} = ?`, params: [key] }));
 
-/** Never INSERT OR REPLACE: replacing a row deletes it first, and with it everything that cascades from it. */
+/** `key` lists the primary key columns. Never INSERT OR REPLACE: replacing a row deletes it first, and with it everything that cascades from it. */
 function upsert(table: string, key: string, row: Readonly<Record<string, SqlValue>>): Statement {
   const columns = Object.keys(row);
-  const set = columns.filter((c) => c !== key).map((c) => `${c} = excluded.${c}`);
+  const keys = key.split(', ');
+  const set = columns.filter((c) => !keys.includes(c)).map((c) => `${c} = excluded.${c}`);
   return {
     sql: `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')}) ON CONFLICT (${key}) DO UPDATE SET ${set.join(', ')}`,
     params: Object.values(row),
@@ -55,16 +56,13 @@ const linkRow = (l: LinkItem) => ({
   saved_at: l.savedAt,
 });
 
-const insertDecision = (eventId: string, d: Decision, position: number): Statement => ({
-  sql: 'INSERT INTO decisions (event_id, position, type, payment_id, registrant_id, note) VALUES (?, ?, ?, ?, ?, ?)',
-  params: [
-    eventId,
-    position,
-    d.type,
-    'paymentId' in d ? d.paymentId : null,
-    'registrantId' in d ? d.registrantId : null,
-    'note' in d ? d.note : null,
-  ],
+const decisionRow = (eventId: string, d: Decision, position: number) => ({
+  event_id: eventId,
+  position,
+  type: d.type,
+  payment_id: 'paymentId' in d ? d.paymentId : null,
+  registrant_id: 'registrantId' in d ? d.registrantId : null,
+  note: 'note' in d ? d.note : null,
 });
 
 /**
@@ -77,7 +75,10 @@ const wellFormed = (statements: readonly Statement[]): Statement[] =>
     ...(params && { params: params.map((p) => (typeof p === 'string' ? p.replace(/\p{Surrogate}/gu, '\ufffd') : p)) }),
   }));
 
-/** The statements that turn the stored `prev` into `next`, for one batch. */
+/**
+ * The statements that turn the stored `prev` into `next`, for one batch. The batch is safe to run twice: if the reply
+ * to a commit is lost, the queue writes it again.
+ */
 export function diffStatements(prev: AppData, next: AppData): Statement[] {
   const refs = compare(keyed(prev.refs, (r) => r.reference), keyed(next.refs, (r) => r.reference));
   const events = compare(keyed(prev.events, (e) => e.id), keyed(next.events, (e) => e.id));
@@ -109,10 +110,10 @@ export function diffStatements(prev: AppData, next: AppData): Statement[] {
     ...refs.written.map(([, r]) => upsert('standard_refs', 'reference', refRow(r))),
     ...events.written.map(([, e]) => upsert('events', 'id', eventRow(e))),
     ...links.written.map(([, l]) => upsert('links', 'id', linkRow(l))),
-    ...decisions.written.flatMap(([id, list]) => list.map((d, position) => insertDecision(id, d, position))),
+    ...decisions.written.flatMap(([id, list]) => list.map((d, position) => upsert('decisions', 'event_id, position', decisionRow(id, d, position)))),
     ...mappings.written.map(([id, m]) => upsert('mappings', 'event_id', { event_id: id, json: JSON.stringify(m) })),
     ...used.written.map(([, u]): Statement => ({
-      sql: 'INSERT INTO used_payments (payment_id, event_id) VALUES (?, ?)',
+      sql: 'INSERT INTO used_payments (payment_id, event_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
       params: [u.paymentId, u.eventId],
     })),
     // References last: until the updates above, links and events may still point to a removed one.
