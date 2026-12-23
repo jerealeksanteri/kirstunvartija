@@ -8,6 +8,7 @@ import page from '../index.html?raw';
 import releaseWorkflow from '../.github/workflows/release.yml?raw';
 import capabilities from '../src-tauri/capabilities/default.json?raw';
 import tauriConf from '../src-tauri/tauri.conf.json?raw';
+import { GUIDE_URL } from './config';
 import { headingSlug } from './ui/help/render';
 
 const appSources = import.meta.glob<string>(['./**/*.ts', '!./**/*.test.ts', '!./domain/bookkeeping/**'], { query: '?raw', import: 'default', eager: true });
@@ -118,6 +119,7 @@ const MESSAGES: readonly string[] = [
   'Tietokantaa ei löydy',
   'Sovellusta ei voitu käynnistää',
   'Aloitetaanko alusta',
+  'Avaa käyttöohje selaimessa',
   'Muutoksia ei voitu tallentaa',
   'Esikatselu – tietoja ei tallenneta',
   // The move from an older version (src/domain/legacy/migrate.ts)
@@ -327,6 +329,12 @@ describe('docs/kayttoohje.md', () => {
     expect(urls.length).toBeGreaterThan(0);
     expect(urls.filter((url) => !allowed.some((a) => url.startsWith(a)))).toEqual([]);
     expect(allowed).toContain(REPO_URL);
+  });
+
+  it('is where the start-up error page opens it, at the section on a damaged or missing database', () => {
+    const [address, id] = GUIDE_URL.split('#');
+    expect(address).toBe(`${REPO_URL}blob/main/docs/kayttoohje.md`);
+    expect(headings(guide).map((h) => headingSlug(h)).filter((slug) => slug === id)).toEqual(['tietokanta-on-vioittunut-tai-kadonnut']);
   });
 
   it('has working internal links and images', () => {

@@ -1,8 +1,11 @@
 /** The page that is shown instead of the app when the database could not be opened. */
 
+import { GUIDE_URL } from '../config';
+import { openExternal } from '../services/platform';
 import type { StartChoice, StartFailure } from '../services/startup';
 import { askConfirm } from './confirm';
 import { byId, el } from './dom';
+import { toast } from './toast';
 
 export interface FailureText {
   readonly title: string;
@@ -68,6 +71,15 @@ export function createChooser(deps: {
   };
 }
 
+/** The app's own guide cannot be shown on this page. Opens it in the browser, and starts nothing in the app. */
+export async function openGuide(deps: { open(url: string): Promise<void>; failed(): void }): Promise<void> {
+  try {
+    await deps.open(GUIDE_URL);
+  } catch {
+    deps.failed();
+  }
+}
+
 export interface StartView {
   show(f: StartFailure): void;
   /** The app itself failed after its data was opened. */
@@ -75,7 +87,10 @@ export interface StartView {
   hide(): void;
 }
 
-/** The buttons stay disabled from a choice until the next `show`: two starts must never run at the same time. */
+/**
+ * The buttons of the choices stay disabled from a choice until the next `show`: two starts must never run at the same
+ * time. The guide's button is not one of them, so it always works.
+ */
 export function createStartView(onChoice: (choice: StartChoice) => void): StartView {
   const view = byId('start-view');
 
@@ -94,10 +109,17 @@ export function createStartView(onChoice: (choice: StartChoice) => void): StartV
       });
       return b;
     });
+    const guide = el('button', { className: 'btn btn--secondary', text: 'Avaa käyttöohje selaimessa', attrs: { type: 'button' } });
+    guide.addEventListener('click', () => void openGuide({
+      open: openExternal,
+      failed: () => toast('Linkkiä ei voitu avata. Kopioi se ja avaa selaimessa.', { tone: 'error' }),
+    }));
     view.replaceChildren(
       el('div', { className: 'page-head' }, [el('h1', { text: title, attrs: { id: 'start-title' } })]),
       el('div', { className: 'start-text' }, text.split('\n').filter(Boolean).map((line) => el('p', { text: line }))),
-      el('div', { className: 'toolbar' }, buttons),
+      el('div', { className: 'toolbar' }, [...buttons, guide]),
+      // Also as text, for the case that the browser cannot be opened from here.
+      el('div', { className: 'start-text' }, [el('p', { text: `Käyttöohje: ${GUIDE_URL}` })]),
     );
     view.hidden = false;
     view.focus();

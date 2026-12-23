@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StartFailure } from '../services/startup';
-import { createChooser, describeCrash, describeFailure } from './start-view';
+import { GUIDE_URL } from '../config';
+import { createChooser, describeCrash, describeFailure, openGuide } from './start-view';
 
 const PATH = '/Users/testi/kirstunvartija.db';
 const failure = (kind: StartFailure['kind'], over: Partial<StartFailure> = {}): StartFailure => ({
@@ -64,6 +65,16 @@ describe('describeCrash', () => {
       actions: [],
     });
     expect(describeCrash('').text).toBe('Sulje sovellus ja avaa se uudelleen.');
+  });
+});
+
+describe('openGuide', () => {
+  it("opens the guide's address, and tells only when that fails", async () => {
+    const log: string[] = [];
+    await openGuide({ open: async (url) => void log.push(url), failed: () => log.push('failed') });
+    expect(log).toEqual([GUIDE_URL]);
+    await openGuide({ open: () => Promise.reject(new Error('no browser')), failed: () => log.push('failed') });
+    expect(log).toEqual([GUIDE_URL, 'failed']);
   });
 });
 

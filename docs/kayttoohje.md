@@ -952,7 +952,7 @@ Maksuvalvonta-osion viestit on selitetty kohdassa [Maksuvalvonnan asetukset](#ma
 
 ### Käynnistyksen ja tallennuksen viestit
 
-Jos sovellus ei saa tietojasi auki, se näyttää valikon sijaan sivun, jolla on viestin lisäksi tietokannan paikka (Tiedosto) ja virheen syy (Syy). Kopioi ne mukaan, jos pyydät apua.
+Jos sovellus ei saa tietojasi auki, se näyttää valikon sijaan sivun, jolla on viestin lisäksi tietokannan paikka (Tiedosto) ja virheen syy (Syy). Kopioi ne mukaan, jos pyydät apua. Sovelluksen omaa ohjetta ei voi avata siltä sivulta, mutta painike **Avaa käyttöohje selaimessa** avaa saman ohjeen verkossa.
 
 | Viesti | Mitä se tarkoittaa | Mitä teet |
 |---|---|---|
@@ -963,6 +963,7 @@ Jos sovellus ei saa tietojasi auki, se näyttää valikon sijaan sivun, jolla on
 | ”Tietokantaa ei löydy, vaikka se on ollut tällä koneella.” | Tiedosto, jossa tietosi olivat, on poistettu tai siirretty. | Jos sinulla on varmuuskopio, sulje sovellus, kopioi tiedosto näkyvään paikkaan ja avaa sovellus uudelleen. Jos siirsit tiedoston itse, siirrä se takaisin ja valitse **Yritä uudelleen**. **Palauta vanhat asetukset ja linkit** hakee tiedot, jotka jäivät aiemmasta versiosta. Painike näkyy vain, jos niitä on. Katso [Tietokanta on vioittunut tai kadonnut](#tietokanta-on-vioittunut-tai-kadonnut). |
 | ”Sovellusta ei voitu käynnistää. Sulje sovellus ja avaa se uudelleen.” | Tietosi saatiin auki, mutta sovelluksessa tapahtui virhe ennen kuin se näkyi. | Sulje sovellus ja avaa se uudelleen. Jos viesti tulee uudelleen, asenna uusin versio tai ilmoita virheestä. |
 | ”Aloitetaanko alusta? Sovellus luo uuden tyhjän tietokannan.” | Vahvistus painikkeelle **Aloita alusta**. | Vahvista vain, jos tietoja ei saa takaisin. Annat silloin asetukset, vakioviitteet ja linkit uudelleen. |
+| ”Avaa käyttöohje selaimessa” | Painike avaa tämän ohjeen selaimeen kohdasta [Tietokanta on vioittunut tai kadonnut](#tietokanta-on-vioittunut-tai-kadonnut). Se ei muuta tietojasi eikä käynnistä mitään. Tarvitset verkkoyhteyden. | Jos selain ei avaudu, kopioi painikkeen alla näkyvä osoite ja liitä se selaimeen. |
 | ”Muutoksia ei voitu tallentaa. Älä sulje sovellusta, ennen kuin tallennus onnistuu.” | Viimeisimmät muutokset ovat vasta sovelluksen muistissa. Ne katoavat, jos suljet sovelluksen. | Valitse **Yritä uudelleen**. Jos se ei auta, tarkista, että levyllä on tilaa. Viesti katoaa, kun kaikki on tallennettu. |
 | ”Esikatselu – tietoja ei tallenneta.” | Käytät sovellusta selaimessa. Tiedot katoavat, kun suljet välilehden. | Käytä työpöytäsovellusta, kun haluat säilyttää tiedot. |
 
@@ -1384,6 +1385,6 @@ Kansion saat auki näin:
 3. Kopioi varmuuskopio kansioon nimellä `kirstunvartija.db`.
 4. Avaa sovellus ja tarkista, että tiedot ovat oikein. Poista sitten siirtämäsi vanha tiedosto, koska siinäkin voi olla nimiä.
 
-**Jos sovellus ei käynnisty,** tätä ohjetta ei voi avata virhesivulta. Sivulla itsellään lukee, mikä on vikana, ja yleensä myös tietokannan polku (Tiedosto) ja syy (Syy). Jos tietokantaa ei löydy, sivulla on myös lyhyt ohje varmuuskopion palauttamiseen. Kirjoita polku muistiin, ennen kuin suljet sovelluksen.
+**Jos sovellus ei käynnisty,** avaa tämä ohje virhesivun painikkeella **Avaa käyttöohje selaimessa** tai kopioi selaimeen painikkeen alla näkyvä osoite. Sivulla itsellään lukee, mikä on vikana, ja yleensä myös tietokannan polku (Tiedosto) ja syy (Syy). Jos tietokantaa ei löydy, sivulla on myös lyhyt ohje varmuuskopion palauttamiseen. Kirjoita polku muistiin, ennen kuin suljet sovelluksen.
 
 **Näin siirrät kaiken toiselle koneelle:** asenna uudelle koneelle sama tai uudempi versio, avaa se kerran ja sulje se. Palauta sitten kopio uudelle koneelle samalla tavalla. Jos päätöksiä ei ole kesken, helpompi tapa on **Vie tiedot** ja **Tuo tiedot**.
