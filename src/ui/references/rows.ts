@@ -48,6 +48,7 @@ export function deletionQuestion(title: string, counts: ReturnType<typeof deleti
     counts.links > 0 && linkCount(counts.links),
     counts.decisions > 0 && plural(counts.decisions, 'päätös', 'päätöstä'),
     counts.used > 0 && plural(counts.used, 'käytetyn maksun tunniste', 'käytetyn maksun tunnistetta'),
+    counts.debts > 0 && plural(counts.debts, 'perintätapaus', 'perintätapausta'),
   ].filter((part) => part !== false);
   const list = [counted.slice(0, -1).join(', '), ...counted.slice(-1)].filter(Boolean).join(' ja ');
   const all = [list, counts.mapping ? 'ilmoittautumisten mäppäys' : ''].filter(Boolean).join(' sekä ');

@@ -1,5 +1,6 @@
 import type { EventItem, EventStatus, LinkItem, StandardRef } from '../../domain/catalogue';
 import type { AppData, UsedPayment } from '../../domain/data';
+import type { ContactType, Debt, DebtContact } from '../../domain/debts';
 import { parseSettings, validateSettings, type Settings } from '../../domain/settings';
 import { compareRefs } from '../../domain/taxman/references';
 import { parseState, type TaxmanState } from '../../domain/taxman/store';
@@ -59,6 +60,24 @@ async function loadTaxman(db: Db): Promise<TaxmanState> {
   return state;
 }
 
+async function loadDebts(db: Db): Promise<Debt[]> {
+  const contacts: Record<string, DebtContact[]> = {};
+  for (const row of await db.select('SELECT * FROM debt_contacts ORDER BY debt_id, position')) {
+    (contacts[text(row, 'debt_id')] ??= []).push({ date: text(row, 'date'), type: text(row, 'type') as ContactType });
+  }
+  return (await db.select('SELECT * FROM debts ORDER BY rowid')).map((r) => ({
+    id: text(r, 'id'),
+    eventId: text(r, 'event_id'),
+    registrantId: text(r, 'registrant_id'),
+    name: text(r, 'name'),
+    email: text(r, 'email'),
+    amountCents: int(r, 'amount_cents'),
+    note: text(r, 'note'),
+    created: text(r, 'created'),
+    contacts: contacts[text(r, 'id')] ?? [],
+  }));
+}
+
 /** Throws when a row cannot be read: losing it silently would look like it never existed. */
 export async function loadAll(db: Db): Promise<AppData> {
   const refs: StandardRef[] = (await db.select('SELECT * FROM standard_refs'))
@@ -86,7 +105,7 @@ export async function loadAll(db: Db): Promise<AppData> {
   }));
   const used: UsedPayment[] = (await db.select('SELECT * FROM used_payments ORDER BY rowid'))
     .map((r) => ({ paymentId: text(r, 'payment_id'), eventId: text(r, 'event_id') }));
-  return { settings: await loadSettings(db), refs, events, links, taxman: await loadTaxman(db), used };
+  return { settings: await loadSettings(db), refs, events, links, taxman: await loadTaxman(db), used, debts: await loadDebts(db) };
 }
 
 export async function readMeta(db: Db, key: string): Promise<string | null> {

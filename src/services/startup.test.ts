@@ -216,6 +216,7 @@ describe('startup states', () => {
       ],
       taxman: { version: 1, decisions: { new2: [assign, resolve] }, mappings: { new2: mapping } },
       used: [],
+      debts: [],
     });
     expect(await mac.withFile(loadAll)).toEqual(dataOf(r));
     expect(mac.items.has(TAXMAN)).toBe(false);
@@ -375,17 +376,21 @@ describe('startup states', () => {
   });
 });
 
+/** A new file gets one batch for each schema version; the batch with the rows is the next one. */
+const ROWS = SCHEMA_VERSION + 1;
+
 const POINTS = {
   'opening the file': 'select 0',
   'creating the schema': 'batch 1',
+  'finishing the schema': `batch ${SCHEMA_VERSION}`,
   'reading the old data': 'read',
-  'writing the rows': 'batch 2',
-  'reading the counts back': 'select 2',
-  'marking it done': 'batch 3',
-  'loading the finished data': 'select 3',
+  'writing the rows': `batch ${ROWS}`,
+  'reading the counts back': `select ${ROWS}`,
+  'marking it done': `batch ${ROWS + 1}`,
+  'loading the finished data': `select ${ROWS + 1}`,
   'writing the marker': 'setMarker',
   'removing the old decisions': 'removeTaxman',
-  'marking the cleanup done': 'batch 4',
+  'marking the cleanup done': `batch ${ROWS + 2}`,
 };
 const cases = Object.entries(POINTS).flatMap(([point, step]) =>
   (['before', 'after'] as const).map((when) => [when, point, step] as const));
@@ -480,7 +485,7 @@ describe('interrupted migration', () => {
       mac.tamper = (n, statements) => {
         // The last row of the table never arrives.
         const lost = statements.filter((s) => s.sql.startsWith(`INSERT INTO ${table} `)).at(-1);
-        return n === 2 ? statements.filter((s) => s !== lost) : statements;
+        return n === ROWS ? statements.filter((s) => s !== lost) : statements;
       };
       expect(await mac.start()).toMatchObject({ ok: false, failure: { kind: 'migration', path: mac.file, canRestore: false } });
       expect(oldData()).toEqual(before);
@@ -500,7 +505,7 @@ describe('interrupted migration', () => {
 
   describe('a failed move tells whether there was old data to move', () => {
     const failed = async (choice?: StartChoice) => {
-      mac.stop = { step: 'batch 2', when: 'after' };
+      mac.stop = { step: `batch ${ROWS}`, when: 'after' };
       const r = await mac.start(choice);
       mac.stop = null;
       return r.ok ? null : { kind: r.failure.kind, oldData: r.failure.oldData };
@@ -529,7 +534,7 @@ describe('interrupted migration', () => {
   });
 
   it('a half-written database is emptied before the next try', async () => {
-    mac.stop = { step: 'batch 2', when: 'after' };
+    mac.stop = { step: `batch ${ROWS}`, when: 'after' };
     expect(await mac.start()).toMatchObject({ ok: false, failure: { kind: 'migration' } });
     expect((await mac.withFile(loadAll)).links).toHaveLength(3);
     // The old app is used once more, and one of its links is deleted.
@@ -542,7 +547,7 @@ describe('interrupted migration', () => {
 
   describe('stopped after the rows were written, and then the old data is gone', () => {
     async function stopAndEmpty(choice?: StartChoice): Promise<AppData> {
-      mac.stop = { step: 'batch 2', when: 'after' };
+      mac.stop = { step: `batch ${ROWS}`, when: 'after' };
       expect(await mac.start(choice)).toMatchObject({ ok: false, failure: { kind: 'migration' } });
       mac.stop = null;
       for (const key of [SETTINGS, LINKS, TAXMAN]) mac.items.delete(key);
@@ -598,7 +603,7 @@ describe('interrupted migration', () => {
 
   it('a first launch stopped after the row batch is still a first launch', async () => {
     mac = computer({});
-    mac.stop = { step: 'batch 2', when: 'after' };
+    mac.stop = { step: `batch ${ROWS}`, when: 'after' };
     expect((await mac.start()).ok).toBe(false);
     expect(await mac.meta('migration')).toBe('pending');
     mac.stop = null;
@@ -725,7 +730,7 @@ describe('choices after a missing database', () => {
     expect(oldData()).toEqual(before);
   });
 
-  it.each(['batch 1', 'batch 2', 'select 2', 'batch 3'])('interrupted fresh start (%s): still missing on the next start, with the same choices', async (step) => {
+  it.each(['batch 1', `batch ${ROWS}`, `select ${ROWS}`, `batch ${ROWS + 1}`])('interrupted fresh start (%s): still missing on the next start, with the same choices', async (step) => {
     await lose();
     const before = oldData();
     mac.stop = { step, when: 'before' };
@@ -738,7 +743,7 @@ describe('choices after a missing database', () => {
 
   it('interrupted restore: still missing on the next start, and it can be done again', async () => {
     await lose();
-    mac.stop = { step: 'batch 2', when: 'after' };
+    mac.stop = { step: `batch ${ROWS}`, when: 'after' };
     expect(await mac.start('restore')).toMatchObject({ ok: false, failure: { kind: 'migration' } });
     mac.stop = null;
     expect(await mac.start()).toMatchObject({ ok: false, failure: { kind: 'missing', canRestore: true } });

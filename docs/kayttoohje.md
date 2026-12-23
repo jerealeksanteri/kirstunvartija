@@ -243,7 +243,7 @@ Saat vakioviitteen takaisin käyttöön, kun avaat kohdan **Arkistoidut** ja val
 
 ### Poistaminen
 
-- **Tapahtuma:** valitse tapahtuman kohdalta **Poista**. Samalla poistetaan tapahtuman linkit, Maksuvalvonnan päätökset, käytettyjen maksujen tunnisteet ja ilmoittautumisten mäppäys. Sovellus kertoo määrät ja kysyy ensin vahvistuksen. Poistoa ei voi perua.
+- **Tapahtuma:** valitse tapahtuman kohdalta **Poista**. Samalla poistetaan tapahtuman linkit, Maksuvalvonnan päätökset, käytettyjen maksujen tunnisteet, perintätapaukset ja ilmoittautumisten mäppäys. Sovellus kertoo määrät ja kysyy ensin vahvistuksen. Poistoa ei voi perua.
 - **Vakioviite:** valitse **Muokkaa** ja **Poista**. Voit poistaa vain vakioviitteen, jolla ei ole tapahtumia eikä linkkejä. Muut voit arkistoida.
 
 Tapahtuman poistaminen ei mitätöi jo lähetettyjä linkkejä. Niillä voi yhä maksaa.
@@ -1015,7 +1015,7 @@ Kun avaat uuden version ensimmäisen kerran, sivun yläosassa kerrotaan, mitä a
 | ”Numeroa ei voi muuttaa, kun viitteellä on tapahtumia tai linkkejä.” | Numero on jo tapahtumilla tai lähetetyissä linkeissä. | Lisää oikea numero uutena vakioviitteenä ja arkistoi tämä. |
 | ”Vakioviitettä ei voi poistaa, kun sillä on tapahtumia tai linkkejä. Arkistoi se.” | Tapahtumat ja linkit jäisivät ilman vakioviitettä. | Valitse **Arkistoi**. |
 | ”Poistetaanko vakioviite `<numero ja nimi>`? Tätä ei voi perua.” | Vahvistus vakioviitteen poistamiselle. | Vahvista, jos vakioviite on tarpeeton. |
-| ”Poistetaanko `<tapahtuma>`? Samalla poistetaan `<määrä>` linkkiä, `<määrä>` päätöstä ja `<määrä>` käytetyn maksun tunnistetta sekä ilmoittautumisten mäppäys. Tätä ei voi perua.” | Vahvistus tapahtuman poistamiselle. Viestissä mainitaan vain ne tiedot, joita tapahtumalla on. | Vahvista vain, jos et enää tarvitse tapahtumaa etkä sen linkkejä. |
+| ”Poistetaanko `<tapahtuma>`? Samalla poistetaan `<määrä>` linkkiä, `<määrä>` päätöstä, `<määrä>` käytetyn maksun tunnistetta ja `<määrä>` perintätapausta sekä ilmoittautumisten mäppäys. Tätä ei voi perua.” | Vahvistus tapahtuman poistamiselle. Viestissä mainitaan vain ne tiedot, joita tapahtumalla on. | Vahvista vain, jos et enää tarvitse tapahtumaa etkä sen linkkejä. |
 | ”Arkistoitu: `<vakioviite>`”, ”Palautettu: `<vakioviite>`” tai ”Poistettu: `<nimi>`” | Muutos on tehty. | Ei vaadi toimia. |
 
 #### Tapahtuman lisääminen ja muokkaaminen

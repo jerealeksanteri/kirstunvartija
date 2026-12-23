@@ -62,10 +62,10 @@ describe('texts of a row', () => {
 });
 
 describe('deletionQuestion', () => {
-  const none = { links: 0, decisions: 0, used: 0, mapping: false };
+  const none = { links: 0, decisions: 0, used: 0, debts: 0, mapping: false };
 
   it('tells everything that goes with the event', () => {
-    expect(deletionQuestion('Sitsit', { links: 2, decisions: 3, used: 4, mapping: true })).toBe(
+    expect(deletionQuestion('Sitsit', { links: 2, decisions: 3, used: 4, debts: 0, mapping: true })).toBe(
       'Poistetaanko Sitsit? Samalla poistetaan 2 linkkiä, 3 päätöstä ja 4 käytetyn maksun tunnistetta sekä ilmoittautumisten mäppäys. Tätä ei voi perua.',
     );
   });
@@ -78,6 +78,15 @@ describe('deletionQuestion', () => {
     [{ mapping: true }, 'Samalla poistetaan ilmoittautumisten mäppäys.'],
   ])('leaves out what there is none of: %j', (counts, middle) => {
     expect(deletionQuestion('Sitsit', { ...none, ...counts })).toBe(`Poistetaanko Sitsit? ${middle} Tätä ei voi perua.`);
+  });
+
+  it.each([
+    [1, '1 perintätapaus'],
+    [2, '2 perintätapausta'],
+  ])('counts %i collection cases', (debts, part) => {
+    expect(deletionQuestion('Sitsit', { ...none, links: 1, debts })).toBe(
+      `Poistetaanko Sitsit? Samalla poistetaan 1 linkki ja ${part}. Tätä ei voi perua.`,
+    );
   });
 
   it('is short when nothing goes with the event', () => {

@@ -1,11 +1,12 @@
 import type { EventItem, LinkItem, StandardRef } from '../../domain/catalogue';
 import type { AppData, UsedPayment } from '../../domain/data';
+import type { Debt, DebtContact } from '../../domain/debts';
 import { wellFormedText } from '../../domain/format';
 import type { Decision } from '../../domain/taxman/store';
 import type { SqlValue, Statement } from './types';
 
 /** Children before parents. */
-const TABLES = ['used_payments', 'mappings', 'decisions', 'links', 'events', 'standard_refs', 'settings', 'meta'];
+const TABLES = ['debt_contacts', 'debts', 'used_payments', 'mappings', 'decisions', 'links', 'events', 'standard_refs', 'settings', 'meta'];
 
 interface Changes<T> {
   readonly removed: string[];
@@ -66,6 +67,23 @@ const decisionRow = (eventId: string, d: Decision, position: number) => ({
   note: 'note' in d ? d.note : null,
 });
 
+const debtRow = (d: Omit<Debt, 'contacts'>) => ({
+  id: d.id,
+  event_id: d.eventId,
+  registrant_id: d.registrantId,
+  name: d.name,
+  email: d.email,
+  amount_cents: d.amountCents,
+  note: d.note,
+  created: d.created,
+});
+
+const contactRow = (debtId: string, c: DebtContact, position: number) =>
+  ({ debt_id: debtId, position, date: c.date, type: c.type });
+
+const debtRows = (list: readonly Debt[]) => keyed(list.map(({ contacts: _, ...d }) => d), (d) => d.id);
+const contactLists = (list: readonly Debt[]): [string, readonly DebtContact[]][] => list.map((d) => [d.id, d.contacts]);
+
 /** Every statement made here goes through this. */
 const wellFormed = (statements: readonly Statement[]): Statement[] =>
   statements.map(({ sql, params }) => ({
@@ -85,14 +103,21 @@ export function diffStatements(prev: AppData, next: AppData): Statement[] {
   const mappings = compare(Object.entries(prev.taxman.mappings), Object.entries(next.taxman.mappings));
   const used = compare(keyed(prev.used, usedKey), keyed(next.used, usedKey));
 
+  const debts = compare(debtRows(prev.debts), debtRows(next.debts));
+  const contacts = compare(contactLists(prev.debts), contactLists(next.debts));
+
   const removedUsed = new Set(used.removed);
-  // A changed decision list is deleted and written again with new positions.
+  // A changed decision or contact list is deleted and written again with new positions.
   const staleLists = [...decisions.removed, ...decisions.written.map(([id]) => id)]
     .filter((id) => Object.hasOwn(prev.taxman.decisions, id));
+  const debtIds = new Set(prev.debts.map((d) => d.id));
+  const staleContacts = [...contacts.removed, ...contacts.written.map(([id]) => id)].filter((id) => debtIds.has(id));
   const settingsChanged = JSON.stringify(prev.settings) !== JSON.stringify(next.settings);
 
   return wellFormed([
     // Deletes, children first.
+    ...remove('debt_contacts', 'debt_id', staleContacts),
+    ...remove('debts', 'id', debts.removed),
     ...prev.used.filter((u) => removedUsed.has(usedKey(u))).map((u): Statement => ({
       sql: 'DELETE FROM used_payments WHERE payment_id = ? AND event_id = ?',
       params: [u.paymentId, u.eventId],
@@ -114,6 +139,8 @@ export function diffStatements(prev: AppData, next: AppData): Statement[] {
       sql: 'INSERT INTO used_payments (payment_id, event_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
       params: [u.paymentId, u.eventId],
     })),
+    ...debts.written.map(([, d]) => upsert('debts', 'id', debtRow(d))),
+    ...contacts.written.flatMap(([id, list]) => list.map((c, position) => upsert('debt_contacts', 'debt_id, position', contactRow(id, c, position)))),
     // References last: until the updates above, links and events may still point to a removed one.
     ...remove('standard_refs', 'reference', refs.removed),
   ]);

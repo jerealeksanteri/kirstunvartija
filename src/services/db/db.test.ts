@@ -64,6 +64,13 @@ const full: AppData = {
     },
   },
   used: [{ paymentId: 'mp#abc', eventId: 'e26' }],
+  debts: [
+    {
+      id: 'd1', eventId: 'e26', registrantId: 'matti@example.com', name: 'Matti Meikäläinen', email: 'matti@example.com',
+      amountCents: 1500, note: 'lupasi maksaa', created: '2027-01-02',
+      contacts: [{ date: '2027-01-03', type: 'reminder' }, { date: '2027-01-12', type: 'collection' }],
+    },
+  ],
 };
 
 let db: ReturnType<typeof openNodeDb>;
@@ -143,12 +150,26 @@ describe('reading and writing', () => {
       events: full.events.filter((e) => e.id !== 'e26'),
       links: full.links.map((l) => (l.id === 'l1' ? { ...l, eventId: 'e27' } : l)),
       used: [],
+      debts: [],
     });
   });
 
   it('a decision list is replaced as a whole and keeps its order', async () => {
     const decisions = [full.taxman.decisions.e27![1]!, { type: 'reject', paymentId: 'p2', registrantId: 'r3' }] as const;
     await changeTo({ ...full, taxman: { ...full.taxman, decisions: { e27: decisions } } });
+  });
+
+  it('a removed case leaves nothing in its tables', async () => {
+    await changeTo({ ...full, debts: [] });
+    for (const t of ['debts', 'debt_contacts']) expect(await db.select(`SELECT * FROM ${t}`)).toEqual([]);
+  });
+
+  it.each([
+    'UPDATE debts SET amount_cents = 0',
+    "UPDATE debt_contacts SET type = 'phone'",
+  ])('the database refuses %s', async (sql) => {
+    await write();
+    await expect(db.batch([{ sql }])).rejects.toThrow();
   });
 
   it('empties every table', async () => {
@@ -189,8 +210,13 @@ describe('a batch that runs twice', () => {
   it('changes, adds and removes something in every table', async () => {
     await write();
     const [first, second] = full.taxman.decisions.e27!;
+    const d2 = {
+      ...full.debts[0]!, id: 'd2', eventId: 'e27', registrantId: 'testi@example.com', name: 'Testi Asiakas',
+      email: 'testi@example.com', contacts: [{ date: '2027-01-04', type: 'other' }],
+    } as const;
     const prev: AppData = {
       ...full,
+      debts: [...full.debts, d2],
       used: [...full.used, { paymentId: 'mp#old', eventId: 'e27' }],
       taxman: {
         version: 1,
@@ -217,6 +243,11 @@ describe('a batch that runs twice', () => {
         },
       },
       used: [{ paymentId: 'mp#new', eventId: 'e28' }],
+      // d1 goes with its event, d2 changes, d3 comes.
+      debts: [
+        { ...d2, note: 'soitettu', contacts: [{ date: '2027-01-05', type: 'reminder' }, { date: '2027-01-20', type: 'collection' }] },
+        { ...full.debts[0]!, id: 'd3', eventId: 'e28' },
+      ],
     });
   });
 });
@@ -354,6 +385,16 @@ describe('schema', () => {
     expect(await userVersion(db)).toBe(SCHEMA_VERSION);
     expect(await loadAll(db)).toEqual(full);
     await expect(db.select('SELECT a FROM extra')).rejects.toThrow();
+  });
+
+  it('upgrades a version 1 database without touching its rows', async () => {
+    const old = openNodeDb();
+    await upgradeSchema(old, MIGRATIONS.slice(0, 1));
+    await old.batch(diffStatements(emptyData(), { ...full, debts: [] }));
+    await upgradeSchema(old);
+    expect(await userVersion(old)).toBe(2);
+    expect(await loadAll(old)).toEqual({ ...full, debts: [] });
+    old.close();
   });
 
   it('runs only the missing steps', async () => {

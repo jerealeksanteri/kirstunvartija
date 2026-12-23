@@ -199,15 +199,17 @@ export function deleteEvent(d: AppData, id: string): AppData {
     links: d.links.filter((l) => l.eventId !== id),
     taxman: { ...d.taxman, decisions, mappings },
     used: d.used.filter((u) => u.eventId !== id),
+    debts: d.debts.filter((c) => c.eventId !== id),
   };
 }
 
 /** What deleting the event would take with it, for the confirmation. */
-export function deletionCounts(d: AppData, id: string): { links: number; decisions: number; used: number; mapping: boolean } {
+export function deletionCounts(d: AppData, id: string): { links: number; decisions: number; used: number; debts: number; mapping: boolean } {
   return {
     links: d.links.filter((l) => l.eventId === id).length,
     decisions: decisionCount(d.taxman, id),
     used: d.used.filter((u) => u.eventId === id).length,
+    debts: d.debts.filter((c) => c.eventId === id).length,
     mapping: Object.hasOwn(d.taxman.mappings, id),
   };
 }

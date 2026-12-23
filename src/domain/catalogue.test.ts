@@ -45,6 +45,11 @@ const e27: EventItem = { ...e26, id: 'e27', start: '2027-11-01', due: '2027-11-3
 
 const mapping = { roles: {}, prices: {}, pricesConfirmed: false, suggested: {} };
 
+const debt = (id: string, eventId: string): AppData['debts'][number] => ({
+  id, eventId, registrantId: 'matti@example.com', name: 'Matti Meikäläinen', email: 'matti@example.com',
+  amountCents: 1500, note: '', created: '2027-01-02', contacts: [],
+});
+
 /** 1834 has two events, 1847 direct links, 1850 nothing. */
 const data: AppData = {
   ...emptyData(),
@@ -74,6 +79,7 @@ const data: AppData = {
     { paymentId: 'p4', eventId: 'e27' },
     { paymentId: 'p5', eventId: 'e27' },
   ],
+  debts: [debt('d1', 'e26'), debt('d2', 'e27')],
 };
 
 function ok<T>(outcome: Outcome<T>): T {
@@ -298,19 +304,20 @@ describe('saveEvent', () => {
 });
 
 describe('deleting an event', () => {
-  it('deleting an event deletes its links, decisions, mapping and used payments and nothing else', () => {
+  it('deleting an event deletes its links, decisions, mapping and used payments, its cases and nothing else', () => {
     expect(deleteEvent(data, 'e27')).toEqual({
       ...data,
       events: [e26],
       links: data.links.filter((l) => l.id !== 'l2'),
       taxman: { version: 1, decisions: { e26: data.taxman.decisions.e26 }, mappings: { e26: mapping } },
       used: [{ paymentId: 'p3', eventId: 'e26' }],
+      debts: [data.debts[0]],
     });
   });
 
   it('counts what goes with the event', () => {
-    expect(deletionCounts(data, 'e27')).toEqual({ links: 1, decisions: 1, used: 2, mapping: true });
-    expect(deletionCounts(data, 'nope')).toEqual({ links: 0, decisions: 0, used: 0, mapping: false });
+    expect(deletionCounts(data, 'e27')).toEqual({ links: 1, decisions: 1, used: 2, debts: 1, mapping: true });
+    expect(deletionCounts(data, 'nope')).toEqual({ links: 0, decisions: 0, used: 0, debts: 0, mapping: false });
   });
 });
 

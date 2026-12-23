@@ -19,8 +19,14 @@ const resolve = (p: { id: string }): Decision => ({ type: 'resolvePayment', paym
 describe('markChecked and reopenEvent', () => {
   it('changes the status and removes the decisions in one step, and nothing else', () => {
     const p = paid('2026-11-05');
-    const d = dataWith({ e26: [assign(p, 'matti')], e27: [assign({ id: 'x' }, 'liisa')] });
+    const debts = [{
+      id: 'd1', eventId: 'e26', registrantId: 'matti@example.com', name: 'Matti Meikäläinen', email: 'matti@example.com',
+      amountCents: 1500, note: '', created: '2027-01-02', contacts: [],
+    }];
+    const d = { ...dataWith({ e26: [assign(p, 'matti')], e27: [assign({ id: 'x' }, 'liisa')] }), debts };
     const done = markChecked(d, 'e26', new Map([[p.id, 'e26']]));
+    expect(done.debts).toBe(d.debts);
+    expect(reopenEvent(done, 'e26').debts).toBe(d.debts);
     expect(done).toEqual({
       ...d,
       events: [{ ...e26, status: 'checked' }, e27],

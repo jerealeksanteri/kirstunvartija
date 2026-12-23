@@ -164,6 +164,7 @@ const MESSAGES: readonly string[] = [
   'Vakioviitettä ei voi poistaa',
   'Poistetaanko vakioviite',
   'Samalla poistetaan',
+  'perintätapausta',
   'Tätä ei voi perua',
   'Arkistoitu: ',
   'Palautettu: ',
