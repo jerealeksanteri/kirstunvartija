@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_BOOKKEEPING } from '../domain/bookkeeping/settings';
 import { emptyData, type AppData } from '../domain/data';
+import { parseSettings, toSettingsFile, validateSettings } from '../domain/settings';
+import { defaultTaxman } from '../domain/taxman/settings';
+import { mergeCatalogue, parseCatalogue } from '../domain/transfer';
 import { openNodeDb } from './db/node';
 import { loadAll } from './db/read';
 import { upgradeSchema } from './db/schema';
@@ -56,6 +60,48 @@ describe('createStore', () => {
       'INSERT INTO events',
       'INSERT INTO used_payments',
     ]);
+  });
+
+  it('an imported file is one batch, and the database equals memory', async () => {
+    const salesPoints = [{ id: 'sp1', label: 'Tapahtumat', number: '12345' }];
+    const { settings } = validateSettings({
+      organisation: { name: 'Esimerkkiyhdistys ry', iban: 'FI21 1234 5600 0007 85', bic: '' },
+      salesPoints, accent: 'violetti', template: null, bookkeeping: DEFAULT_BOOKKEEPING, taxman: defaultTaxman(salesPoints),
+    });
+    const link = {
+      id: 'l1', eventId: 'other', reference: null, label: '', due: '', url: 'https://mobilepay.fi/?phone=12345&amount=15',
+      phone: '12345', amountCents: 1500, lock: true, savedAt: 1,
+    };
+    const file: unknown = JSON.parse(JSON.stringify(toSettingsFile(settings!, {
+      refs: [{ ...ref, name: 'Sits\ud800it' }, { ...ref, reference: '1847' }],
+      events: [{ ...event, id: 'other' }, { ...event, id: 'bad', start: '2026-02-30' }, { ...event, id: 'e27', start: '2027-10-01' }],
+      links: [
+        link, link, { ...link, id: 'l2', eventId: 'bad' }, { ...link, id: 'l3', eventId: 'e27' },
+        { ...link, id: 'l4', eventId: null, reference: '1847', label: 'Maksu\udc00' },
+      ],
+    })));
+    const imported = validateSettings(parseSettings(file)!).settings;
+
+    // On the first launch, and beside the same event with another id.
+    for (const [here, links] of [[emptyData(), [['l1', 'other'], ['l3', 'e27'], ['l4', null]]], [before, [['l1', 'e26'], ['l3', 'e27'], ['l4', null]]]] as const) {
+      const db = openNodeDb();
+      await upgradeSchema(db);
+      let batches = 0;
+      const store = createStore(emptyData(), (statements) => {
+        batches++;
+        return db.batch(statements);
+      });
+      store.update(here);
+      await store.saves.idle();
+      batches = 0;
+      store.update({ ...mergeCatalogue(store.data, parseCatalogue(file)!.catalogue).data, settings: imported });
+      await store.saves.idle();
+      expect(batches).toBe(1);
+      expect(store.saves.status).toBe('saved');
+      expect(store.data.links.map((l) => [l.id, l.eventId])).toEqual(links);
+      expect(await loadAll(db)).toEqual(store.data);
+      db.close();
+    }
   });
 
   it('after a failure and a retry the database equals memory', async () => {

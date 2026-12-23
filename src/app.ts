@@ -8,6 +8,7 @@ import { deleteLink, linkRows, restoreLink, saveLink, type LinkRow } from './dom
 import { validateDraft, type Payment } from './domain/payment';
 import { newId, validateSettings, type Settings } from './domain/settings';
 import type { MappingTemplate } from './domain/taxman/settings';
+import { importMessage, mergeCatalogue } from './domain/transfer';
 import { copyRich, copyText } from './services/clipboard';
 import { dataUrlToBytes, isDesktop, openExternal, saveFile } from './services/platform';
 import { qrPngDataUrl } from './services/qr';
@@ -24,7 +25,7 @@ import { createHelpView } from './ui/help/view';
 import { createReferencesView } from './ui/references/view';
 import { createSaveNotice } from './ui/save-notice';
 import { createSavedList } from './ui/saved-list';
-import { createSettingsView } from './ui/settings-view';
+import { createSettingsView, type ImportedCatalogue } from './ui/settings-view';
 import { createSummary } from './ui/summary';
 import { toast } from './ui/toast';
 
@@ -76,7 +77,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   const bookkeepingView = createBookkeepingView({ getSettings: () => settings()! });
   const taxmanView = createTaxmanView({ store, saveTemplate });
   const helpView = createHelpView();
-  const settingsView = createSettingsView({ onSave: saveSettings, onAccentPreview: applyAccent });
+  const settingsView = createSettingsView({ onSave: saveSettings, getCatalogue: () => store.data, onAccentPreview: applyAccent });
 
   function instructionContext(s: Settings): InstructionContext {
     return { organisation: s.organisation, template: s.template, accent: accentById(s.accent).light };
@@ -184,11 +185,16 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     toast('Pohja tallennettu.');
   }
 
-  function saveSettings(s: Settings): void {
+  function saveSettings(s: Settings, imported: ImportedCatalogue | null): void {
     const firstRun = !settings();
-    store.update({ ...store.data, settings: s });
+    // Merged now, because the data may have changed after the file was read.
+    const merged = imported && mergeCatalogue(store.data, imported.catalogue);
+    store.update({ ...(merged?.data ?? store.data), settings: s });
     applySettings(s);
     toast(firstRun ? 'Valmista! Voit nyt luoda maksulinkkejä.' : 'Asetukset tallennettu');
+    if (imported && merged) {
+      toast(importMessage(merged.report, imported.invalid), { tone: imported.invalid > 0 ? 'info' : 'success', duration: 10000 });
+    }
     if (location.hash === '#/') route();
     else location.hash = '#/';
   }

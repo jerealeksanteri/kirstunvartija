@@ -1,8 +1,8 @@
 /** What the versions before the database kept in localStorage. It is read once, for the move to the database. */
 
 import { STORAGE_KEYS } from '../config';
+import { wellFormedText } from '../domain/format';
 import { UNREADABLE, type LegacyRaw } from '../domain/legacy/migrate';
-import { wellFormedText } from './db/write';
 
 /** Every method throws when localStorage itself cannot be used, so "no old data" is never a guess. */
 export interface LegacyStorage {

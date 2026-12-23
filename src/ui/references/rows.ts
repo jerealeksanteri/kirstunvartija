@@ -1,5 +1,6 @@
 /** What the Vakioviitteet page lists and says, without the DOM. */
 import { compareEvents, eventSpan, type Catalogue, type deletionCounts, type EventItem, type StandardRef } from '../../domain/catalogue';
+import { plural } from '../../domain/format';
 import { compareRefs } from '../../domain/taxman/references';
 
 export interface EventRow {
@@ -28,7 +29,6 @@ export function refRows(c: Catalogue): { readonly listed: RefRow[]; readonly arc
   return { listed: rows.filter((r) => !r.ref.archived), archived: rows.filter((r) => r.ref.archived) };
 }
 
-const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 const linkCount = (n: number): string => plural(n, 'linkki', 'linkkiä');
 
 /** The line under a reference that has no events, or that also has links without one; otherwise ''. */

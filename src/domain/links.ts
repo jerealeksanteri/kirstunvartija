@@ -94,6 +94,18 @@ export function targetName(c: Catalogue, previous: LinkTarget | null, next: Link
   return refName(c, next) || (typed === refName(c, previous) ? '' : typed);
 }
 
+/** The link among `links` that is the same one: the same target and url, and without an event also the same name and due date. */
+export function findSameLink(
+  links: readonly LinkItem[],
+  t: LinkTarget,
+  { url, label, due }: { readonly url: string; readonly label: string; readonly due: string },
+): LinkItem | undefined {
+  // An event has its own name and due date, so its links are the same when the url is.
+  return links.find(
+    (l) => targetKey(targetOf(l)) === targetKey(t) && l.url === url && (t.kind === 'event' || (l.label === label && l.due === due)),
+  );
+}
+
 /** Saves a link at the front; saving the same link again keeps its id. */
 export function saveLink<T extends Catalogue>(
   d: T,
@@ -103,13 +115,7 @@ export function saveLink<T extends Catalogue>(
   newId: () => string,
 ): { readonly ok: true; readonly data: T; readonly existed: boolean } | { readonly ok: false; readonly error: string } {
   if (!targetExists(d, t)) return { ok: false, error: 'Valitse maksun kohde.' };
-  // An event has its own name and due date, so its links are the same when the url is.
-  const existing = d.links.find(
-    (l) =>
-      targetKey(targetOf(l)) === targetKey(t) &&
-      l.url === p.url &&
-      (t.kind === 'event' || (l.label === p.event && l.due === p.due)),
-  );
+  const existing = findSameLink(d.links, t, { url: p.url, label: p.event, due: p.due });
   if (!existing && t.kind === 'reference' && d.events.some((e) => e.reference === t.reference)) {
     return { ok: false, error: 'Viitteellä on tapahtumia – valitse tapahtuma.' };
   }

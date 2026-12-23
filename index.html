@@ -435,11 +435,11 @@
 
     <div class="callout" id="import-callout" hidden>
       <div>
-        <p class="callout__title">Onko sinulla asetustiedosto?</p>
-        <p class="callout__text">Jos edellinen käyttäjä vei asetukset tiedostoon, tuo ne tästä, niin kaikki on valmiina.</p>
+        <p class="callout__title">Onko sinulla tiedosto edelliseltä käyttäjältä?</p>
+        <p class="callout__text">Jos edellinen käyttäjä vei tiedot tiedostoon, tuo ne tästä, niin kaikki on valmiina.</p>
       </div>
       <button type="button" class="btn btn--secondary" data-action="import">
-        <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo asetukset
+        <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo tiedot
       </button>
     </div>
 
@@ -639,16 +639,17 @@
         <header class="panel__head">
           <div class="panel__titles">
             <h2 id="h-backup">Varmuuskopio</h2>
-            <p class="panel__desc">Siirrä asetukset toiselle koneelle tai seuraavalle rahastonhoitajalle.</p>
+            <p class="panel__desc">Siirrä tiedot toiselle koneelle tai seuraavalle rahastonhoitajalle.</p>
           </div>
         </header>
         <div class="panel__body toolbar">
-          <button type="button" class="btn btn--secondary" id="settings-export">
-            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Vie asetukset
+          <button type="button" class="btn btn--secondary" id="settings-export" aria-describedby="settings-export-note">
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Vie tiedot
           </button>
           <button type="button" class="btn btn--secondary" data-action="import">
-            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo asetukset
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Tuo tiedot
           </button>
+          <p class="field__hint" id="settings-export-note">Tiedostossa ovat asetukset, vakioviitteet, tapahtumat ja maksulinkit sekä niille kirjoitetut nimet. Maksuvalvonnan päätökset eivät ole mukana.</p>
         </div>
       </section>
     </form>

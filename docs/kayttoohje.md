@@ -62,7 +62,7 @@ Ohjeen voi tulostaa tai tallentaa PDF:ksi selaimen tai käyttöjärjestelmän tu
 
 Kun avaat sovelluksen ensimmäisen kerran, näet Tervetuloa-sivun. Täytä yhdistyksen tiedot ja myyntipaikat ja valitse **Aloita käyttö**. Myöhemmin samat tiedot löytyvät yläpalkin kohdasta **Asetukset**. Tallenna muutokset painikkeella **Tallenna asetukset**.
 
-Jos edellinen rahastonhoitaja on vienyt asetukset tiedostoon, valitse Tervetuloa-sivulla **Tuo asetukset**. Silloin kaikki on valmiina.
+Jos edellinen rahastonhoitaja on vienyt tiedot tiedostoon, valitse Tervetuloa-sivulla **Tuo tiedot**. Kun valitset sitten **Aloita käyttö**, kaikki on valmiina.
 
 ![Asetukset-sivu, jossa yhdistyksen tiedot ja kolme myyntipaikkaa](../public/ohje/asetukset.png)
 
@@ -117,16 +117,20 @@ Maksuvalvonta-osiossa ovat [Maksuvalvonnan](#maksuvalvonta) asetukset. Osio on v
 
 Jos poistat tai vaihdat tapahtumamyynnin myyntipaikan myyntipaikkojen listasta, osio avautuu ja näyttää huomautuksen. Katso [Maksuvalvonnan asetukset](#maksuvalvonnan-asetukset).
 
-### Asetusten vienti ja tuonti
+### Tietojen vienti ja tuonti
 
-Asetukset tallentuvat vain tälle koneelle. Selainversiossa ne tallentuvat vain tähän selaimeen. Kohdassa **Varmuuskopio** on kaksi painiketta:
+Tiedot tallentuvat vain tälle koneelle. Asetusten kohdassa **Varmuuskopio** on kaksi painiketta:
 
-- **Vie asetukset** tallentaa kaikki asetukset tiedostoon (esim. `kirstunvartija-asetukset-esimerkkiyhdistys-ry.json`).
-- **Tuo asetukset** lukee tällaisen tiedoston. Tarkista tuodut tiedot ja tallenna ne.
+- **Vie tiedot** tallentaa yhteen tiedostoon asetukset, vakioviitteet, tapahtumat ja maksulinkit (esim. `kirstunvartija-tiedot-esimerkkiyhdistys-ry.json`).
+- **Tuo tiedot** lukee tällaisen tiedoston lomakkeelle. Tarkista asetukset ja valitse **Tallenna asetukset**. Vasta silloin asetukset vaihtuvat ja tiedoston vakioviitteet, tapahtumat ja linkit lisätään. Jos poistut sivulta tallentamatta, mitään ei tuoda.
 
-**Kun rahastonhoitaja vaihtuu,** vie asetukset tiedostoon ja anna tiedosto seuraajalle. Seuraaja tuo sen omalla koneellaan. Tee sama, jos vaihdat konetta.
+**Kun rahastonhoitaja vaihtuu,** vie tiedot tiedostoon ja anna tiedosto seuraajalle. Seuraaja tuo sen omalla koneellaan. Tee sama, jos vaihdat konetta.
 
-Asetustiedostoon tulevat myös Maksuvalvonnan asetukset, viestipohjat ja mäppäyspohjat, koska niissä ei ole henkilötietoja. Tallennetut maksulinkit ja Maksuvalvonnan päätökset eivät siirry asetustiedoston mukana.
+Tuonti ei muuta eikä poista vakioviitteitä, tapahtumia tai linkkejä, jotka ovat jo koneella. Voit siis tuoda saman tiedoston uudelleen. Tapahtuma on sama, jos sen vakioviite ja aloituspäivä ovat samat. Silloin tiedoston uudet linkit lisätään koneella jo olevaan tapahtumaan.
+
+Tiedostossa ovat myös Maksuvalvonnan asetukset, viestipohjat ja mäppäyspohjat sekä nimet, jotka olet kirjoittanut vakioviitteille, tapahtumille ja linkeille. Maksuvalvonnan päätökset ja ilmoittautumisten mäppäykset eivät ole mukana.
+
+Myös aiempien versioiden asetustiedostot voi tuoda. Niissä on vain asetukset.
 
 ## Maksulinkit
 
@@ -885,9 +889,13 @@ Nämä eivät estä latausta.
 | ”Anna sarakkeen nimi.” | Sarakkeen nimi on tyhjä. | Kirjoita nimi tai valitse Palauta oletukset. |
 | ”Oletukset palautettu – tallenna, jos haluat pitää ne.” | Kirjanpito-osio palautettiin oletuksiin. | Tallenna asetukset. |
 | ”Oletuspohja palautettu – tallenna, jos haluat pitää sen.” | Maksuohjepohja palautettiin oletukseen. | Tallenna asetukset. |
-| ”Asetukset tuotu – tarkista ja tallenna.” | Asetustiedosto luettiin lomakkeelle. | Tarkista tiedot ja tallenna. |
-| ”Tiedosto ei ole Kirstunvartijan asetustiedosto.” | Valittu tiedosto ei ole asetustiedosto. | Valitse tiedosto, jonka nimi on esim. `kirstunvartija-asetukset-….json` (versiossa 1.2.0 ja vanhemmissa `mobilepay-asetukset-….json`). |
-| ”Asetuksia ei voitu tallentaa tiedostoon.” | Asetusten vienti epäonnistui. | Yritä uudelleen ja valitse toinen tallennuspaikka. |
+| ”Tiedosto luettu. Vakioviitteet, tapahtumat ja linkit lisätään, kun tallennat asetukset.” | Tiedoston asetukset ovat lomakkeella. Mitään ei ole vielä tallennettu. | Tarkista asetukset ja tallenna. |
+| ”Asetukset tuotu – tarkista ja tallenna.” | Aiemman version asetustiedosto luettiin lomakkeelle. Siinä on vain asetukset. | Tarkista tiedot ja tallenna. |
+| ”Lisättiin `<määrä>` vakioviitettä, `<määrä>` tapahtumaa ja `<määrä>` linkkiä. `<määrä>` oli jo olemassa.” | Asetukset tallennettiin, ja tiedoston uudet tiedot lisättiin. Koneella jo olleet säilyivät ennallaan. | Tarkista tapahtumat Vakioviitteissä. |
+| ”`<määrä>` virheellistä riviä jätettiin pois.” | Osa tiedoston vakioviitteistä, tapahtumista tai linkeistä oli viallisia, esimerkiksi päivä, jota ei ole, tai linkki muualle kuin MobilePayhin. Jos tapahtuma on viallinen, myös sen linkit jäävät pois. | Vertaa Vakioviitteitä ja linkkejä edellisen rahastonhoitajan tietoihin ja lisää puuttuvat itse. Älä muokkaa tiedostoa käsin. |
+| ”Tiedosto ei ole Kirstunvartijan asetustiedosto.” | Valittua tiedostoa ei ole tehty painikkeella Vie tiedot. | Valitse tiedosto, jonka nimi on esim. `kirstunvartija-tiedot-….json` (aiemmissa versioissa `kirstunvartija-asetukset-….json` tai `mobilepay-asetukset-….json`). |
+| ”Tiedosto on tallennettu uudemmalla versiolla. Päivitä sovellus.” | Tiedosto on tehty uudemmalla sovelluksella, eikä tämä versio osaa lukea sitä. Mitään ei tuotu. | Asenna uusin versio ja tuo tiedosto uudelleen. |
+| ”Tietoja ei voitu tallentaa tiedostoon.” | Tietojen vienti epäonnistui. | Yritä uudelleen ja valitse toinen tallennuspaikka. |
 
 Maksuvalvonta-osion viestit on selitetty kohdassa [Maksuvalvonnan asetukset](#maksuvalvonnan-asetukset).
 
@@ -917,7 +925,7 @@ Kun avaat uuden version ensimmäisen kerran, sivun yläosassa kerrotaan, mitä a
 | ”`<määrä>` vanhaa tietoa ei voitu siirtää.” | Osa vanhoista linkeistä, päätöksistä tai mäppäyksistä oli viallisia, tai niiden tapahtumaa ei ole. | Katso seuraavat rivit. |
 | ”Tarkista vakioviitteet: `<viitteet>`.” | Näiden vakioviitteiden tiedoista jäi jotain siirtämättä. | Tarkista jokaisesta vakioviitteestä, että sen linkit ovat Maksulinkkien listalla ja että tapahtuman päivät ovat oikein. Jos tapahtuman tarkistus oli kesken, käy sen maksut läpi Maksuvalvonnassa uudelleen. Tee puuttuva linkki uudelleen. |
 | ”Vakioviite ei selviä tiedoista: `<määrä>` kpl.” | Siirtämättä jäi tietoja, joista ei näe, mihin vakioviitteeseen ne kuuluivat. | Vertaa Maksulinkkien listaa linkkeihin, joita olet lähettänyt, ja tee puuttuvat uudelleen. |
-| ”Vanhoja asetuksia ei voitu lukea. Anna ne uudelleen.” | Aiemman version asetukset olivat viallisia. Muut tiedot siirrettiin. | Täytä asetukset tai tuo ne asetustiedostosta. |
+| ”Vanhoja asetuksia ei voitu lukea. Anna ne uudelleen.” | Aiemman version asetukset olivat viallisia. Muut tiedot siirrettiin. | Täytä asetukset tai tuo ne tiedostosta. |
 
 ### Maksulinkkien viestit
 
@@ -1109,7 +1117,7 @@ Muista ladata tammikuussa raportti, joka alkaa jo joulukuun puolelta. Katso [vai
 
 Kirjanpito-työkalu käyttää raportista vain summia, päivämääriä, rivityyppejä, viitteitä ja viestejä. Nimiä ja puhelinnumeroita se ei lue laskentaan eikä näytä niitä. Maksuvalvonta lukee lisäksi maksajan nimen ja maksun tunnisteen, koska se vertaa maksajia ilmoittautuneisiin. Puhelinnumeroita sekään ei lue.
 
-**Mitä sovellus tallentaa:** vain tälle koneelle (selainversiossa tähän selaimeen)
+**Mitä sovellus tallentaa:** vain tälle koneelle
 
 - asetukset, myös Maksuvalvonnan asetukset, viestipohjat ja mäppäyspohjat (pohjissa on vain sarakkeiden otsikot ja roolit)
 - teeman (järjestelmän mukaan, vaalea tai tumma)
@@ -1122,7 +1130,7 @@ Kirjanpito-työkalu käyttää raportista vain summia, päivämääriä, rivityy
 - Päätökset säilyvät, kunnes merkitset tapahtuman tarkistetuksi tai poistat ne painikkeella Poista tallennetut päätökset. Ne poistuvat myös, jos poistat tapahtuman kaikki linkit Maksulinkeissä (seuraavan kerran, kun avaat Maksuvalvonnan). Tyhjennä ei poista niitä.
 - Mäppäys säilyy myös tarkistuksen jälkeen, koska siinä ei ole henkilötietoja. Se poistuu, kun tapahtuman kaikki linkit poistetaan.
 
-**Asetustiedostoon ei viedä** päätöksiä, mäppäyksiä eikä tallennettuja linkkejä. Asetustiedostossa ei ole ilmoittautuneiden eikä maksajien tietoja, joten sen voi antaa seuraavalle rahastonhoitajalle.
+**Tiedostoon, jonka Vie tiedot tallentaa, ei tule** Maksuvalvonnan päätöksiä, ilmoittautumisten mäppäyksiä eikä käytettyjen maksujen tunnisteita. Siinä ei siis ole ilmoittautuneiden eikä maksajien tietoja, joten sen voi antaa seuraavalle rahastonhoitajalle. Mukana ovat nimet, jotka olet itse kirjoittanut vakioviitteille, tapahtumille ja linkeille.
 
 **Mitä sovellus ei tallenna:**
 
@@ -1198,7 +1206,7 @@ Jos MobilePay tai OP muuttaa tiedostonsa sarakkeita, tiedostolista näyttää �
 1. Avaa tiedoston kopio tekstieditorissa (ei Excelissä) ja katso ensimmäinen rivi. Siinä ovat sarakkeiden nimet.
 2. Avaa Asetukset → Kirjanpito ja korjaa vastaavan sarakkeen nimi kohtaan OP:n tiliote tai MobilePayn raportti.
 3. Tallenna asetukset ja pudota tiedosto uudelleen.
-4. Vie asetukset tiedostoon, niin seuraaja saa korjauksen.
+4. Korjaus tulee seuraajalle samassa tiedostossa kuin muut tiedot (ks. [Tietojen vienti ja tuonti](#tietojen-vienti-ja-tuonti)).
 
 **Tiedossa oleva muutos 12.1.2027:** Vipps MobilePay vaihtaa raporttien sarakkeen `MSN/MobilePay-lyhytnumero` nimeksi `MSN/Vipps-numero`. Kun raportti näkyy sen jälkeen ”Tuntemattomana tiedostona”, avaa Asetukset → Kirjanpito → MobilePayn raportti ja kirjoita kohtaan Lyhytnumero `MSN/Vipps-numero`. Vanhan nimen raportit (ennen 12.1.2027 ladatut) toimivat sen jälkeen vain, jos vaihdat nimen takaisin, joten lataa joulukuun ja tammikuun raportit samalla kertaa uudessa muodossa. Samalla raporttien sähköpostit alkavat tulla osoitteesta noreply@vipps.no.
 
@@ -1214,7 +1222,7 @@ Maksuvalvonnan Saatu-summa ei ole sama luku kuin kirjanpidon tapahtumaprojektin 
 
 ### Maksuvalvonnan päätökset katosivat
 
-Päätökset ovat vain sillä koneella ja siinä selaimessa, jossa ne tehtiin, eivätkä ne siirry asetustiedoston mukana. Selainversion ja työpöytäsovelluksen päätökset ovat erillään. Päätökset poistuvat myös, kun merkitset tapahtuman tarkistetuksi. Katso [Tietosuoja](#tietosuoja).
+Päätökset ovat vain sillä koneella, jolla ne tehtiin. Ne eivät ole mukana tiedostossa, jonka Vie tiedot tallentaa. Päätökset poistuvat myös, kun merkitset tapahtuman tarkistetuksi. Katso [Tietosuoja](#tietosuoja).
 
 ### Mihin tiedostoni tallentuivat?
 
@@ -1222,4 +1230,4 @@ Sovellus ei tallenna pudotettuja tiedostoja. Puhdistettu tiliote ja liitteet tal
 
 ### Tallennetut linkit tai asetukset katosivat
 
-Asetukset ja tallennetut linkit ovat vain sillä koneella ja siinä selaimessa, jossa ne tehtiin. Jos vaihdoit konetta tai selainta, tuo asetukset tiedostosta (ks. [Asetusten vienti ja tuonti](#asetusten-vienti-ja-tuonti)). Tallennetut linkit ja Maksuvalvonnan päätökset eivät siirry asetustiedoston mukana.
+Asetukset, vakioviitteet, tapahtumat ja linkit ovat vain sillä koneella, jolla ne tehtiin. Jos vaihdoit konetta, tuo ne tiedostosta (ks. [Tietojen vienti ja tuonti](#tietojen-vienti-ja-tuonti)). Maksuvalvonnan päätökset eivät siirry tiedoston mukana.

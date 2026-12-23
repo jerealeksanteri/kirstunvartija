@@ -3,6 +3,7 @@ import { ACCENTS, DEFAULT_ACCENT_ID, accentById } from '../domain/accents';
 import { slugify, toIsoDate } from '../domain/format';
 import { DEFAULT_COLLECTION, DEFAULT_REMINDER, defaultTaxman, effectiveSalesPoint, salesPointNotice, type MappingTemplate, type TaxmanSettings } from '../domain/taxman/settings';
 import { DEFAULT_BOOKKEEPING, type BookkeepingSettings, type MpColumns, type MpTypes, type OpColumns } from '../domain/bookkeeping/settings';
+import type { Catalogue } from '../domain/catalogue';
 import { formatIban } from '../domain/iban';
 import { buildInstructions } from '../domain/instructions';
 import { buildPaymentUrl, isValidPhone, type Payment } from '../domain/payment';
@@ -11,6 +12,7 @@ import {
   type SalesPoint, type Settings, type SettingsDraft, type SettingsErrors,
 } from '../domain/settings';
 import { DEFAULT_TEMPLATE, MESSAGE_KEYS, PLACEHOLDER_CHIPS, findTemplateIssues } from '../domain/template';
+import { isNewerFile, parseCatalogue } from '../domain/transfer';
 import { pickTextFile } from '../services/files';
 import { saveFile } from '../services/platform';
 import { byId, el, icon } from './dom';
@@ -34,8 +36,14 @@ const MP_LABELS: Record<keyof MpColumns, string> = {
 
 export type SettingsMode = 'setup' | 'edit';
 
+/** What an imported file has besides the settings. */
+export type ImportedCatalogue = NonNullable<ReturnType<typeof parseCatalogue>>;
+
 export interface SettingsViewOptions {
-  onSave(settings: Settings): void;
+  /** `imported` is null when no file was imported, or it had only settings. */
+  onSave(settings: Settings, imported: ImportedCatalogue | null): void;
+  /** The saved vakioviitteet, events and links, for the export. */
+  getCatalogue(): Catalogue;
   /** Called while picking a colour, so the whole app previews it before saving. */
   onAccentPreview(accentId: string): void;
 }
@@ -451,23 +459,28 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
 
   /* ------------------------------------------------------------ Actions */
 
+  /** From the file whose settings are in the form; added when they are saved. */
+  let imported: ImportedCatalogue | null = null;
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const s = validated();
-    if (s) opts.onSave(s);
+    if (!s) return;
+    opts.onSave(s, imported);
+    imported = null;
   });
 
   byId('settings-export').addEventListener('click', async () => {
     const s = validated();
     if (!s) return;
     try {
-      const saved = await saveFile(JSON.stringify(toSettingsFile(s), null, 2), {
-        fileName: `kirstunvartija-asetukset-${slugify(s.organisation.name, 'yhdistys')}.json`,
-        filter: { name: 'Asetustiedosto', extensions: ['json'] },
+      const saved = await saveFile(JSON.stringify(toSettingsFile(s, opts.getCatalogue()), null, 2), {
+        fileName: `kirstunvartija-tiedot-${slugify(s.organisation.name, 'yhdistys')}.json`,
+        filter: { name: 'Siirtotiedosto', extensions: ['json'] },
       });
-      if (saved) toast('Asetukset viety tiedostoon');
+      if (saved) toast('Tiedot viety tiedostoon');
     } catch {
-      toast('Asetuksia ei voitu tallentaa tiedostoon.', { tone: 'error' });
+      toast('Tietoja ei voitu tallentaa tiedostoon.', { tone: 'error' });
     }
   });
 
@@ -475,18 +488,26 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
     btn.addEventListener('click', async () => {
       const text = await pickTextFile();
       if (text === null) return;
-      let draft: SettingsDraft | null = null;
+      let file: unknown = null;
       try {
-        draft = parseSettings(JSON.parse(text));
+        file = JSON.parse(text);
       } catch {
-        draft = null;
+        // Told below: null is not a settings file.
       }
+      if (isNewerFile(file)) {
+        toast('Tiedosto on tallennettu uudemmalla versiolla. Päivitä sovellus.', { tone: 'error' });
+        return;
+      }
+      const draft = parseSettings(file);
       if (!draft) {
         toast('Tiedosto ei ole Kirstunvartijan asetustiedosto.', { tone: 'error' });
         return;
       }
       fill(draft);
-      toast('Asetukset tuotu – tarkista ja tallenna.', { tone: 'info' });
+      imported = parseCatalogue(file);
+      toast(imported
+        ? 'Tiedosto luettu. Vakioviitteet, tapahtumat ja linkit lisätään, kun tallennat asetukset.'
+        : 'Asetukset tuotu – tarkista ja tallenna.', { tone: 'info', ...(imported && { duration: 6000 }) });
     });
   }
 
@@ -505,6 +526,7 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
       save.textContent = setup ? 'Aloita käyttö' : 'Tallenna asetukset';
       document.title = `${setup ? 'Tervetuloa' : 'Asetukset'} · ${APP_NAME}`;
 
+      imported = null;
       fill(current ?? emptySettings());
       txPanel.open = !setup && !txNotice.hidden;
 

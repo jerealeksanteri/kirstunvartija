@@ -1,5 +1,6 @@
 import type { EventItem, LinkItem, StandardRef } from '../../domain/catalogue';
 import type { AppData, UsedPayment } from '../../domain/data';
+import { wellFormedText } from '../../domain/format';
 import type { Decision } from '../../domain/taxman/store';
 import type { SqlValue, Statement } from './types';
 
@@ -64,9 +65,6 @@ const decisionRow = (eventId: string, d: Decision, position: number) => ({
   registrant_id: 'registrantId' in d ? d.registrantId : null,
   note: 'note' in d ? d.note : null,
 });
-
-/** JSON.parse accepts half of a surrogate pair, but the Rust bridge refuses it, and with it the whole batch. */
-export const wellFormedText = (s: string): string => s.replace(/\p{Surrogate}/gu, '\ufffd');
 
 /** Every statement made here goes through this. */
 const wellFormed = (statements: readonly Statement[]): Statement[] =>

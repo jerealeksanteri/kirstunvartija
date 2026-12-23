@@ -83,7 +83,7 @@ const MESSAGES: readonly string[] = [
   'Liite sisältää maksajien nimiä',
   'Liitettä ei voitu tallentaa',
   'Kopiointi ei onnistunut',
-  // Settings (src/domain/settings.ts, src/domain/bookkeeping/settings.ts, src/ui/settings-view.ts)
+  // Settings (src/domain/settings.ts, transfer.ts, src/domain/bookkeeping/settings.ts, src/ui/settings-view.ts)
   'Anna yhdistyksen nimi',
   'Anna tilinumero IBAN-muodossa',
   'Tilinumero ei ole kelvollinen IBAN',
@@ -99,9 +99,14 @@ const MESSAGES: readonly string[] = [
   'Sama nimi on jo toisella rivityypillä',
   'Anna sarakkeen nimi',
   'Tarkista punaisella merkityt kentät',
-  'Asetuksia ei voitu tallentaa tiedostoon',
+  'Tietoja ei voitu tallentaa tiedostoon',
   'Tiedosto ei ole Kirstunvartijan asetustiedosto',
+  'Tiedosto on tallennettu uudemmalla versiolla',
   'Asetukset tuotu – tarkista ja tallenna',
+  'lisätään, kun tallennat asetukset',
+  'Lisättiin ',
+  'oli jo olemassa',
+  'virheellistä riviä jätettiin pois',
   'Oletukset palautettu',
   'Oletuspohja palautettu',
   // Start-up and saving (src/ui/start-view.ts, save-notice.ts, index.html)
