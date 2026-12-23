@@ -79,6 +79,22 @@ export function linkDebts(debts: readonly Debt[], eventId: string, registrants: 
   return { byRegistrant, ambiguous, taken, missing };
 }
 
+/**
+ * The registrant the case is linked to in the event's results, or null when it is nobody. Undefined when the event
+ * has no ready results: then only the id of the transfer is known.
+ */
+export function registrantOf(debt: Debt, debts: readonly Debt[], results: readonly EventResult[]): string | null | undefined {
+  const r = results.find((x) => x.event.id === debt.eventId);
+  if (!r?.ready) return undefined;
+  const { byRegistrant } = linkDebts(debts, debt.eventId, r.registrants.map((x) => x.registrant));
+  return [...byRegistrant].find(([, linked]) => linked.id === debt.id)?.[0] ?? null;
+}
+
+/** Whether another registrant has the same e-mail: then the id can move to another person when the rows change. */
+export function sharesEmail(r: Registrant, registrants: readonly Registrant[]): boolean {
+  return r.email !== '' && registrants.some((x) => x.id !== r.id && emailKey(x.email) === emailKey(r.email));
+}
+
 /** What is still owed; null when the expected amount is not known. */
 export function missingCents(r: RegistrantResult): number | null {
   const expected = r.registrant.expectedCents;

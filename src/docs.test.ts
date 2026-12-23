@@ -255,6 +255,7 @@ const MESSAGES: readonly string[] = [
   'puuttuu nyt',
   'Perintätapaus on yhä auki',
   'Samalla sähköpostilla on avoin perintätapaus',
+  'Sama sähköposti on usealla',
   'on yhä avoin perintätapaus',
   'ei löydy ilmoittautumisista',
   'ei ole perinnässä',

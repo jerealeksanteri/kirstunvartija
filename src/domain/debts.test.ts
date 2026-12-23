@@ -163,6 +163,21 @@ describe('closing', () => {
     expect(closeDebt(marked, 'a', 'waived', true).taxman).toEqual(marked.taxman);
   });
 
+  it('marks the registrant who is given instead of the one of the transfer', () => {
+    const next = closeDebt(d, 'a', 'paid', true, 'a@example.com #2');
+    expect(next.debts).toEqual([debt('b')]);
+    expect(next.taxman.decisions).toEqual({
+      e1: [{ type: 'resolveRegistrant', registrantId: 'a@example.com #2', note: 'Maksettu (Perintä)' }],
+    });
+  });
+
+  it('looks for the earlier mark of the registrant who is given', () => {
+    const marked = decided(d, { type: 'resolveRegistrant', registrantId: 'a@example.com #2', note: 'käteinen' });
+    expect(canResolve(marked, marked.debts[0]!, 'a@example.com #2')).toBe(false);
+    expect(closeDebt(marked, 'a', 'waived', true, 'a@example.com #2').taxman).toEqual(marked.taxman);
+    expect(canResolve(marked, marked.debts[0]!)).toBe(true);
+  });
+
   it('keeps the earlier decisions of the event', () => {
     const assign: Decision = { type: 'assign', paymentId: 'p1', registrantId: 'a@example.com' };
     const next = closeDebt(decided(d, assign), 'a', 'paid', true);

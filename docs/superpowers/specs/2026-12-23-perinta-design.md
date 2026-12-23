@@ -143,10 +143,11 @@ Ei yhteyttä (1)                                       [valitse kaikki]
 - Molemmat poistavat tapauksen, yhteydenotot ja huomautuksen samassa transaktiossa. Kumoa-toimintoa ei ole, ja ilmoituksessa ei ole nimeä.
 - **Valinta `Merkitse myös selvitetyksi Maksuvalvonnassa`** (rahastonhoitaja 23.12.2026) on vahvistuksessa, kun tapahtuma on tarkistamatta. Ilman sitä käteisellä maksanut tai luovutettu palaisi Maksamatta-listaan, ja **Siirrä kaikki perintään** veisi hänet takaisin perintään.
   - Oletuksena päällä, kun saatavasta luovutaan. Pois päältä, kun tapaus merkitään maksetuksi, koska MobilePay- tai OP-maksu löytyy yleensä seuraavassa tarkistuksessa.
-  - Tallentaa samassa transaktiossa nykyisen `resolveRegistrant`-päätöksen tapauksen `registrant_id`:llä. Huomautus on aina `Maksettu (Perintä)` tai `Luovuttu saatavasta`, ei tapauksen oma huomautus.
+  - Tallentaa samassa transaktiossa nykyisen `resolveRegistrant`-päätöksen. Jos tapahtuman tulokset ovat auki Maksuvalvonnassa, päätös tehdään sille ilmoittautuneelle, johon tapaus on yhdistetty ([Tietomalli](#1-tietomalli)). Jos sitä ei ole yhdistetty kehenkään, valintaa ei näytetä: tunniste voi kuulua nyt toiselle ihmiselle. Ilman tuloksia käytetään tapauksen `registrant_id`:tä. Huomautus on aina `Maksettu (Perintä)` tai `Luovuttu saatavasta`, ei tapauksen oma huomautus.
   - Päätös noudattaa Maksuvalvonnan sääntöjä: se näkyy Selvitetyt-listassa, sen voi kumota, ja se poistetaan, kun tapahtuma merkitään tarkistetuksi. Siihen asti tietokannassa on henkilön tunniste, joka on yleensä sähköposti. Valinnan alla lukee tästä.
   - `askConfirm` näyttää nyt vain kysymyksen, OK:n ja Peruutan. Se saa vapaaehtoisen valintaruudun, ja nykyiset kysymykset toimivat ennallaan.
   - Jos ilmoittautuneella on jo selvitysmerkintä, valintaa ei näytetä ja vanha huomautus säilyy.
+  - Ilman tuloksia tehty merkintä voi myöhemmin osua toiseen ihmiseen, jolla on sama sähköposti. Siksi Selvitetyt-listassa lukee ilmoittautuneen rivillä `Sama sähköposti on usealla – tarkista, että merkintä kuuluu hänelle.`, kun tapahtuman toisella ilmoittautuneella on sama sähköposti. Teksti koskee myös käsin tehtyjä merkintöjä.
 - Tapauksen sulkeminen ei poista Maksuvalvonnan aiempia päätöksiä, kuten maksun liitoksia. Ne poistuvat tarkistuksessa kuten nyt.
 
 ## 4. Aloitusvalikko

@@ -2,7 +2,7 @@
 import { centsForClipboard, formatCents } from '../../domain/bookkeeping/values';
 import { formatDate } from '../../domain/format';
 import {
-  amountDiffers, debtHints, debtNote, leftOut, leftOutNote, missingCents, newDebts, type EventDebts,
+  amountDiffers, debtHints, debtNote, leftOut, leftOutNote, missingCents, newDebts, sharesEmail, type EventDebts,
 } from '../../domain/taxman/debts';
 import type { TaxEvent } from '../../domain/taxman/events';
 import type { DecisionConflict, EventResult, RegistrantResult, RegistrantStatus, Suggestion } from '../../domain/taxman/match';
@@ -61,6 +61,7 @@ const CHANNEL = { mobilepay: 'MobilePay', transfer: 'Tilisiirto' } as const;
 const MULTI_NOTE = 'Maksussa on useamman tapahtuman viite.';
 const NO_EMAIL_CONFIRM = 'OP:n tiliotetta ei ole lisätty, joten tilisiirrolla maksaneet ovat listalla. Kopioidaanko silti?';
 const AMBIGUOUS_DEBT = 'Samalla sähköpostilla on avoin perintätapaus – tarkista Perinnästä.';
+const SHARED_EMAIL = 'Sama sähköposti on usealla – tarkista, että merkintä kuuluu hänelle.';
 const DATA_NOTE = 'Kirjanpidon viitejaossa MobilePay-maksut, joiden viestissä on muutakin kuin viite, ovat ilman viitettä -rivillä.';
 
 const TIERS = {
@@ -521,16 +522,19 @@ function resolvedSection(r: EventResult, h: ResultHandlers, ctx: CardContext): H
   const people = r.registrants.filter((x) => x.status === 'resolved');
   if (people.length + r.resolvedPayments.length === 0) return null;
   const id = r.event.id;
+  const registrants = r.registrants.map((x) => x.registrant);
   const undo = (d: Decision, what: string) => button('Kumoa', 'ghost', () => h.undo(id, d), `Kumoa selvitys: ${what}`);
   const rows = [
     ...people.map((rr) => {
       const last = td('Toiminnot', undo({ type: 'resolveRegistrant', registrantId: rr.registrant.id, note: rr.note ?? '' }, rr.registrant.displayName), 'is-actions');
       const mark = debtMark(r, rr, h, ctx);
       if (mark) last.append(mark);
+      const note = td('Huomautus', priv(rr.note ?? '—'));
+      if (sharesEmail(rr.registrant, registrants)) note.append(el('span', { className: 'bk-hint', text: SHARED_EMAIL }));
       return el('tr', {}, [
         td('Selvitetty', priv(rr.registrant.displayName || '—'), 'is-strong'),
         td('Tieto', 'Ilmoittautunut'),
-        td('Huomautus', priv(rr.note ?? '—')),
+        note,
         last,
       ]);
     }),

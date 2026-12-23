@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Debt } from '../debts';
-import { amountDiffers, debtHints, debtNote, leftOut, leftOutNote, linkDebts, missingCents, newDebts, noAmountNote, paidWithDebt, transferQuestion, type EventDebts } from './debts';
+import { amountDiffers, debtHints, debtNote, leftOut, leftOutNote, linkDebts, missingCents, newDebts, noAmountNote, paidWithDebt, registrantOf, sharesEmail, transferQuestion, type EventDebts } from './debts';
 import { both, registrant, taxEvent } from './fixtures';
 import type { EventResult, RegistrantResult, RegistrantStatus } from './match';
 
@@ -180,6 +180,61 @@ describe('linkDebts', () => {
     const l = linkDebts([debt({ eventId: 'e2' })], 'e1', [person('matti@example.com', 'matti@example.com')]);
     expect(l.byRegistrant.size).toBe(0);
     expect(l.missing).toBe(0);
+  });
+});
+
+describe('registrantOf', () => {
+  const shared = 's@example.com';
+  const anna = debt({ registrantId: shared, email: shared, name: 'Anna Esimerkki' });
+  const results = (...people: ReturnType<typeof person>[]) =>
+    [{ ...eventResult(people.map((p) => ({ ...result('x'), registrant: p }))), event: taxEvent({ id: 'e1' }), ready: true }];
+  const bertta = (id: string) => person(id, shared, 'Bertta Esimerkki');
+
+  it('is the registrant the case is linked to', () => {
+    expect(registrantOf(anna, [anna], results(person(shared, shared, 'Anna Esimerkki')))).toBe(shared);
+  });
+
+  it('is nobody when another person has inherited the id', () => {
+    expect(registrantOf(anna, [anna], results(bertta(shared)))).toBeNull();
+  });
+
+  it('is the new id after the rows have changed places', () => {
+    expect(registrantOf(anna, [anna], results(bertta(shared), person(`${shared} #2`, shared, 'Anna Esimerkki')))).toBe(`${shared} #2`);
+  });
+
+  it('is nobody when it is not clear whose the case is', () => {
+    const old = { ...anna, registrantId: 'id:7' };
+    const two = results(person(shared, shared, 'Anna Esimerkki'), person(`${shared} #2`, shared, 'Anna Esimerkki'));
+    expect(registrantOf(old, [old], two)).toBeNull();
+  });
+
+  it('tells the cases of one e-mail apart', () => {
+    const other = { ...anna, id: 'd2', registrantId: `${shared} #2`, name: 'Bertta Esimerkki' };
+    const swapped = results(bertta(shared), person(`${shared} #2`, shared, 'Anna Esimerkki'));
+    expect(registrantOf(anna, [anna, other], swapped)).toBe(`${shared} #2`);
+    expect(registrantOf(other, [anna, other], swapped)).toBe(shared);
+  });
+
+  it('is not known without ready results for the event', () => {
+    const [ready] = results(person(shared, shared, 'Anna Esimerkki'));
+    expect(registrantOf(anna, [anna], [])).toBeUndefined();
+    expect(registrantOf(anna, [anna], [{ ...ready!, ready: false, registrants: [] }])).toBeUndefined();
+    expect(registrantOf({ ...anna, eventId: 'e2' }, [anna], [ready!])).toBeUndefined();
+  });
+});
+
+describe('sharesEmail', () => {
+  const a = person('a@example.com', 'a@example.com');
+  const a2 = person('a@example.com #2', 'a@example.com');
+
+  it('is true when another registrant has the same e-mail', () => {
+    expect(sharesEmail(a, [a, a2])).toBe(true);
+    expect(sharesEmail(a2, [a, a2])).toBe(true);
+  });
+
+  it('is false for the only one with the e-mail, and without an e-mail', () => {
+    expect(sharesEmail(a, [a, person('b@example.com', 'b@example.com')])).toBe(false);
+    expect(sharesEmail(person('id:1'), [person('id:1'), person('id:2')])).toBe(false);
   });
 });
 

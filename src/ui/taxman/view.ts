@@ -6,11 +6,11 @@
  */
 import type { InputFile } from '../../domain/bookkeeping';
 import { formatCents } from '../../domain/bookkeeping/values';
-import { addDebts, setDebtAmount } from '../../domain/debts';
+import { addDebts, setDebtAmount, type Debt } from '../../domain/debts';
 import { formatDate, toIsoDate } from '../../domain/format';
 import { newId } from '../../domain/settings';
 import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
-import { linkDebts, newDebts, noAmountNote, transferQuestion } from '../../domain/taxman/debts';
+import { linkDebts, newDebts, noAmountNote, registrantOf, transferQuestion } from '../../domain/taxman/debts';
 import { buildEvents, catalogueInputs, downloadRange, otherSalesPoints, reportInstruction, type TaxEvent } from '../../domain/taxman/events';
 import { markChecked, reopenEvent } from '../../domain/taxman/lifecycle';
 import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
@@ -33,6 +33,8 @@ export interface TaxmanView {
   close(): void;
   /** Whether leaving the page for good would forget files. */
   hasFiles(): boolean;
+  /** The registrant of a collection case in the results of the open files, see registrantOf in domain/taxman/debts.ts. */
+  registrantOf(debt: Debt): string | null | undefined;
 }
 
 interface RegistrationEntry extends RegistrationInput {
@@ -207,6 +209,7 @@ export function createTaxmanView(deps: {
     checkedOpen = false;
     pendingFocus = null;
     resultFocus = null;
+    shownResults = [];
     collectionMode.clear();
     for (const box of [eventsBox, rangeBox, list, regBox, notices, results, unmatched]) box.replaceChildren();
     clear.hidden = true;
@@ -531,6 +534,8 @@ export function createTaxmanView(deps: {
   let ownEvents: ReadonlyMap<string, string | null> = new Map();
   /** What the shown cards were made of, by event id. */
   let shownCards: ReadonlyMap<string, CardContext> = new Map();
+  /** The results of the selected events in the last run. */
+  let shownResults: readonly EventResult[] = [];
 
   function persist(next: TaxmanState, focusId: string | null): void {
     resultFocus = focusId;
@@ -593,6 +598,7 @@ export function createTaxmanView(deps: {
     const match = run?.match ?? null;
     ownEvents = match?.ownEvents ?? new Map();
     shownCards = new Map();
+    shownResults = match?.events ?? [];
     if (!run || !match) {
       unmatched.replaceChildren();
       results.replaceChildren(run ? el('p', { className: 'panel__desc', text: PLACEHOLDER }) : '');
@@ -641,5 +647,6 @@ export function createTaxmanView(deps: {
     },
     close: reset,
     hasFiles,
+    registrantOf: (debt) => registrantOf(debt, store.data.debts, shownResults),
   };
 }

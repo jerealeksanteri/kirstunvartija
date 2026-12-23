@@ -79,7 +79,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   const referencesView = createReferencesView(store, { dialog: eventDialog, onMakeLink: makeLink });
   const bookkeepingView = createBookkeepingView({ getSettings: () => settings()! });
   const taxmanView = createTaxmanView({ store, saveTemplate });
-  const debtsView = createDebtsView({ store, hasTaxmanFiles: taxmanView.hasFiles });
+  const debtsView = createDebtsView({ store, hasTaxmanFiles: taxmanView.hasFiles, registrantOf: taxmanView.registrantOf });
   const helpView = createHelpView();
   const settingsView = createSettingsView({ onSave: saveSettings, getData: () => store.data, onAccentPreview: applyAccent });
 
