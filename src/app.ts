@@ -303,7 +303,6 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     update();
   });
 
-  window.addEventListener('hashchange', route);
   store.onChange(renderData);
   createSaveNotice(store.saves, () => visibleView.focus());
 
@@ -312,4 +311,6 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   renderData();
   route();
   if (start.report) showMigrationNotice(start.report);
+  // Last, so that after an error above no link can bring up a half-made view.
+  window.addEventListener('hashchange', route);
 }

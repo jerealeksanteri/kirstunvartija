@@ -34,9 +34,18 @@ let opening: Promise<void> | null = null;
 function boot(choice: StartChoice): Promise<void> {
   opening ??= openData(choice).then((result) => {
     if (result.ok) {
+      // `opening` stays set: whatever happens in the app, the database is not opened again.
       startView.hide();
-      runApp(result.store, result);
-      return; // `opening` stays set: the app is not opened again
+      try {
+        runApp(result.store, result);
+      } catch (error) {
+        console.error(error);
+        // The app may have shown a view before the error.
+        for (const view of document.querySelectorAll('main')) view.hidden = true;
+        byId('settings-link').hidden = byId('help-link').hidden = true;
+        startView.showCrash(reason(error));
+      }
+      return;
     }
     opening = null;
     startView.show(result.failure);

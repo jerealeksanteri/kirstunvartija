@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StartFailure } from '../services/startup';
-import { createChooser, describeFailure } from './start-view';
+import { createChooser, describeCrash, describeFailure } from './start-view';
 
 const PATH = '/Users/testi/kirstunvartija.db';
 const failure = (kind: StartFailure['kind'], over: Partial<StartFailure> = {}): StartFailure => ({
@@ -53,6 +53,17 @@ describe('describeFailure', () => {
     expect(describeFailure(failure('missing')).text).toContain('Jos sinulla on varmuuskopio, sulje sovellus');
     expect(describeFailure(failure('missing', { path: '' })).text).not.toContain('varmuuskopio');
     expect(describeFailure(failure('failed')).text).not.toContain('varmuuskopio');
+  });
+});
+
+describe('describeCrash', () => {
+  it('asks to open the app again, and offers no new start: the database is already open', () => {
+    expect(describeCrash('x is not a function')).toEqual({
+      title: 'Sovellusta ei voitu käynnistää.',
+      text: 'Sulje sovellus ja avaa se uudelleen.\nSyy: x is not a function',
+      actions: [],
+    });
+    expect(describeCrash('').text).toBe('Sulje sovellus ja avaa se uudelleen.');
   });
 });
 

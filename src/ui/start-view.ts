@@ -40,6 +40,15 @@ export function describeFailure(f: StartFailure): FailureText {
   };
 }
 
+/** For an error after the database was opened. No new start: another one must not run beside the open database. */
+export function describeCrash(detail: string): FailureText {
+  return {
+    title: 'Sovellusta ei voitu käynnistää.',
+    text: ['Sulje sovellus ja avaa se uudelleen.', detail ? `Syy: ${detail}` : ''].filter(Boolean).join('\n'),
+    actions: [],
+  };
+}
+
 /** Takes one choice at a time: it stays busy from a choice on, and is free again only when a question was refused. */
 export function createChooser(deps: {
   ask(question: string): Promise<boolean>;
@@ -61,6 +70,8 @@ export function createChooser(deps: {
 
 export interface StartView {
   show(f: StartFailure): void;
+  /** The app itself failed after its data was opened. */
+  showCrash(detail: string): void;
   hide(): void;
 }
 
@@ -94,6 +105,7 @@ export function createStartView(onChoice: (choice: StartChoice) => void): StartV
 
   return {
     show: (f) => render(describeFailure(f)),
+    showCrash: (detail) => render(describeCrash(detail)),
     hide() {
       view.hidden = true;
       view.replaceChildren();

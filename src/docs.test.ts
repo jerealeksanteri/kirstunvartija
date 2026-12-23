@@ -110,6 +110,7 @@ const MESSAGES: readonly string[] = [
   'Tiedot on tallennettu uudemmalla versiolla',
   'Vanhoja tietoja ei voitu siirtää',
   'Tietokantaa ei löydy',
+  'Sovellusta ei voitu käynnistää',
   'Aloitetaanko alusta',
   'Muutoksia ei voitu tallentaa',
   'Esikatselu – tietoja ei tallenneta',
