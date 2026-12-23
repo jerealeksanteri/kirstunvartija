@@ -1238,7 +1238,7 @@ Versiosta 2.0.0 alkaen tiedot ovat tietokannassa. Kun avaat uuden version ensimm
    - **Päätöksiä on molemmilta vuosilta, tai et ole varma:** valitse **OK** ja avaa tapahtuma heti takaisin: **Tarkistetut → Avaa uudelleen**, ja jos sovellus kysyy vahvistusta, **OK**. Päätökset on nyt poistettu, ja teet ne myöhemmin uudelleen. Jos et avaa tapahtumaa, sovellus pitää päätettyjä maksuja käytettyinä eikä ehdota niitä toiselle vuodelle. Nykyisestä tapahtumasta tulee vanhempi vuosi.
 2. Valitse Vakioviitteissä tapahtuman kohdalta **Muokkaa** ja anna sille vaiheessa 1 valitun vuoden nimi, aloituspäivä ja eräpäivä.
 3. Valitse vakioviitteen kohdalta **Uusi tapahtuma** ja anna toisen vuoden nimi ja päivät.
-4. Siirrä toisen vuoden linkit Maksulinkeissä yksi kerrallaan. Kaikissa näkyvät nyt nykyisen tapahtuman nimi ja päivät, joten tunnista linkit summasta tai nimen alla olevasta vanhasta nimestä. Valitse **Avaa lomakkeelle**, vaihda **Maksun kohde** uuteen tapahtumaan ja valitse **Tallenna**. Poista sitten alkuperäinen rivi, jolla on yhä nykyisen tapahtuman päivät. Jos sama linkki oli käytössä molempina vuosina ja se on listalla vain kerran, älä poista sitä: kumpikin tapahtuma tarvitsee linkin jokaiselle hinnalleen. Jo lähetetyt linkit toimivat ennallaan.
+4. Siirrä toisen vuoden linkit Maksulinkeissä yksi kerrallaan. Kaikissa näkyvät nyt nykyisen tapahtuman nimi ja päivät, joten tunnista linkit summasta tai nimen alla olevasta vanhasta nimestä. Jos vanhaa nimeä ei näy, linkin nimi oli sama kuin tapahtuman nimi ennen vaihetta 2. Valitse **Avaa lomakkeelle**, vaihda **Maksun kohde** uuteen tapahtumaan ja valitse **Tallenna**. Poista sitten alkuperäinen rivi, jolla on yhä nykyisen tapahtuman päivät. Jos sama linkki oli käytössä molempina vuosina ja se on listalla vain kerran, älä poista sitä: kumpikin tapahtuma tarvitsee linkin jokaiselle hinnalleen. Jo lähetetyt linkit toimivat ennallaan.
 5. Jos toinen vuosista on jo tarkistettu, valitse Maksuvalvonnassa sen kohdalla **Sulje tarkistamatta**.
 6. Myös ilmoittautumisten mäppäys ja hintaluokkien summat jäävät nykyiseen tapahtumaan. Kun tarkistat sen, katso ensin, että ne ovat oikein ([vaihe 4](#4-mäppää-ilmoittautumisten-sarakkeet)).
 
@@ -1369,7 +1369,7 @@ Kansion saat auki näin:
 **Näin otat kopion:**
 
 1. Sulje sovellus.
-2. Jos kansiossa on tiedosto `kirstunvartija.db-journal`, sovellus on sulkeutunut kesken tallennuksen. Avaa sovellus kerran ja sulje se. Tiedosto häviää.
+2. Jos kansiossa on myös tiedosto `kirstunvartija.db-journal`, avaa sovellus kerran ja sulje se ennen kopiointia. Tiedosto voi jäädä kansioon. Sitä ei tarvitse kopioida.
 3. Kopioi tiedosto `kirstunvartija.db` turvalliseen paikkaan. Kopiossa voi olla nimiä.
 
 **Näin palautat kopion:**
