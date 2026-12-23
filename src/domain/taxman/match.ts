@@ -107,8 +107,8 @@ export interface MatchResult {
    */
   readonly unmatchedNoRef: readonly TaxPayment[];
   /**
-   * Payments whose own event is not selected and that are not suggested to an earlier one. Transfers are counted only
-   * when a selected event has the same reference.
+   * Payments whose own event is not selected, or that are decided in an unselected event of the same reference, and that
+   * are not suggested to a selected one. Transfers are counted only when a selected event has the same reference.
    */
   readonly otherEventPayments: number;
   /**
@@ -272,10 +272,12 @@ function choose(work: EventWork, atBest: readonly Registrant[], amountCents: num
 }
 
 /**
- * §4 "Kohdistus tapahtuman sisällä", steps 2–4. Refunds are never automatic (Ratkaistut kysymykset 2), and nothing is
- * when `gate` tells why a payment with this reference may belong elsewhere, or the payment is decided in another event.
+ * §4 "Kohdistus tapahtuman sisällä", steps 2–4. Refunds are never automatic (Ratkaistut kysymykset 2), and neither is
+ * a payment that `gateOf` tells may belong elsewhere or that is decided in another event. Returns the payments that
+ * match nobody.
  */
-function assign(work: EventWork, candidates: readonly Candidate[], gate: string | null): void {
+function assign(work: EventWork, candidates: readonly Candidate[], gateOf: (p: TaxPayment) => string | null): TaxPayment[] {
+  const unmatched: TaxPayment[] = [];
   const scored = candidates.map((c) => {
     const tiers = scoreTiers(work, c.payment);
     return { c, tiers, best: topTier(tiers) };
@@ -287,11 +289,12 @@ function assign(work: EventWork, candidates: readonly Candidate[], gate: string 
 
   for (const { c, tiers, best } of scored) {
     if (best === 'none') {
-      work.unregistered.push(c.payment);
+      unmatched.push(c.payment);
       continue;
     }
     const atBest = tiers.filter((t) => t.tier === best).map((t) => t.r);
     const { pool, unique, pick } = choose(work, atBest, c.payment.amountCents);
+    const gate = gateOf(c.payment);
     const linked = work.linkedElsewhere.get(c.payment.id) ?? null;
     if (pick === null) {
       work.suggestions.push({
@@ -308,6 +311,7 @@ function assign(work: EventWork, candidates: readonly Candidate[], gate: string 
       });
     }
   }
+  return unmatched;
 }
 
 /**
@@ -559,6 +563,10 @@ export function matchEvents(input: MatchInput): MatchResult {
   /** With one event on the reference, a payment can only be that event's. */
   const hasSeveral = (reference: string) => input.allEvents.filter((e) => e.reference === reference).length > 1;
 
+  /** The payment is decided in an event of the reference that is not selected: its money belongs there. */
+  const takenElsewhere = (p: TaxPayment, reference: string) =>
+    input.allEvents.some((e) => e.reference === reference && !byId.has(e.id) && decided.get(p.id)?.has(e.id));
+
   // (1) Decisions override the calculation, across sales points, windows and references.
   const handled = applyDecisions(works, payments, input.decisions);
 
@@ -584,6 +592,7 @@ export function matchEvents(input: MatchInput): MatchResult {
   const multiRef: TaxPayment[] = [];
   const notSelected: TaxPayment[] = [];
   const notReady: TaxPayment[] = [];
+  let otherEventPayments = 0;
   for (const payment of open) {
     const found = refs.get(payment.id) ?? [];
     const selected = owns.get(payment.id)!.flatMap((e) => (e && byId.get(e.id)) ?? []);
@@ -603,8 +612,10 @@ export function matchEvents(input: MatchInput): MatchResult {
       }
       if (!crossed) notReady.push(payment);
     } else if (found.length >= 2) {
-      multiRef.push(payment);
-      for (const w of selected) w.unregistered.push(payment);
+      const listed = selected.filter((w) => !takenElsewhere(payment, w.event.reference));
+      if (listed.length > 0) multiRef.push(payment);
+      else otherEventPayments++;
+      for (const w of listed) w.unregistered.push(payment);
     } else {
       const own = selected[0]!;
       const targets = crossTargets(own, works, payment);
@@ -619,8 +630,11 @@ export function matchEvents(input: MatchInput): MatchResult {
   }
   for (const w of works) {
     const list = candidates.get(w)!;
-    if (w.ready) assign(w, list, gateReason(w.event, input.allEvents, input.directRefs));
-    else w.unregistered.push(...list.map((c) => c.payment));
+    const unmatched = w.ready ? assign(w, list, (p) => gateReason(w.event, p.salesPoint, input)) : list.map((c) => c.payment);
+    for (const p of unmatched) {
+      if (takenElsewhere(p, w.event.reference)) otherEventPayments++;
+      else w.unregistered.push(p);
+    }
   }
 
   // (3) Payments whose own event is not selected or not ready may be late ones for an earlier event of the same
@@ -634,7 +648,6 @@ export function matchEvents(input: MatchInput): MatchResult {
     for (const w of earlier) if (suggestToUnpaid(w, payment, cross)) suggested = true;
     return suggested;
   };
-  let otherEventPayments = 0;
   for (const payment of notSelected) {
     const counted = payment.channel === 'mobilepay' || refs.get(payment.id)!.some((ref) => selectedRefs.has(ref));
     if (!suggestToEarlier(payment, onlyOwn(payment)) && counted) otherEventPayments++;
@@ -643,7 +656,9 @@ export function matchEvents(input: MatchInput): MatchResult {
   for (const payment of notReady) {
     let suggested = false;
     for (const own of owns.get(payment.id)!) if (suggestToEarlier(payment, own)) suggested = true;
-    if (!suggested) notReadyPayments++;
+    if (suggested) continue;
+    if (refs.get(payment.id)!.some((ref) => takenElsewhere(payment, ref))) otherEventPayments++;
+    else notReadyPayments++;
   }
 
   // (4) Payments without a known reference: always suggestions, never automatic. One that is a candidate somewhere

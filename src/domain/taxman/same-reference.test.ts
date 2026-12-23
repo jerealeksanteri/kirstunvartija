@@ -294,8 +294,54 @@ describe('a payment made at the sales point of another link on the reference', (
   const referencePoints = { '1834': ['12345', '34567'], '1847': ['23456'] };
   const p = paid('2027-11-05', { salesPoint: '34567' });
 
+  const strange = (dates: string) => `Maksu tuli myyntipaikkaan, jota ei ole tapahtuman Pikkujoulut (${dates}) linkeissä.`;
+  const STRANGE_26 = strange('1.11.2026–30.11.2026');
+  const STRANGE_27 = strange('1.11.2027–30.11.2027');
+  const reasons = (payment: TaxPayment, o: BothOptions) => {
+    const res = both(payment, { referencePoints, ...o });
+    expect(res.events.flatMap(locked)).toEqual([]);
+    return res.events.flatMap((e) => e.suggestions.map((s) => [e.event.id, s.reason]));
+  };
+
+  it('is never automatic, but a suggestion', () => {
+    // Through the link of 2027 before its start, and through the link of 2026 when that year is already checked.
+    expect(reasons(paid('2027-10-20', { salesPoint: '34567' }), { e26Status: 'unchecked', selected: ['e26'] })).toEqual([['e26', STRANGE_26]]);
+    expect(reasons(p, { selected: ['e27'] })).toEqual([['e27', STRANGE_27]]);
+  });
+
+  it('also when the other selected year has the sales point', () => {
+    expect(reasons(p, { salesPoints: { e26: ['34567'] } })).toEqual([['e27', STRANGE_27]]);
+    const own = both(p, { salesPoints: { e27: ['34567'] }, referencePoints });
+    expect(locked(of(own, 'e27'))).toEqual([['matti', p.id, 'auto']]);
+  });
+
+  it('also when the other link has no event', () => {
+    const res = both({ ...p, texts: ['1847'] }, {
+      selected: ['trip'], others: [trip], directRefs: ['1847'], referencePoints: { '1847': ['12345', '34567'] },
+    });
+    expect(res.events[0]!.suggestions.map((s) => s.reason)).toEqual(['Maksu tuli myyntipaikkaan, jota ei ole tapahtuman Kevätretki linkeissä.']);
+  });
+
+  it('the reason comes before the open event and the direct links, but after an earlier decision and a tie', () => {
+    const o: BothOptions = { e26Status: 'unchecked', selected: ['e27'], directRefs: ['1834'] };
+    expect(reasons(p, o)).toEqual([['e27', STRANGE_27]]);
+    expect(reasons(p, { ...o, decisions: { e26: [assign(p, 'matti')] } })).toEqual([
+      ['e27', 'Maksu on jo liitetty tapahtumaan Pikkujoulut (1.11.2026–30.11.2026).'],
+    ]);
+    const twins = [matti, { ...matti, id: 'matti-2', row: 3 }];
+    expect(reasons(p, { ...o, registrants: { e27: twins } })).toEqual([['e27', 'Kaksi yhtä hyvää vaihtoehtoa.']]);
+  });
+
+  it('a transfer has no sales point, and a reference with one event works as before', () => {
+    const t = paid('2027-11-05', transfer);
+    expect(locked(both(t, { selected: ['e27'], salesPoints: { e27: ['34567'] }, referencePoints }).events[0]!)).toEqual([['matti', t.id, 'auto']]);
+    // Paid at the event sales point, which is in no link of the only event.
+    const one = paid('2027-11-05', { texts: ['1847'] });
+    const res = both(one, { selected: ['trip'], others: [trip], salesPoints: { trip: ['23456'] }, referencePoints });
+    expect(locked(res.events[0]!)).toEqual([['matti', one.id, 'auto']]);
+  });
+
   it('is in the run', () => {
-    expect(locked(both(p, { selected: ['e27'], referencePoints }).events[0]!)).toEqual([['matti', p.id, 'auto']]);
     const late = both(p, { e26Status: 'unchecked', selected: ['e26'], referencePoints });
     expect(late.events[0]!.suggestions.map((s) => s.reason)).toEqual([DURING_27]);
     expect(both({ ...p, payerName: 'Testi Asiakas' }, { selected: ['e26'], referencePoints }).otherEventPayments).toBe(1);
@@ -313,6 +359,60 @@ describe('a payment made at the sales point of another link on the reference', (
   it('is left out as before when no selected event has the reference', () => {
     const res = both({ ...p, texts: ['1847'], salesPoint: '23456' }, { selected: ['e27'], others: [trip], referencePoints });
     expect(res.otherEventPayments).toBe(0);
+  });
+});
+
+describe('a payment decided in an event that is not selected and matching nobody here', () => {
+  const p = paid('2027-11-05', { payerName: 'Testi Asiakas' });
+  const resolve: Decision = { type: 'resolvePayment', paymentId: p.id, note: 'Palautettu' };
+
+  it('leaves the event and is counted among the others, in both channels', () => {
+    for (const payment of [p, { ...p, ...transfer }]) {
+      for (const d of [assign(p, 'matti'), resolve]) {
+        const res = both(payment, { e26Status: 'unchecked', selected: ['e27'], decisions: { e26: [d] } });
+        expect(res.otherEventPayments).toBe(1);
+        expect(res.events[0]).toMatchObject({ unregistered: [], suggestions: [], totals: { receivedCents: 0 } });
+      }
+    }
+  });
+
+  it('the money is counted in one year only, whichever is selected', () => {
+    const decisions = { e26: [assign(p, 'matti')] };
+    const cents = (selected: string[]) =>
+      both(p, { e26Status: 'unchecked', selected, decisions }).events.map((e) => e.totals.receivedCents);
+    expect([cents(['e26']), cents(['e27']), cents(['e26', 'e27'])]).toEqual([[1500], [0], [1500, 0]]);
+  });
+
+  it('a pair rejected here can still be taken back', () => {
+    const m = paid('2027-11-05');
+    const decisions = { e27: [{ type: 'reject', paymentId: m.id, registrantId: 'matti' }], e26: [assign(m, 'matti')] } as const;
+    const res = both(m, { e26Status: 'unchecked', selected: ['e27'], decisions });
+    expect(res.otherEventPayments).toBe(1);
+    expect(res.events[0]).toMatchObject({ unregistered: [], rejected: [m] });
+  });
+
+  it('is not told as a payment of an event that is not ready', () => {
+    const res = both(p, { e26Status: 'unchecked', selected: ['e27'], registrants: { e27: null }, decisions: { e26: [assign(p, 'matti')] } });
+    expect(res).toMatchObject({ otherEventPayments: 1, notReadyPayments: 0 });
+  });
+
+  it('with two references it stays in the event of the other reference', () => {
+    const two = { ...p, texts: ['1834 ja 1847'] };
+    const o: BothOptions = { e26Status: 'unchecked', others: [trip], decisions: { e26: [assign(p, 'matti')] } };
+    const res = both(two, { ...o, selected: ['e27', 'trip'] });
+    expect(res.events.filter((e) => e.unregistered.length > 0).map((e) => e.event.id)).toEqual(['trip']);
+    expect(res).toMatchObject({ otherEventPayments: 0, multiRef: [two] });
+    const alone = both(two, { ...o, selected: ['e27'] });
+    expect(alone.events[0]!.unregistered).toEqual([]);
+    expect(alone).toMatchObject({ otherEventPayments: 1, multiRef: [] });
+  });
+
+  it('stays when the decision is in an event of another reference, or in a selected one without the registrant', () => {
+    const o: BothOptions = { e26Status: 'unchecked', others: [trip] };
+    const other = both(p, { ...o, selected: ['e27'], decisions: { trip: [assign(p, 'matti')] } });
+    expect(other.events[0]!.unregistered).toEqual([p]);
+    const stale = both(p, { ...o, decisions: { e26: [assign(p, 'nimi:poistunut')] } });
+    expect(of(stale, 'e27').unregistered).toEqual([p]);
   });
 });
 
@@ -396,8 +496,12 @@ describe('every payment ends in exactly one place', () => {
     paid('2027-11-18'),
     paid('2027-11-19', { payerName: 'Liisa Virtanen', salesPoint: '34567' }),
     paid('2026-11-20', { payerName: 'Outi Esimerkki' }),
+    paid('2026-11-21', { salesPoint: '34567' }),
+    paid('2027-11-22', { payerName: 'Pekka Peloton', salesPoint: '34567' }),
   ].map((p, i) => ({ ...p, amountCents: 1500 + 2 ** i }));
-  const [decided, resolved, used, elsewhere] = [mix[9]!, mix[13]!, mix[14]!, mix[1]!];
+  const [decided, resolved, used] = [mix[9]!, mix[13]!, mix[14]!];
+  // Decided in the event that is not selected: a registrant's payment, and strangers' of both years.
+  const elsewhere = [mix[1]!, mix[4]!, mix[6]!];
 
   const selections = [['e26'], ['e27'], ['e26', 'e27'], ['e27', 'e26'], ['e26', 'trip'], ['e26', 'e27', 'trip']];
   const cases = selections.flatMap((selected) =>
@@ -419,7 +523,7 @@ describe('every payment ends in exactly one place', () => {
       referencePoints: { '1834': ['12345', '34567'] },
       decisions: {
         ...(first && { [first]: [assign(decided, 'pekka'), { type: 'resolvePayment', paymentId: resolved.id, note: 'Palautettu' }] }),
-        ...(unselected && { [unselected]: [assign(elsewhere, 'matti')] }),
+        ...(unselected && { [unselected]: elsewhere.map((p) => assign(p, 'matti')) }),
       },
       used: [{ paymentId: used.id, eventId: 'e25' }, { paymentId: decided.id, eventId: 'e25' }],
     });
@@ -439,7 +543,13 @@ describe('every payment ends in exactly one place', () => {
     );
     // The decided payment is a used one too, but a decision wins.
     expect(res.used.count).toBe(first ? 1 : 2);
-    if (unselected && unselected !== 'trip') expect(lists.matched).not.toContain(elsewhere.id);
+    if (unselected && unselected !== 'trip') {
+      const here = [...lists.matched!, ...lists.unregistered!];
+      expect(elsewhere.filter((p) => here.includes(p.id))).toEqual([]);
+    }
+    // Automatic only from the event's own sales points.
+    const auto = res.events.flatMap((e) => e.registrants.flatMap((r) => r.payments.filter((l) => l.how === 'auto').map((l) => l.payment.salesPoint)));
+    expect(auto).not.toContain('34567');
     // The card of an event that is not ready shows no lists; its payments of a reference with several events are told.
     expect(res.events.filter((e) => !e.ready && e.event.reference === '1834').flatMap((e) => e.unregistered.filter((p) => !multi.has(p.id)))).toEqual([]);
     // Only a payment that names several events may be listed as unregistered twice; nobody's payment is matched twice.

@@ -164,6 +164,7 @@ const MESSAGES: readonly string[] = [
   'Viitteellä on myös linkkejä ilman tapahtumaa',
   'Maksu tuli tapahtuman',
   'Maksu on jo liitetty tapahtumaan',
+  'Maksu tuli myyntipaikkaan, jota ei ole tapahtuman',
   'Maksussa on useamman tapahtuman viite',
   'puuttuu',
   '€ / odotettu',

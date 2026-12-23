@@ -206,6 +206,8 @@ export interface BothOptions {
   /** By event id; Matti alone when missing, null = no registrations yet. */
   readonly registrants?: Readonly<Record<string, readonly Registrant[] | null>>;
   readonly directRefs?: readonly string[];
+  /** Sales points of an event's own links by event id; 12345 by default. */
+  readonly salesPoints?: Readonly<Record<string, readonly string[]>>;
   /** Sales points of all links by reference; none by default. */
   readonly referencePoints?: Readonly<Record<string, readonly string[]>>;
   readonly used?: readonly UsedPayment[];
@@ -219,7 +221,7 @@ export function both(payments: TaxPayment | readonly TaxPayment[], o: BothOption
     events: (o.selected ?? ['e26', 'e27']).map((id) => {
       const registrants = o.registrants?.[id];
       return {
-        event: taxEvent(allEvents.find((e) => e.id === id)!),
+        event: taxEvent({ ...allEvents.find((e) => e.id === id)!, salesPoints: o.salesPoints?.[id] ?? ['12345'] }),
         registrants: registrants === undefined ? [matti] : registrants,
         notReadyReason: registrants === null ? 'Ei valmis.' : null,
       };

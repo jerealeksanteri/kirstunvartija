@@ -140,9 +140,11 @@ describe('runTaxman', () => {
     const elsewhere = mpCsv(ledger('34567', [{ date: '2026-11-20', sales: [{ cents: 1500, message: '1834' }] }])
       .map((r) => (r.type === 'Toteutunut' ? { ...r, name: 'Matti Meikäläinen' } : r)));
     const input = base({ selected: [X], paymentFiles: [{ name: 'mp.csv', bytes: elsewhere }] });
-    const status = (i: TaxmanInput) => runTaxman(i).match!.events[0]!.registrants[0]!.status;
-    expect(status(input)).toBe('unpaid');
-    expect(status({ ...input, referencePoints: new Map([['1834', new Set(['12345', '34567'])]]) })).toBe('paid');
+    const suggestions = (i: TaxmanInput) => runTaxman(i).match!.events[0]!.suggestions.map((s) => s.reason);
+    expect(suggestions(input)).toEqual([]);
+    expect(suggestions({ ...input, referencePoints: new Map([['1834', new Set(['12345', '34567'])]]) })).toEqual([
+      'Maksu tuli myyntipaikkaan, jota ei ole tapahtuman Pikkujoulut linkeissä.',
+    ]);
   });
 
   it('names the checked events whose payments are already used, with the dates that tell them apart', () => {
