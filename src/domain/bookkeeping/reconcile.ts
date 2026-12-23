@@ -40,6 +40,8 @@ export interface VoucherLine {
   readonly label: string;
   /** Extra context for the line, e.g. a refund's message; free text, so the UI hides it from print. */
   readonly detail?: string;
+  /** The bank line of the voucher: the settlements' net. */
+  readonly bank?: true;
   /** Cents, both ≥ 0, one of them 0. */
   readonly debit: number;
   readonly credit: number;
@@ -201,14 +203,16 @@ function addRow(acc: Acc, period: Period, r: ReportRow): void {
 function buildVoucher(acc: Acc, bankLabel: string): VoucherLine[] {
   const lines: VoucherLine[] = [];
   /** `signed` is debit − credit. */
-  const add = (label: string, signed: number, chooseAccount = false, needsAction: string | null = null, detail = '') => {
+  const add = (
+    label: string, signed: number, chooseAccount = false, needsAction: string | null = null, detail = '', bank = false,
+  ) => {
     if (signed === 0) return;
     lines.push({
-      label, ...(detail ? { detail } : {}),
+      label, ...(detail ? { detail } : {}), ...(bank ? { bank } : {}),
       debit: signed > 0 ? signed : 0, credit: signed < 0 ? -signed : 0, chooseAccount, needsAction,
     });
   };
-  add(bankLabel, acc.net);
+  add(bankLabel, acc.net, false, null, '', true);
   add('MobilePay-palkkiot', -acc.fees);
   if (acc.references.size) {
     for (const [reference, r] of sortedReferences(acc)) add(`Myynti, viite ${reference}`, -r.saleCents);

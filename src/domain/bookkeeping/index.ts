@@ -53,7 +53,7 @@ export interface BookkeepingResult extends Reconciliation {
   readonly gate: { readonly open: true } | { readonly open: false; readonly reasons: readonly string[] };
   /** Sum of the removed statement rows. */
   readonly removedCents: number;
-  /** Σ over current + previousYear of (debit − credit) on the 'Pankki' / 'Netto (siirtosaamisia vastaan)' lines. */
+  /** Σ over current + previousYear of (debit − credit) on the bank lines. */
   readonly voucherNetCents: number;
 }
 
@@ -65,7 +65,6 @@ export interface BookkeepingRun {
 
 export const UNREADABLE = 'Tiedostoa ei voitu lukea CSV-tiedostona.';
 const SECOND_STATEMENT = 'Vain yksi tiliote kerrallaan – poista toinen.';
-const BANK_LABELS = new Set(['Pankki', 'Netto (siirtosaamisia vastaan)']);
 
 /** A report is recognised without `Viesti`, so `parseReport` can tell how to download it again. */
 const reportColumns = (s: BookkeepingSettings) => {
@@ -203,7 +202,7 @@ function bookkeep(
   const removedCents = removed.reduce((sum, r) => sum + r.amountCents, 0);
   const voucherNetCents = [...reconciliation.current, ...reconciliation.previousYear]
     .flatMap((t) => t.voucher)
-    .filter((l) => BANK_LABELS.has(l.label))
+    .filter((l) => l.bank)
     .reduce((sum, l) => sum + l.debit - l.credit, 0);
 
   const reasons = [...new Set(reconciliation.matches.flatMap((m) => (m.reason === null ? [] : [m.reason])))];

@@ -79,6 +79,27 @@ const only = (list: readonly SalesPointTotals[]): SalesPointTotals => {
 
 const UNKNOWN_ACTION = 'Tuntematon rivityyppi – selvitä, mitä se on, ennen kuin kirjaat.';
 
+/** Two sales points over the year boundary, with refunds and every kind of other row. */
+const twoYearLedgers = (): readonly Ledger[] =>
+  ledgersOf(
+    ledger(
+      '12345',
+      [
+        day('2026-12-29', [5000, 1834], [700]),
+        day('2026-12-30', [2000], [], [{ type: 'Laskutettu saldon korotus', cents: 450 }]),
+        day('2026-12-31', [3000], [], [{ type: 'Hyvityslasku', cents: -200 }, { type: 'Korjaus', cents: 150 }]),
+        day('2027-01-01', [1200]),
+        day('2027-01-02', [800], [300], [{ type: 'Korjaus', cents: -70 }, { type: 'Uusi tyyppi', cents: -50 }]),
+        day('2027-01-03', [900]),
+        day('2027-01-04', [600]),
+      ],
+      { payoutEvery: 7 },
+    ),
+    ledger('23456', [day('2027-01-02', [4000], [500], [{ type: 'Korjaus', cents: 25 }]), day('2027-01-03', [1500])], {
+      name: 'Toinen',
+    }),
+  );
+
 /* ------------------------------------------------------------------ Tests */
 
 describe('reconcile', () => {
@@ -206,24 +227,7 @@ describe('reconcile', () => {
   });
 
   it('always balances the voucher', () => {
-    const ledgers = ledgersOf(
-      ledger(
-        '12345',
-        [
-          day('2026-12-29', [5000, 1834], [700]),
-          day('2026-12-30', [2000], [], [{ type: 'Laskutettu saldon korotus', cents: 450 }]),
-          day('2026-12-31', [3000], [], [{ type: 'Hyvityslasku', cents: -200 }, { type: 'Korjaus', cents: 150 }]),
-          day('2027-01-01', [1200]),
-          day('2027-01-02', [800], [300], [{ type: 'Korjaus', cents: -70 }, { type: 'Uusi tyyppi', cents: -50 }]),
-          day('2027-01-03', [900]),
-          day('2027-01-04', [600]),
-        ],
-        { payoutEvery: 7 },
-      ),
-      ledger('23456', [day('2027-01-02', [4000], [500], [{ type: 'Korjaus', cents: 25 }]), day('2027-01-03', [1500])], {
-        name: 'Toinen',
-      }),
-    );
+    const ledgers = twoYearLedgers();
     const statement = payoutsOf(ledgers);
     const r = run(ledgers, statement);
     expect(r.counts.ok).toBe(3);
@@ -255,6 +259,39 @@ describe('reconcile', () => {
     expect(line(prev.voucher, 'Pankki')).toBeUndefined();
     const bank = sum([...r.current, ...r.previousYear].map((t) => bankNet(t.voucher)));
     expect(bank).toBe(sum(r.matches.map((m) => m.row.amountCents)));
+  });
+
+  it('marks exactly the bank line of each voucher', () => {
+    const marked = (list: readonly SalesPointTotals[]) =>
+      list.map((t) => t.voucher.filter((l) => l.bank).map((l) => [l.label, l.debit - l.credit]));
+    const expected = (list: readonly SalesPointTotals[], label: string) =>
+      list.map((t) => (t.totals.net === 0 ? [] : [[label, t.totals.net]]));
+    const check = (r: Reconciliation) => {
+      expect(marked(r.current)).toEqual(expected(r.current, 'Pankki'));
+      expect(marked(r.previousYear)).toEqual(expected(r.previousYear, 'Netto (siirtosaamisia vastaan)'));
+    };
+
+    const twoYears = twoYearLedgers();
+    check(run(twoYears, payoutsOf(twoYears)));
+
+    // The previous year's sale and fee are cancelled by a correction, so its net is 0.
+    const zero = ledgersOf(
+      ledger('12345', [day('2026-12-31', [1000], [], [{ type: 'Korjaus', cents: -970 }]), day('2027-01-01', [2000])], {
+        payoutEvery: 2,
+      }),
+    );
+    const r = run(zero, payoutsOf(zero));
+    expect(only(r.previousYear).totals.net).toBe(0);
+    check(r);
+  });
+
+  it('does not mark a row type that happens to be named like the bank line', () => {
+    const ledgers = ledgersOf(ledger('12345', [day('2026-03-01', [1000], [], [{ type: 'Pankki', cents: -50 }])]));
+    const t = only(run(ledgers, payoutsOf(ledgers)).current);
+    expect(t.voucher.filter((l) => l.label === 'Pankki').map((l) => [l.debit, l.credit, l.bank])).toEqual([
+      [t.totals.net, 0, true],
+      [50, 0, undefined],
+    ]);
   });
 
   it('marks unknown types as needing action without failing the match', () => {
