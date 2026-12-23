@@ -1,0 +1,221 @@
+import { describe, expect, it } from 'vitest';
+import type { Debt } from '../debts';
+import { amountDiffers, debtNote, leftOut, linkDebts, missingCents, newDebts, paidWithDebt, transferQuestion, type EventDebts } from './debts';
+import { both, registrant, taxEvent } from './fixtures';
+import type { EventResult, RegistrantResult, RegistrantStatus } from './match';
+
+const debt = (over: Partial<Debt> = {}): Debt => ({
+  id: 'd1',
+  eventId: 'e1',
+  registrantId: 'matti@example.com',
+  name: 'Matti Meikäläinen',
+  email: 'matti@example.com',
+  amountCents: 1500,
+  note: '',
+  created: '2027-01-01',
+  contacts: [],
+  ...over,
+});
+
+const person = (id: string, email = '') => registrant({ id, email, displayName: 'Testi Asiakas' });
+
+function result(id: string, status: RegistrantStatus = 'unpaid', paidCents = 0, expected: number | null = 1500): RegistrantResult {
+  return {
+    registrant: registrant({ id, displayName: `Testi ${id}`, email: `${id}@example.com`, expectedCents: expected }),
+    payments: [],
+    paidCents,
+    status,
+    message: null,
+    note: null,
+  };
+}
+
+const links = (linked: readonly string[] = [], ambiguous: readonly string[] = []): EventDebts => ({
+  byRegistrant: new Map(linked.map((id) => [id, debt({ registrantId: id })])),
+  ambiguous: new Set(ambiguous),
+  missing: 0,
+});
+
+const eventResult = (registrants: readonly RegistrantResult[]): EventResult => ({
+  ...both([]).events[0]!,
+  event: taxEvent(),
+  registrants,
+});
+
+describe('linkDebts', () => {
+  const linked = (l: EventDebts) => [...l.byRegistrant].map(([id, d]) => [id, d.id]);
+
+  it('links by id also when the e-mail differs', () => {
+    const l = linkDebts([debt({ registrantId: 'id:7', email: 'old@example.com' })], 'e1', [person('id:7', 'new@example.com')]);
+    expect(linked(l)).toEqual([['id:7', 'd1']]);
+    expect(l.missing).toBe(0);
+  });
+
+  it('links by e-mail when the id has changed', () => {
+    const l = linkDebts([debt({ registrantId: 'id:7' })], 'e1', [person('matti@example.com', 'matti@example.com')]);
+    expect(linked(l)).toEqual([['matti@example.com', 'd1']]);
+    expect(l.ambiguous.size).toBe(0);
+    expect(l.missing).toBe(0);
+  });
+
+  it('compares e-mails without case and outer spaces', () => {
+    const l = linkDebts([debt({ registrantId: 'id:7', email: ' Matti@Example.com ' })], 'e1', [person('matti@example.com', 'matti@example.com')]);
+    expect(linked(l)).toEqual([['matti@example.com', 'd1']]);
+  });
+
+  it('leaves the second registrant of an e-mail alone when the first has the case', () => {
+    const l = linkDebts([debt({ registrantId: 'a@example.com', email: 'a@example.com' })], 'e1', [
+      person('a@example.com', 'a@example.com'),
+      person('a@example.com #2', 'a@example.com'),
+    ]);
+    expect(linked(l)).toEqual([['a@example.com', 'd1']]);
+    expect(l.ambiguous.size).toBe(0);
+    expect(l.missing).toBe(0);
+  });
+
+  it('links ids over all registrants before any e-mail', () => {
+    const l = linkDebts(
+      [debt({ id: 'd2', registrantId: 'id:7', email: 'a@example.com' }), debt({ registrantId: 'a@example.com #2', email: 'a@example.com' })],
+      'e1',
+      [person('a@example.com', 'a@example.com'), person('a@example.com #2', 'a@example.com')],
+    );
+    expect(linked(l)).toEqual([['a@example.com #2', 'd1'], ['a@example.com', 'd2']]);
+  });
+
+  it('does not choose between two registrants with the e-mail', () => {
+    const l = linkDebts([debt({ registrantId: 'id:7' })], 'e1', [
+      person('matti@example.com', 'matti@example.com'),
+      person('matti@example.com #2', 'matti@example.com'),
+    ]);
+    expect(l.byRegistrant.size).toBe(0);
+    expect([...l.ambiguous]).toEqual(['matti@example.com', 'matti@example.com #2']);
+    expect(l.missing).toBe(0);
+  });
+
+  it('does not choose between two cases with the e-mail', () => {
+    const l = linkDebts([debt({ registrantId: 'id:7' }), debt({ id: 'd2', registrantId: 'id:8' })], 'e1', [
+      person('matti@example.com', 'matti@example.com'),
+    ]);
+    expect(l.byRegistrant.size).toBe(0);
+    expect([...l.ambiguous]).toEqual(['matti@example.com']);
+    expect(l.missing).toBe(0);
+  });
+
+  it('counts the cases that fit nobody', () => {
+    const l = linkDebts(
+      [debt({ registrantId: 'id:7', email: 'gone@example.com' }), debt({ id: 'd2', registrantId: 'id:8', email: '' })],
+      'e1',
+      [person('nimi:testi asiakas')],
+    );
+    expect(l.byRegistrant.size).toBe(0);
+    expect(l.ambiguous.size).toBe(0);
+    expect(l.missing).toBe(2);
+  });
+
+  it('ignores the cases of other events', () => {
+    const l = linkDebts([debt({ eventId: 'e2' })], 'e1', [person('matti@example.com', 'matti@example.com')]);
+    expect(l.byRegistrant.size).toBe(0);
+    expect(l.missing).toBe(0);
+  });
+});
+
+describe('missingCents', () => {
+  it('is the expected amount less the paid, null when the expected is not known', () => {
+    expect(missingCents(result('a', 'short', 500))).toBe(1000);
+    expect(missingCents(result('a', 'over', 2000))).toBe(0);
+    expect(missingCents(result('a', 'unpaid', 0, null))).toBeNull();
+  });
+});
+
+describe('newDebts', () => {
+  it('takes the unpaid and short who have no case, and counts the unknown amounts', () => {
+    const results = [
+      result('a'),
+      result('b', 'short', 500),
+      result('c', 'paid', 1500),
+      result('d'),
+      result('e', 'unpaid', 0, null),
+      result('f', 'resolved'),
+    ];
+    expect(newDebts(results, links(['d']), 'all')).toEqual({
+      add: [
+        { registrantId: 'a', name: 'Testi a', email: 'a@example.com', amountCents: 1500 },
+        { registrantId: 'b', name: 'Testi b', email: 'b@example.com', amountCents: 1000 },
+      ],
+      noAmount: 1,
+    });
+  });
+
+  it('takes an ambiguous registrant only one at a time', () => {
+    const l = links([], ['a']);
+    expect(newDebts([result('a')], l, 'all')).toEqual({ add: [], noAmount: 0 });
+    expect(newDebts([result('a')], l, 'one').add.map((d) => d.registrantId)).toEqual(['a']);
+  });
+});
+
+describe('debtNote', () => {
+  it('gives the amount and the latest contact', () => {
+    const d = debt({ contacts: [{ date: '2027-01-03', type: 'reminder' }, { date: '2027-01-12', type: 'collection' }] });
+    expect(debtNote(result('a'), d)).toBe('Perinnässä · 15,00 € · viimeksi 12.1.2027');
+    expect(debtNote(result('a'), debt())).toBe('Perinnässä · 15,00 € · ei yhteyttä');
+    expect(debtNote(result('a', 'unpaid', 0, null), debt())).toBe('Perinnässä · 15,00 € · ei yhteyttä');
+  });
+
+  it('gives both amounts when what is missing has changed', () => {
+    expect(debtNote(result('a', 'short', 500), debt())).toBe('Perinnässä 15,00 € · puuttuu nyt 10,00 €');
+  });
+
+  it('says that the case is still open in any other list', () => {
+    for (const status of ['paid', 'double', 'multiple', 'over', 'unchecked', 'resolved'] as const) {
+      expect(debtNote(result('a', status, 500), debt())).toBe('Perintätapaus on yhä auki.');
+    }
+  });
+});
+
+describe('amountDiffers', () => {
+  it('is true only for a known, different amount of an unpaid or short registrant', () => {
+    expect(amountDiffers(result('a', 'short', 500), debt())).toBe(true);
+    expect(amountDiffers(result('a'), debt({ amountCents: 1000 }))).toBe(true);
+    expect(amountDiffers(result('a'), debt())).toBe(false);
+    expect(amountDiffers(result('a', 'unpaid', 0, null), debt())).toBe(false);
+    expect(amountDiffers(result('a', 'paid', 500), debt())).toBe(false);
+  });
+});
+
+describe('counts of an event', () => {
+  it('paidWithDebt counts those who have paid and still have a case', () => {
+    const r = eventResult([
+      result('a', 'paid'),
+      result('b', 'double'),
+      result('c', 'multiple'),
+      result('d', 'over'),
+      result('e', 'resolved'),
+      result('f', 'unpaid'),
+      result('g', 'paid'),
+    ]);
+    expect(paidWithDebt(r, links(['a', 'b', 'c', 'd', 'e', 'f']))).toBe(4);
+  });
+
+  it('leftOut counts the unpaid and short who are not in collection', () => {
+    const r = eventResult([result('a'), result('b', 'short'), result('c'), result('d'), result('e', 'paid')]);
+    expect(leftOut(r, links(['c'], ['d']))).toBe(2);
+  });
+});
+
+describe('transferQuestion', () => {
+  it('asks nothing when both files are there and no suggestions are open', () => {
+    expect(transferQuestion({ hasStatement: true, hasReport: true, suggestions: 0 })).toBeNull();
+  });
+
+  it('tells each reason in order', () => {
+    expect(transferQuestion({ hasStatement: false, hasReport: false, suggestions: 2 })).toBe(
+      'OP:n tiliotetta ei ole lisätty, joten tilisiirrolla maksaneet ovat listalla. ' +
+      'MobilePayn raporttia ei ole lisätty, joten MobilePaylla maksaneet ovat listalla. ' +
+      'Tapahtumassa on 2 kuitattavaa ehdotusta, joten joku listalla voi olla jo maksanut. ' +
+      'Siirretäänkö silti perintään?',
+    );
+    expect(transferQuestion({ hasStatement: true, hasReport: true, suggestions: 1 })).toBe(
+      'Tapahtumassa on 1 kuitattava ehdotus, joten joku listalla voi olla jo maksanut. Siirretäänkö silti perintään?',
+    );
+  });
+});
