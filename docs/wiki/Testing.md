@@ -72,6 +72,7 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 | `src/services/db/db.test.ts`, `tauri.test.ts` | The schema, reading and writing every table, batches that run twice, rows that cannot be read; the calls to the bridge and its errors |
 | `src/ui/confirm.test.ts` | One question at a time; no source file uses the browser's own dialogs ([Architecture](Architecture.md#questions-to-the-user)) |
 | `src/ui/start-view.test.ts` | The start-up errors' texts and choices |
+| `src/ui/taxman/follow.test.ts` | When Maksuvalvonta shows a change of the store: at once, after an open form, or instead of a question |
 | `src/ui/references/rows.test.ts` | The order and texts of the Vakioviitteet page, the deletion question, where the focus goes |
 | `src/domain/settings.test.ts` | Settings validation; the transfer file's settings, version 4, versions 1–3 getting the defaults they lack, refusing newer versions, files of the predecessor app, rejecting non-settings, no decisions in the file |
 | `src/routing.test.ts` | Hash → route, including `#/ohje/<id>` |

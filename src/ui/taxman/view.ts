@@ -20,6 +20,7 @@ import type { AppStore } from '../../services/store';
 import { askConfirm } from '../confirm';
 import { byId, el, icon, type IconName } from '../dom';
 import { toast } from '../toast';
+import { nextStep, type Cause } from './follow';
 import { callout, clearInvalidPrices, renderMapping } from './mapping';
 import { renderConflict, renderEventCard, renderUnmatched, type ResultHandlers } from './results';
 
@@ -269,6 +270,15 @@ export function createTaxmanView(deps: {
       resultFocus = card;
       focusResult();
     }
+  }
+
+  /** Draws what `cause` asks for, and says whether the page was drawn. */
+  function follow(cause: Cause): boolean {
+    const step = nextStep(cause, { active, formOpen: formOpen(), waiting });
+    if (step === 'wait') waiting = true;
+    else if (step === 'render') render();
+    else if (step === 'refresh') refresh();
+    return step === 'render' || step === 'refresh';
   }
 
   function focusResult(): void {
@@ -525,6 +535,7 @@ export function createTaxmanView(deps: {
       void copyText(text).then((ok) => (ok ? toast(done) : toast('Kopiointi ei onnistunut.', { tone: 'error' })));
     },
     ifConfirmed(question, change) {
+      if (follow('question')) return;
       const run = shownRun;
       const data = store.data;
       void askConfirm(question).then((yes) => {
@@ -533,7 +544,7 @@ export function createTaxmanView(deps: {
       });
     },
     formClosed() {
-      if (waiting && !formOpen()) refresh();
+      follow('formClosed');
     },
   };
 
@@ -574,11 +585,7 @@ export function createTaxmanView(deps: {
     // The change event of the leaving field fires within this task, before the timer.
     window.setTimeout(() => (tabTarget = null), 0);
   });
-  store.onChange(() => {
-    if (own) render();
-    else if (active && formOpen()) waiting = true;
-    else if (active) refresh();
-  });
+  store.onChange(() => void follow(own ? 'own' : 'elsewhere'));
   wireDrop(drop, input, pick, (files) => void addPaymentFiles(files));
   clear.addEventListener('click', () => {
     clearFiles();

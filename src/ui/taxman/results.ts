@@ -20,7 +20,10 @@ export interface ResultHandlers {
   markChecked(r: EventResult): void;
   clearDecisions(eventId: string): void;
   copy(text: string, toastText: string): void;
-  /** Asks, and runs `change` on OK if the results are still the ones the question was about. */
+  /**
+   * Asks, and runs `change` on OK if the results are still the ones the question was about. Results older than the
+   * data are drawn again instead, and nothing is asked.
+   */
   ifConfirmed(question: string, change: () => void): void;
   /** An inline form was closed without saving, and its button has focus again. */
   formClosed(): void;

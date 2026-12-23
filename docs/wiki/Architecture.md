@@ -67,7 +67,7 @@ src/
     reason.ts, clipboard.ts, qr.ts, files.ts
   ui/                       One module per part of the page
     bookkeeping/            view.ts (intake, summary, download), results.ts, cards.ts
-    taxman/                 view.ts (events, range, intake), mapping.ts, results.ts (cards, decisions), copy.ts
+    taxman/                 view.ts (events, range, intake), mapping.ts, results.ts (cards, decisions), copy.ts, follow.ts
     references/             Vakioviitteet: view.ts, rows.ts (texts and order), dialog.ts
     help/                   render.ts (Markdown → HTML, heading slugs), view.ts
     start-view.ts           The start-up error and its choices
@@ -136,6 +136,8 @@ The report's customer name and phone columns are never read into `ReportRow`; th
 ## Maksuvalvonta
 
 Maksuvalvonta follows the same pattern: [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/view.ts) keeps the dropped files, the registration tables and the selected events in its closure and calls `runTaxman` in [`domain/taxman/index.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/index.ts) on every change. `app.ts` calls `taxmanView.close()` on every route change except to Maksuvalvonta and to the guide; "Tyhjennä" drops the files but keeps the selection.
+
+The view draws itself again on every change of the store. A change made elsewhere, such as the undo of a deleted link, would close a note that is being typed, so it waits until the form is closed; [`follow.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/follow.ts) decides that. While a change is waiting the results are older than the data, so a button that asks for a confirmation draws the page again instead of asking.
 
 Unlike Kirjanpito, Maksuvalvonta persists something: the manual decisions (which contain registrants' e-mails or names) and the per-event column mappings. They are in the database under the event's id; the decisions are deleted when the event is marked checked. After that only the ids of some payments stay, without names. None of this goes into the transfer file. It also reads the report's customer name, from its own column setting, into its own payment model; Kirjanpito's `ReportRow` stays without it. The data flow, the matching rules and the storage lifecycle are on [Payment tracking](Payment-Tracking.md).
 
