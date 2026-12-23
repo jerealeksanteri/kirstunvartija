@@ -89,6 +89,8 @@ export interface MatchInput {
   readonly knownRefs: ReadonlySet<string>;
   /** References that also have links without an event. */
   readonly directRefs: ReadonlySet<string>;
+  /** The sales points of all links on each reference, whichever event they belong to, direct links included. */
+  readonly referencePoints: ReadonlyMap<string, ReadonlySet<string>>;
   /** Payments already used by checked events. */
   readonly used: readonly UsedPayment[];
   readonly eventSalesPoint: string;
@@ -565,10 +567,15 @@ export function matchEvents(input: MatchInput): MatchResult {
   const left = payments.filter((p) => handled.has(p.id) || !usedIn.has(p.id));
   const usedPayments = payments.filter((p) => !handled.has(p.id) && usedIn.has(p.id));
 
-  // MobilePay counts only from the event sales point and the selected events' link sales points (§4 "Mitkä rivit ovat maksuja").
+  // MobilePay counts only from the event sales point and the selected events' link sales points (§4 "Mitkä rivit ovat
+  // maksuja"). With the reference of a selected event, the sales points of all links on that reference count too: a late
+  // payment may come through another year's link.
   const salesPoints = new Set([input.eventSalesPoint, ...input.events.flatMap((e) => e.event.salesPoints)]);
+  const selectedRefs = new Set(works.map((w) => w.event.reference));
+  const fromLink = (p: TaxPayment, point: string) =>
+    refs.get(p.id)!.some((ref) => selectedRefs.has(ref) && input.referencePoints.get(ref)?.has(point));
   const open = left.filter(
-    (p) => !handled.has(p.id) && (p.channel !== 'mobilepay' || (p.salesPoint !== null && salesPoints.has(p.salesPoint))),
+    (p) => !handled.has(p.id) && (p.channel !== 'mobilepay' || (p.salesPoint !== null && (salesPoints.has(p.salesPoint) || fromLink(p, p.salesPoint)))),
   );
 
   // (2) Payments with a known reference, in their own event of that reference.
@@ -629,7 +636,7 @@ export function matchEvents(input: MatchInput): MatchResult {
   };
   let otherEventPayments = 0;
   for (const payment of notSelected) {
-    const counted = payment.channel === 'mobilepay' || works.some((w) => refs.get(payment.id)!.includes(w.event.reference));
+    const counted = payment.channel === 'mobilepay' || refs.get(payment.id)!.some((ref) => selectedRefs.has(ref));
     if (!suggestToEarlier(payment, onlyOwn(payment)) && counted) otherEventPayments++;
   }
   let notReadyPayments = 0;

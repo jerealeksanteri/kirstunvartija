@@ -10,7 +10,7 @@ import type { SavedLink } from '../../domain/saved-link';
 import { setStatus } from '../../domain/saved-link';
 import type { Settings } from '../../domain/settings';
 import { runTaxman, type RegistrationInput, type TaxmanRun } from '../../domain/taxman';
-import { downloadRange, groupEvents, knownReferences, type TaxEvent } from '../../domain/taxman/events';
+import { downloadRange, groupEvents, knownReferences, salesPointsByReference, type TaxEvent } from '../../domain/taxman/events';
 import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
 import { readRegistrationTable } from '../../domain/taxman/registrations';
 import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/settings';
@@ -257,6 +257,7 @@ export function createTaxmanView(deps: {
       allEvents: events,
       knownRefs: knownReferences(links),
       directRefs: new Set<string>(),
+      referencePoints: salesPointsByReference(links),
       used: [],
       state,
       bookkeeping: s.bookkeeping,

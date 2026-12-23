@@ -39,6 +39,7 @@ const base = (over: Partial<TaxmanInput> = {}): TaxmanInput => ({
   allEvents: [X, Y],
   knownRefs: new Set(['1834', '1847']),
   directRefs: new Set(),
+  referencePoints: new Map(),
   used: [],
   state: emptyState(),
   bookkeeping: DEFAULT_BOOKKEEPING,
@@ -133,6 +134,15 @@ describe('runTaxman', () => {
     expect(runTaxman({ ...missing, registrations: { '1834': reg([['Matti Meikäläinen']], false) } }).notices).toEqual([text]);
     // One event on the reference: as before.
     expect(runTaxman({ ...missing, allEvents: [X, Y] }).notices).toEqual([]);
+  });
+
+  it('reads a payment made at the sales point of another link on the reference', () => {
+    const elsewhere = mpCsv(ledger('34567', [{ date: '2026-11-20', sales: [{ cents: 1500, message: '1834' }] }])
+      .map((r) => (r.type === 'Toteutunut' ? { ...r, name: 'Matti Meikäläinen' } : r)));
+    const input = base({ selected: [X], paymentFiles: [{ name: 'mp.csv', bytes: elsewhere }] });
+    const status = (i: TaxmanInput) => runTaxman(i).match!.events[0]!.registrants[0]!.status;
+    expect(status(input)).toBe('unpaid');
+    expect(status({ ...input, referencePoints: new Map([['1834', new Set(['12345', '34567'])]]) })).toBe('paid');
   });
 
   it('names the checked events whose payments are already used, with the dates that tell them apart', () => {

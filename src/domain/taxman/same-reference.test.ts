@@ -290,6 +290,32 @@ describe('a payment decided in another event of the reference', () => {
   });
 });
 
+describe('a payment made at the sales point of another link on the reference', () => {
+  const referencePoints = { '1834': ['12345', '34567'], '1847': ['23456'] };
+  const p = paid('2027-11-05', { salesPoint: '34567' });
+
+  it('is in the run', () => {
+    expect(locked(both(p, { selected: ['e27'], referencePoints }).events[0]!)).toEqual([['matti', p.id, 'auto']]);
+    const late = both(p, { e26Status: 'unchecked', selected: ['e26'], referencePoints });
+    expect(late.events[0]!.suggestions.map((s) => s.reason)).toEqual([DURING_27]);
+    expect(both({ ...p, payerName: 'Testi Asiakas' }, { selected: ['e26'], referencePoints }).otherEventPayments).toBe(1);
+  });
+
+  it('only with that reference', () => {
+    const o: BothOptions = { selected: ['e27', 'trip'], others: [trip], referencePoints };
+    for (const texts of [['kiitos'], ['1847']]) {
+      const res = both({ ...p, texts }, o);
+      expect(res).toMatchObject({ unmatchedNoRef: [], otherEventPayments: 0 });
+      expect(res.events.flatMap((e) => [...locked(e), ...e.suggestions, ...e.unregistered])).toEqual([]);
+    }
+  });
+
+  it('is left out as before when no selected event has the reference', () => {
+    const res = both({ ...p, texts: ['1847'], salesPoint: '23456' }, { selected: ['e27'], others: [trip], referencePoints });
+    expect(res.otherEventPayments).toBe(0);
+  });
+});
+
 it("received money is counted once, in the payment's own event", () => {
   const stranger = { payerName: 'Testi Asiakas' };
   for (const [p, own, other] of [

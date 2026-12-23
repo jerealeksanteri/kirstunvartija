@@ -96,7 +96,7 @@ describe('buildRegistrants', () => {
     const paid = payment({ id: 'mp:sale:1', date: '2026-01-10', payerName: 'Liisa Virtanen', texts: ['1234'] });
     const res = matchEvents({
       events: [{ event: ev([1500, 2000]), registrants: [liisa], notReadyReason: null }],
-      payments: [paid], knownRefs: new Set(['1234']), allEvents: [ev([1500, 2000])], directRefs: new Set(), used: [], eventSalesPoint: '12345', today: '2026-02-01', decisions: {},
+      payments: [paid], knownRefs: new Set(['1234']), allEvents: [ev([1500, 2000])], directRefs: new Set(), referencePoints: new Map(), used: [], eventSalesPoint: '12345', today: '2026-02-01', decisions: {},
     });
     expect(res.events[0]!.registrants[0]!.status).toBe('unchecked');
   });
@@ -107,7 +107,7 @@ describe('buildRegistrants', () => {
     expect(r.registrants[0]!.expectedCents).toBe(0);
     const res = matchEvents({
       events: [{ event: ev([1500, 2000]), registrants: r.registrants, notReadyReason: null }],
-      payments: [], knownRefs: new Set(['1234']), allEvents: [ev([1500, 2000])], directRefs: new Set(), used: [], eventSalesPoint: '12345', today: '2026-02-01', decisions: {},
+      payments: [], knownRefs: new Set(['1234']), allEvents: [ev([1500, 2000])], directRefs: new Set(), referencePoints: new Map(), used: [], eventSalesPoint: '12345', today: '2026-02-01', decisions: {},
     });
     expect(res.events[0]!.registrants[0]!.status).toBe('paid');
   });

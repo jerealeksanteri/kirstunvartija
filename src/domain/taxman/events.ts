@@ -139,3 +139,13 @@ export function knownReferences(links: readonly SavedLink[]): Set<string> {
   }
   return out;
 }
+
+/** The sales points of all links on each reference. */
+export function salesPointsByReference(links: readonly SavedLink[]): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const l of links) {
+    const ref = normaliseRef(l.reference);
+    if (ref !== '') out.set(ref, (out.get(ref) ?? new Set<string>()).add(l.phone));
+  }
+  return out;
+}

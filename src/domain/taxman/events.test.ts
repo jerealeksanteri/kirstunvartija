@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SavedLink } from '../saved-link';
-import { downloadRange, groupEvents, knownReferences } from './events';
+import { downloadRange, groupEvents, knownReferences, salesPointsByReference } from './events';
 
 let n = 0;
 function link(over: Partial<SavedLink> = {}): SavedLink {
@@ -142,5 +142,17 @@ describe('knownReferences', () => {
   it('collects normalised non-empty references', () => {
     const s = knownReferences([link({ reference: '0018 34' }), link({ reference: '' }), link({ reference: '000' })]);
     expect([...s]).toEqual(['1834']);
+  });
+});
+
+describe('salesPointsByReference', () => {
+  it('collects the sales points of every link on a reference', () => {
+    const points = salesPointsByReference([
+      link({ reference: '1834', phone: '12345' }),
+      link({ reference: '0018 34', phone: '34567' }),
+      link({ reference: '1847', phone: '23456' }),
+      link({ reference: '', phone: '99999' }),
+    ]);
+    expect(points).toEqual(new Map([['1834', new Set(['12345', '34567'])], ['1847', new Set(['23456'])]]));
   });
 });

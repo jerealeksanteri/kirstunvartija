@@ -206,6 +206,8 @@ export interface BothOptions {
   /** By event id; Matti alone when missing, null = no registrations yet. */
   readonly registrants?: Readonly<Record<string, readonly Registrant[] | null>>;
   readonly directRefs?: readonly string[];
+  /** Sales points of all links by reference; none by default. */
+  readonly referencePoints?: Readonly<Record<string, readonly string[]>>;
   readonly used?: readonly UsedPayment[];
   readonly decisions?: MatchInput['decisions'];
 }
@@ -226,6 +228,7 @@ export function both(payments: TaxPayment | readonly TaxPayment[], o: BothOption
     payments: 'id' in payments ? [payments] : payments,
     knownRefs: new Set([...allEvents.map((e) => e.reference), '2045']),
     directRefs: new Set(o.directRefs ?? []),
+    referencePoints: new Map(Object.entries(o.referencePoints ?? {}).map(([ref, points]) => [ref, new Set(points)] as const)),
     used: o.used ?? [],
     eventSalesPoint: '12345',
     today: '2027-12-17',

@@ -7,12 +7,17 @@ import type { Registrant } from './registrations';
 import type { Decision } from './store';
 
 /** Every reference has one event here: the inputs that tell the years of a reference apart are filled in. */
-type MatchInput = Omit<FullInput, 'allEvents' | 'directRefs' | 'used'>;
+type MatchInput = Omit<FullInput, 'allEvents' | 'directRefs' | 'referencePoints' | 'used'>;
 
 const matchEvents = (input: MatchInput) => {
   const selected = input.events.map((e) => e.event);
   const others = ['2045', '2046'].map((reference) => taxEvent({ reference }));
-  return matchAll({ ...input, allEvents: [...selected, ...others], directRefs: new Set(), used: [] });
+  const referencePoints = new Map([
+    ...selected.map((e) => [e.reference, new Set(e.salesPoints)] as const),
+    // Links of references that are not selected: their payments stay out, as before.
+    ['2045', new Set(['23456'])] as const,
+  ]);
+  return matchAll({ ...input, allEvents: [...selected, ...others], directRefs: new Set(), referencePoints, used: [] });
 };
 
 const EVENT = taxEvent();

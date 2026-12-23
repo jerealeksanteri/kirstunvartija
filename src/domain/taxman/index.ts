@@ -33,6 +33,8 @@ export interface TaxmanInput {
   readonly knownRefs: ReadonlySet<string>;
   /** References that also have links without an event. */
   readonly directRefs: ReadonlySet<string>;
+  /** The sales points of all links on each reference, direct links included. */
+  readonly referencePoints: ReadonlyMap<string, ReadonlySet<string>>;
   /** Payments already used by checked events. */
   readonly used: readonly UsedPayment[];
   readonly state: TaxmanState;
@@ -84,6 +86,7 @@ export function runTaxman(input: TaxmanInput): TaxmanRun {
           payments: read.payments,
           knownRefs: input.knownRefs,
           directRefs: input.directRefs,
+          referencePoints: input.referencePoints,
           used: input.used,
           eventSalesPoint: effectiveSalesPoint(input.taxman, input.salesPoints).value,
           today: input.today,
