@@ -22,9 +22,9 @@ export const bookkeeping: Texts['bookkeeping'] = {
   },
   errors: {
     unreadable: 'The file could not be read as a CSV file.',
-    secondStatement: 'Only one bank statement at a time. Remove the other one.',
+    secondStatement: 'Only one bank statement at a time. Remove one of them.',
     unknownFile: (columns: string) =>
-      `Unknown file. An OP bank statement or a MobilePay report was expected. Missing columns: ${columns}. The app looks for the Finnish column names until you change them.`,
+      `Unknown file. An OP bank statement or a MobilePay report was expected. Missing columns: ${columns}. The app looks for the Finnish column names until you change them in the settings.`,
     statementColumns: (columns: string) => `Column missing from the bank statement: ${columns}.`,
     statementDate: (column: string, value: string, line: number) =>
       `The value “${value}” in the bank statement column “${column}” cannot be read as a date (line ${line}).`,
@@ -32,7 +32,7 @@ export const bookkeeping: Texts['bookkeeping'] = {
       `The value “${value}” in the bank statement column “${column}” cannot be read as an amount (line ${line}).`,
     reportColumns: (columns: string) => `Column missing from the report: ${columns}.`,
     reportMessage: (column: string) =>
-      `The report has no ${column} column, so the payments cannot be divided between the standard references. Download the report again from the MobilePay portal and choose Personal information (Henkilökohtaiset tiedot) for the download.`,
+      `The report has no ${column} column, so the payments cannot be divided between the standard references. Download the report again from the MobilePay portal and choose Personal information (Henkilökohtaiset tiedot) for the download. If the column has another name in your report, change the name in the settings.`,
     reportDate: (column: string, value: string, line: number) =>
       `The value “${value}” in the report column “${column}” cannot be read as a date (line ${line}).`,
     reportAmount: (column: string, value: string, line: number) =>
@@ -120,7 +120,7 @@ export const bookkeeping: Texts['bookkeeping'] = {
       difference: 'Difference',
       check: 'To check',
       missing: 'Not in the reports',
-      incomplete: 'Report starts too late',
+      incomplete: 'Report starts mid-period',
     },
     columns: {
       bookingDate: 'OP booking date',
@@ -146,7 +146,7 @@ export const bookkeeping: Texts['bookkeeping'] = {
     previousYearText: 'These rows belong to the previous year, so they are not included in the month’s totals.',
     monthNet: 'Net for the month',
     previousYearNet: 'net for the previous year',
-    statementTotal: (sum: string) => `MobilePay rows on the bank statement in total ${sum}.`,
+    statementTotal: (sum: string) => `Total of the MobilePay rows on the bank statement: ${sum}.`,
   },
   card: {
     title: (salesPoint: string) => `Sales point ${salesPoint}`,

@@ -60,11 +60,14 @@ const OPEN = month('2026-10', [
   ledger('23456', days(14, '2026-10-01'), { name: 'Kioski', payoutEvery: 7 }),
 ]);
 const DIFFERENT = month('2026-10', OPEN.reports, 1);
+/** The report of 23456 begins on the third day of its first settlement period. */
+const LATE_START = month('2026-10', [OPEN.reports[0]!, OPEN.reports[1]!.filter((r) => r.bookingDate! >= '2026-10-03')]);
 const JANUARY = month('2027-01', [ledger('12345', days(14, '2026-12-29'), { payoutEvery: 7 })]);
 
 const MONTHS: readonly (readonly [string, Month, boolean])[] = [
   ['an open month', OPEN, true],
   ['a month with an error', DIFFERENT, false],
+  ['a month whose report starts in the middle of a settlement period', LATE_START, false],
   ['a January with the previous year', JANUARY, true],
 ];
 
@@ -82,10 +85,15 @@ const figures = (r: BookkeepingResult, other = true) => ({
   removedCents: r.removedCents,
   voucherNetCents: r.voucherNetCents,
   counts: r.counts,
+  matches: r.matches.map(({ status, differenceCents }) => ({ status, differenceCents })),
   salesPoints: [r.current, r.previousYear].map((list) =>
     list.map((t) => ({
       salesPoint: t.salesPoint,
       totals: { ...t.totals, other: other ? t.totals.other : t.totals.other.map((o) => o.cents) },
+      references: t.references,
+      noReference: t.noReference,
+      refunds: t.refunds,
+      settlements: t.settlements,
       voucher: t.voucher.map(({ debit, credit, bank }) => ({ debit, credit, bank })),
     })),
   ),
@@ -113,6 +121,10 @@ describe('the language of the app', () => {
   });
 
   it('has the previous year in the January', () => expect(run(JANUARY, 'en').previousYear).toHaveLength(1));
+
+  it('has an incomplete settlement in the month whose report starts late', () => {
+    expect(run(LATE_START, 'en').counts).toMatchObject({ incomplete: 1, missing: 0 });
+  });
 
   it.each(MONTHS)('leaves the files of %s as they are', (_, m, open) => {
     const finnish = run(m, 'fi');
@@ -201,7 +213,7 @@ describe('a report in English', () => {
     const error = errorOf(bytes, DEFAULT_BOOKKEEPING, 'en');
     expect(error).toMatch(/^Unknown file/);
     expect(error).toContain('Kirjauspäivä, Arvopäivä');
-    expect(error).toMatch(/The app looks for the Finnish column names until you change them\.$/);
+    expect(error).toMatch(/The app looks for the Finnish column names until you change them in the settings\.$/);
     // One known column is enough for the report's.
     const { mpColumns } = DEFAULT_BOOKKEEPING;
     const oneSet = { ...DEFAULT_BOOKKEEPING, mpColumns: { ...mpColumns, shortNumber: ENGLISH_BOOKKEEPING.mpColumns.shortNumber } };
@@ -225,5 +237,6 @@ describe('a report in English', () => {
     const english = errorOf(mpCsv(OPEN.reports[0]!, { english: true, omit: ['Message'] }), ENGLISH_BOOKKEEPING, 'en');
     expect(english).toContain('Message');
     expect(english).toContain('Personal information (Henkilökohtaiset tiedot)');
+    expect(english).toMatch(/If the column has another name in your report, change the name in the settings\.$/);
   });
 });
