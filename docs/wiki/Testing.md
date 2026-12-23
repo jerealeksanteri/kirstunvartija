@@ -123,23 +123,24 @@ Use an isolated build instead:
 
 ## The documentation test
 
-[`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) keeps the user guide and this wiki in step with the app.
+[`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) keeps the user guides in both languages (`docs/kayttoohje.md` and `docs/user-guide.md`) and this wiki in step with the app. The tests of a guide run over both of them.
 
-- **`covers every user-facing message`:** the Finnish fragment of every pair in `MESSAGES` must appear in `docs/kayttoohje.md`. The list holds a stable fragment, in Finnish and in English, of every message the app shows (blocks, warnings, notices, field errors, error toasts). It does not discover new messages by itself; adding the fragment is part of adding a message ([Development](Development.md#user-facing-messages)).
+- **`covers every user-facing message`:** both fragments of every pair in `MESSAGES` must appear, each in the guide of its own language. The list holds a stable fragment, in Finnish and in English, of every message the app shows (blocks, warnings, notices, field errors, error toasts). It does not discover new messages by itself; adding the fragment is part of adding a message ([Development](Development.md#user-facing-messages)).
 - **`every message fragment is a text of the app`:** both fragments of a pair must be in the same text of `src/texts/fi/` and `src/texts/en/`, so a message that is reworded or removed is noticed. The values of a text are markers there, so a fragment may not contain one: shorten it, or make two pairs. Never change a text to fit the test.
-- **The names of an English report:** the table in "Englanninkieliset tiedostot" has every column and row type name of `DEFAULT_BOOKKEEPING` with its name in `ENGLISH_BOOKKEEPING`, and Maksuvalvonta's two columns.
-- **The guide's structure:** it opens with "Miksi tämä sovellus on olemassa?" and the "Käytä omalla harkinnalla" notice (a blockquote that links to the Issues page and the licence).
-- **The guide's links and images:** every `(#id)` link matches a heading slug, every image is an existing `../public/ohje/*.png`, and every "Ohje" link in `index.html` points to an existing section (`maksulinkit`, `vakioviitteet`, `kirjanpito`, `maksuvalvonta`, `perintä`; a heading slug keeps its ä).
-- **The database in the guide:** "Tietosuoja" names the folder on every system and says that the database and its copy contain names.
-- **The names:** the guide, `index.html`, the app's sources (except comments in `src/domain/bookkeeping/`) and the wiki use the Finnish names. The guide may use the old app name only in its update section, and the wiki only as "MobilePay Helper 1.2.0".
-- **Updating from MobilePay Helper 1.2.0:** the values installed copies depend on ([Build and release](Build-and-Release.md#values-that-must-not-change)) the warning about deleting the data, which the guide and the release notes must give before they tell the user to remove the old app, and the separate tag name of a manual test build.
+- **The two guides match:** they have the same heading levels and the same pictures in the same order, no section is empty, and each guide links to the other one at the top. The first paragraph of each tool chapter in the English guide has the tool's Finnish name. The tests do not compare the meaning, so change both guides together.
+- **The names of an English report:** the table in "Englanninkieliset tiedostot" and "Files in English" has every column and row type name of `DEFAULT_BOOKKEEPING` with its name in `ENGLISH_BOOKKEEPING`, and Maksuvalvonta's two columns.
+- **The guide's structure:** it opens with "Miksi tämä sovellus on olemassa?" / "Why does this app exist?" and the "Käytä omalla harkinnalla" / "Use your own judgement" notice (a blockquote that links to the Issues page and the licence).
+- **The guide's links and images:** every `(#id)` link matches a heading slug, every image is an existing `../public/ohje/*.png` (in the English guide `../public/ohje/en/*.png`), every web link is one that the desktop app may open, and every "Ohje" / "Guide" link of the app points to an existing section of the guide in its language (the slugs of the tools' names, such as `perintä` and `collection`; a heading slug keeps its ä). `guideUrl()`, which the start-up error page opens, points to the section on a damaged or missing database in the guide of the language.
+- **The database in the guide:** "Tietosuoja" / "Privacy" names the folder on every system and says that the database and its copy contain names.
+- **The names:** the guides, `index.html`, the app's sources (except comments in `src/domain/bookkeeping/`) and the wiki use the present names. A guide may use the old app name only in its update section, and the wiki only as "MobilePay Helper 1.2.0".
+- **Updating from MobilePay Helper 1.2.0:** the values installed copies depend on ([Build and release](Build-and-Release.md#values-that-must-not-change)) the warning about deleting the data, which both guides and the release notes must give before they tell the user to remove the old app, and the separate tag name of a manual test build.
 - **The wiki:**
   - exactly the planned pages exist, and `Home.md` starts with the overwrite warning;
   - every `Page.md` / `Page.md#anchor` / `#anchor` link resolves to a page and a heading slug, and every `images/…` file exists;
   - every link to `https://github.com/jerealeksanteri/kirstunvartija/blob/main/<path>` (or `tree/main`) names a file or folder that exists, so source links do not rot silently;
   - the sidebar lists every page;
   - on every page except the Glossary and the sidebar, the first mention of each [Glossary](Glossary.md) term (outside headings and code) is a link to that term.
-- **No real-looking data** in the guide or the wiki: every isolated run of 5–6 digits must be 12345, 23456 or 34567, and the only IBAN is the test IBAN `FI21 1234 5600 0007 85`. Write amounts with a decimal comma and dates with dots so they never look like a sales point number.
+- **No real-looking data** in the guides or the wiki: every isolated run of 5–6 digits must be 12345, 23456 or 34567, and the only IBAN is the test IBAN `FI21 1234 5600 0007 85`. Write amounts with a decimal comma and dates with dots so they never look like a sales point number.
 
 ## The wiki link rewrite
 

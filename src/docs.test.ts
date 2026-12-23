@@ -36,9 +36,9 @@ const repoFiles = Object.keys(
 
 /**
  * A stable fragment of every message the app shows to the user (blocks, warnings, notices, field errors and error
- * toasts), in Finnish and in English. When you add a message to the app, explain it in the guide's "Viestit ja niiden
- * korjaaminen" section and add its fragments here. Copy them from `src/texts/`: a fragment avoids the parts that vary
- * (names, dates, amounts) and stays inside one text.
+ * toasts), in Finnish and in English. When you add a message to the app, explain it in "Viestit ja niiden korjaaminen"
+ * and in "Messages and how to fix them", and add its fragments here. Copy them from `src/texts/`: a fragment avoids the
+ * parts that vary (names, dates, amounts) and stays inside one text.
  */
 const MESSAGES: readonly (readonly [fi: string, en: string])[] = [
   // Kirjanpito: file list (src/domain/bookkeeping/index.ts, statement.ts, report.ts; src/ui/bookkeeping/view.ts)
@@ -304,6 +304,12 @@ interface Guide {
   readonly images: string;
   readonly firstSections: readonly [string, string];
   readonly privacy: string;
+  /** What the privacy section says of the database and its copy. */
+  readonly namesInDatabase: string;
+  /** The section that the start-up error page opens. */
+  readonly databaseHeading: string;
+  /** The mark beside a suggested amount, as the guide quotes it. */
+  readonly suggestionMark: string;
   /** The only section that may mention the old app name: how to update from it. */
   readonly updateHeading: string;
 }
@@ -315,6 +321,9 @@ const GUIDES: readonly Guide[] = [
     images: '../public/ohje/',
     firstSections: ['Miksi tämä sovellus on olemassa?', 'Käytä omalla harkinnalla'],
     privacy: 'Tietosuoja',
+    namesInDatabase: 'Tietokannassa ja sen kopiossa on nimiä',
+    databaseHeading: '### Tietokanta on vioittunut tai kadonnut',
+    suggestionMark: '”ehdotus”',
     updateHeading: '### Päivitys MobilePay Helperistä',
   },
   {
@@ -323,6 +332,9 @@ const GUIDES: readonly Guide[] = [
     images: '../public/ohje/en/',
     firstSections: ['Why does this app exist?', 'Use your own judgement'],
     privacy: 'Privacy',
+    namesInDatabase: 'The database and its copy contain names',
+    databaseHeading: '### The database is damaged or missing',
+    suggestionMark: '“suggestion”',
     updateHeading: '### Updating from MobilePay Helper',
   },
 ];
@@ -367,6 +379,15 @@ const sectionFrom = (md: string, heading: string): string => {
   if (at < 0) return '';
   const next = md.slice(at + heading.length).search(/^#{2,3} /m);
   return next < 0 ? md.slice(at) : md.slice(at, at + heading.length + next);
+};
+
+/** The headings with neither text of their own nor subsections. A picture alone is not text. */
+const emptySections = (md: string): string[] => {
+  const parts = prose(md).split(/^(?=#{1,6}[ \t])/m).filter((p) => p.startsWith('#')).map((p) => {
+    const [heading = '', ...body] = p.split('\n');
+    return { heading, level: /^#+/.exec(heading)![0].length, body: body.join('\n').replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim() };
+  });
+  return parts.filter((p, i) => p.body === '' && (parts[i + 1]?.level ?? 0) <= p.level).map((p) => p.heading);
 };
 
 describe('the messages', () => {
@@ -457,6 +478,39 @@ describe.each(GUIDES)('the user guide in $language', (g) => {
     expect(srcs.length).toBeGreaterThan(0);
     expect(srcs.filter((src) => !src.startsWith(g.images) || !images.has(src))).toEqual([]);
   });
+
+  it('covers every user-facing message', () => {
+    const missing = MESSAGES.map(([f, e]) => (g.language === 'fi' ? f : e)).filter((m) => !g.text.includes(m));
+    expect(missing).toEqual([]);
+  });
+
+  it('explains the mark beside a suggested amount', () => {
+    // The word alone is all over the guide, so its pair in MESSAGES would not notice a missing explanation.
+    expect(g.text).toContain(g.suggestionMark);
+  });
+
+  it('has text in every section', () => {
+    expect(emptySections(g.text)).toEqual([]);
+  });
+
+  it('tells where the database is on every system and that it can contain names', () => {
+    const s = sections(g.text).find((x) => x.title === g.privacy)!.body;
+    for (const p of [
+      '%LOCALAPPDATA%\\io.github.jerealeksanteri.mobilepay-helper',
+      '~/Library/Application Support/io.github.jerealeksanteri.mobilepay-helper',
+      '~/.local/share/io.github.jerealeksanteri.mobilepay-helper',
+      'kirstunvartija.db',
+    ]) expect(s).toContain(p);
+    expect(s).toContain(g.namesInDatabase);
+    expect(g.text).not.toMatch(/[Ss]elainversio|browser version/);
+  });
+
+  it('is where the start-up error page opens it, at the section on a damaged or missing database', () => {
+    setLanguage(g.language);
+    const [address, id] = guideUrl().split('#');
+    expect(address).toBe(`${REPO_URL}blob/main/docs/${g.language === 'fi' ? 'kayttoohje' : 'user-guide'}.md`);
+    expect(headings(g.text).filter((h) => headingSlug(h) === id).map((h) => `### ${h}`)).toEqual([g.databaseHeading]);
+  });
 });
 
 describe('docs/user-guide.md', () => {
@@ -481,34 +535,6 @@ describe('docs/kayttoohje.md', () => {
     const old = Object.entries(appSources).flatMap(([name, code]) =>
       code.split('\n').filter((l) => OLD_NAMES_IN_CODE.test(l)).map((l) => `${name}: ${l.trim()}`));
     expect(old).toEqual([]);
-  });
-
-  it('covers every user-facing message', () => {
-    const missing = MESSAGES.map(([fragment]) => fragment).filter((m) => !guide.includes(m));
-    expect(missing).toEqual([]);
-  });
-
-  it('explains the mark beside a suggested amount', () => {
-    // The word alone is all over the guide, so its pair in MESSAGES would not notice a missing explanation.
-    expect(guide).toContain('”ehdotus”');
-  });
-
-  it('tells where the database is on every system and that it can contain names', () => {
-    const s = sections(guide).find((x) => x.title === GUIDES[0]!.privacy)!.body;
-    for (const p of [
-      '%LOCALAPPDATA%\\io.github.jerealeksanteri.mobilepay-helper',
-      '~/Library/Application Support/io.github.jerealeksanteri.mobilepay-helper',
-      '~/.local/share/io.github.jerealeksanteri.mobilepay-helper',
-      'kirstunvartija.db',
-    ]) expect(s).toContain(p);
-    expect(s).toMatch(/Tietokannassa ja sen kopiossa on nimiä/);
-    expect(guide).not.toMatch(/[Ss]elainversio/);
-  });
-
-  it('is where the start-up error page opens it, at the section on a damaged or missing database', () => {
-    const [address, id] = guideUrl().split('#');
-    expect(address).toBe(`${REPO_URL}blob/main/docs/kayttoohje.md`);
-    expect(headings(guide).map((h) => headingSlug(h)).filter((slug) => slug === id)).toEqual(['tietokanta-on-vioittunut-tai-kadonnut']);
   });
 });
 
@@ -700,27 +726,42 @@ describe('updating from MobilePay Helper', () => {
   });
 
   /** The text from the update heading to the next heading. */
-  const updateSection = (text: string): string => {
-    const at = text.search(/^ *#{2,3} Päivitys MobilePay Helperistä/m);
+  const updateSection = (text: string, title: string): string => {
+    const at = text.search(new RegExp(`^ *#{2,3} ${title}`, 'm'));
     const rest = at < 0 ? '' : text.slice(at).trimStart();
     const next = rest.slice(3).search(/^ *#{2,3} /m);
     return next < 0 ? rest : rest.slice(0, next + 3);
   };
 
-  it.each([['the guide', guide], ['the release notes', releaseNotes]])(
-    'warns in %s about deleting the shared data before telling to remove the old app',
-    (_, text) => {
-      const section = updateSection(text);
-      const warning = section.indexOf('älä valitse sovelluksen tietojen poistamista');
-      const removal = section.indexOf('Poista vanha MobilePay Helper');
-      expect(warning).toBeGreaterThan(0);
-      expect(removal).toBeGreaterThan(warning);
-      // The uninstaller of 1.2.0 is in English.
-      expect(section).toContain('”Delete the application data”');
-      // The exported file is not a full backup.
-      expect(section).toContain('Tiedostossa ei ole tallennettuja linkkejä eikä päätöksiä');
-    },
-  );
+  const FINNISH = {
+    title: 'Päivitys MobilePay Helperistä',
+    warning: 'älä valitse sovelluksen tietojen poistamista',
+    removal: 'Poista vanha MobilePay Helper',
+    // The uninstaller of 1.2.0 is in English.
+    choice: '”Delete the application data”',
+    notFullBackup: 'Tiedostossa ei ole tallennettuja linkkejä eikä päätöksiä',
+  };
+  const ENGLISH = {
+    title: 'Updating from MobilePay Helper',
+    warning: 'do not choose to delete the data of the app',
+    removal: 'Remove the old MobilePay Helper',
+    choice: '“Delete the application data”',
+    notFullBackup: 'The file does not have the saved links or the decisions',
+  };
+
+  it.each([
+    ['the Finnish guide', guide, FINNISH],
+    ['the English guide', englishGuide, ENGLISH],
+    ['the release notes', releaseNotes, FINNISH],
+  ])('warns in %s about deleting the shared data before telling to remove the old app', (_, text, words) => {
+    const section = updateSection(text, words.title);
+    const warning = section.indexOf(words.warning);
+    expect(warning).toBeGreaterThan(0);
+    expect(section.indexOf(words.removal)).toBeGreaterThan(warning);
+    expect(section).toContain(words.choice);
+    // The exported file is not a full backup.
+    expect(section).toContain(words.notFullBackup);
+  });
 
   it('builds a manual test run into its own draft, never into a published release', () => {
     expect(releaseWorkflow).toContain("PREFIX: ${{ github.ref_type == 'tag' && 'v' || 'test-v' }}");

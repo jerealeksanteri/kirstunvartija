@@ -858,128 +858,789 @@ If you only change computers and there are open cases, copy the whole database. 
 
 ## Messages and how to fix them
 
+Here are all the messages of the app. The text in quotation marks is exactly what the app shows. Parts such as `<sales point>` vary. When a number is 1, the wording is a little different, for example “1 duplicate row skipped.” In most messages you see the sales point (*myyntipaikka*) as a name and a number, for example “Events (12345)”, when the name is known. Some messages and the reconciliation table show only the number, and the message “have not been settled yet” shows only the name.
+
+There are three kinds of messages:
+
+- **Blocks** (red): you cannot download the cleaned statement, the voucher lines or the attachments until you fix the cause.
+- **Warnings** (yellow): the download works, but check the matter before you book.
+- **Notes** (grey): information that needs no action.
+
+Blocks concern only the Bookkeeping tool. The messages of Payment tracking are in [Messages in Payment tracking](#messages-in-payment-tracking).
+
 ### Messages in the file list
+
+Most of these are shown in the file list, below the file. The file is then not used.
 
 #### Unknown file
 
+**The app shows:** “Unknown file. An OP bank statement or a MobilePay report was expected. Missing columns: `<columns>`. The app looks for the Finnish column names until you change them in the settings.” After it is the link “Check the column names in the settings.”
+
+**What it means:** the first line of the file does not have the columns from which the app recognises a bank statement or a report. At first the app knows only the Finnish names of the columns. If you have typed other names in the settings, it looks for those.
+
+**What to do:**
+
+- Check that you dropped the right file and that it is a CSV file, not an Excel or PDF file.
+- If the file has been opened and saved in Excel, download it again from the bank or MobilePay.
+- If you downloaded the file in English, see [Files in English](#files-in-english).
+- If MobilePay or OP has changed the names of the columns, correct the names in Settings → Bookkeeping. See [The column names have changed](#the-column-names-have-changed).
+
 #### The report has no Message column
+
+**The app shows:** “The report has no Viesti column, so the payments cannot be divided between the standard references. Download the report again from the MobilePay portal and choose Personal information (Henkilökohtaiset tiedot) for the download. If the column has another name in your report, change the name in the settings.” The name of the column is the one in your settings. *Viesti* means message. If you have changed the settings for reports in English, it says Message.
+
+**What it means:** the report was downloaded without the personal information. Then it does not have the messages of the payments, which are the standard references. The message is also shown if the report does have the column, but its name is not the one in the settings.
+
+**What to do:** download the report again from the MobilePay business portal (*yritysportaali*) and choose **Personal information** (*Henkilökohtaiset tiedot*) for the download. Remove the old file from the list and drop the new one. If the report has the column under another name, correct the name in Settings → Bookkeeping (see [Files in English](#files-in-english)).
 
 #### A column is missing from the file
 
+**The app shows:** “Column missing from the bank statement: `<column>`.” or “Column missing from the report: `<column>`.”
+
+**What it means:** the file was recognised, but it does not have a column that the calculation needs.
+
+**What to do:** download the file again. If the column has been renamed, correct the name in Settings → Bookkeeping.
+
 #### A value cannot be read
+
+**The app shows:** “The value “`<value>`” in the bank statement column “`<column>`” cannot be read as a date (line `<line>`).” The same message can be about a report (“… in the report column …”) and about an amount (“… cannot be read as an amount …”).
+
+**What it means:** a line of the file has a date or an amount that is not in the expected form. Usually the file has been opened and saved in Excel, or it has been edited by hand.
+
+**What to do:** download the file again from the bank or MobilePay, and do not save it in Excel.
 
 #### Only one bank statement at a time
 
+**The app shows:** “Only one bank statement at a time. Remove one of them.”
+
+When you drop a second bank statement, the app first asks: “Replace the bank statement `<old file>` with the file `<new file>`?” If you accept, the new bank statement replaces the old one.
+
+**What it means:** there are two bank statements in the list. The app handles the bank statement of one month at a time.
+
+**What to do:** remove the extra bank statement with the bin icon.
+
 #### The file could not be read
+
+**The app shows:** “The file could not be read as a CSV file.” or, as a notification, “The file `<file>` could not be read.”
+
+**What it means:** the file is not a CSV file, or it could not be read from the computer.
+
+**What to do:** check that the file is a CSV file and that it opens. Download it again if needed.
 
 #### Add the bank statement or the reports
 
+**The app shows:** “Add the OP bank statement.” or “Add the MobilePay reports.”
+
+**What it means:** the message is shown in the summary. The other type of file is still missing.
+
+**What to do:** drop the missing file.
+
 ### Blocks: the files cannot be downloaded
+
+When one of these is in force, the summary has a red box, **“The cleaned statement and the voucher lines cannot be downloaded:”**. The reason is below it. The button Download cleaned statement and the buttons for the attachments do not work, and the cards of the sales points say “The voucher lines cannot be downloaded. See the reason in the summary.” The reconciliation and the totals are still shown, so that you can find out the reason.
 
 ![A blocked download, when the report starts in the middle of a settlement period](../public/ohje/en/kirjanpito-estetty.png)
 
 #### The report starts in the middle of a settlement period
 
+**The app shows:** “The report for sales point `<sales point>` starts in the middle of a settlement period, so rows are missing from the settlement of `<date>`. The cleaned statement and the voucher lines cannot be downloaded until you download a report that starts on an earlier date.”
+
+The same information is shown in the grey box “The report starts in the middle of a settlement period:”, as the status “`<number>` waiting for a longer report”, and in the reconciliation table as the status “Report starts mid-period”.
+
+**What it means:** the period of the report starts too late. A settlement on the bank statement includes sales from days before the start of the report. This is not an error in the money.
+
+**What to do:** download a report for the sales point that starts on an earlier date, for example from the beginning of the year. Drop it in the list. You can leave the old report in the list, because duplicate rows are counted only once.
+
 #### A settlement is not in the reports
+
+**The app shows:** “The bank statement has a settlement of `<date>` for sales point `<sales point>` that is not in the reports. Download a report for sales point `<sales point>` that covers this date.”
+
+In the reconciliation table the status is “Not in the reports”, and in the summary “`<number>` without a report”. The table also shows the reference of the row. With it you can find the settlement in the MobilePay portal.
+
+**What it means:** the bank statement has a MobilePay settlement that is not in any of the reports. Either the report of the sales point is missing completely, or the period of the report does not cover the day of the settlement.
+
+**What to do:**
+
+- Download a report for that sales point that covers the day of the settlement, and drop it in the list.
+- If the message “The balance does not add up …” is shown at the same time, fix that first. In that case the report has been read, but its rows could not be used.
 
 #### The amount in the report does not match the bank statement
 
+**The app shows:** “For sales point `<sales point>`, the amount of the settlement of `<date>` in the report (`<amount>` €) does not match the bank statement (`<amount>` €). Find out why before you download.”
+
+In the reconciliation table the status is “Difference” or “To check”, and in the summary “`<number>` with a different amount” or “`<number>` to check”.
+
+**What it means:**
+
+- **Difference:** the amount of the settlement in the report is not the same as on the bank statement.
+- **To check:** the amount of the settlement is the same as on the bank statement, but the rows of the report do not add up to the amount of the settlement.
+
+Neither of these should happen with real files that have not been edited.
+
+**What to do:**
+
+- Download the report again from MobilePay, and do not open it in Excel.
+- Compare the settlement in the MobilePay portal and on the bank’s statement.
+- If you cannot find the reason for the difference, do not book the results of the app. Do the month [by hand](#bookkeeping-by-hand) and report the problem on the [Issues page](https://github.com/jerealeksanteri/kirstunvartija/issues).
+
 #### The balance does not add up
+
+**The app shows:** “The balance does not add up on line `<line>` (file `<file>`). The file has been edited or rows are missing.”
+
+**What it means:** in MobilePay’s report, the balance on each row is the balance of the previous row plus the amount of the row. The app works out the settlements from this chain. The chain breaks on this row. The report has been edited, it has been filtered, or rows are missing from it.
+
+**What to do:** download the report again without any filters. Do not delete rows, and do not save the file in Excel.
 
 #### There is a gap between the reports
 
+**The app shows:** “The balance does not add up between the files `<file>` and `<file>`. There is a gap between the reports.”
+
+**What it means:** the reports of the same sales point do not continue from one another. Between their periods there are days whose rows are missing.
+
+**What to do:** download one report that covers the whole period, or add a report for the missing time.
+
 #### The order of the rows cannot be worked out
+
+**The app shows:** “The order of the rows cannot be worked out (file `<file>`). Download the report again.”
+
+**What it means:** the app cannot work out whether the report has the oldest or the newest row first. This happens rarely, usually with a very short report whose rows are all from the same day.
+
+**What to do:** download the report again for a wider period.
 
 #### The rows of the report could not be read
 
+**The app shows:** the red box “The rows of the report could not be read:” and below it one of the balance messages above.
+
+**What it means:** the report of one sales point has a balance error, but the sales point has no settlements on this bank statement. The download is still allowed.
+
+**What to do:** correct the report if you need it later. It does not affect this month’s bookkeeping.
+
 #### The total of the rows to be removed does not match the voucher lines
+
+**The app shows:** “The total of the MobilePay rows to be removed from the bank statement (`<amount>` €) does not match the net total of the voucher lines (`<amount>` €). The cleaned statement and the voucher lines cannot be downloaded.”
+
+**What it means:** this is the app’s last safety check. Every row that is removed from the bank statement must have its counterpart on the vouchers. The message is shown only if no other check noticed an error. It points to a bug in the app or to a changed file format.
+
+**What to do:** do not book the results. Do the month [by hand](#bookkeeping-by-hand) and report the problem on the [Issues page](https://github.com/jerealeksanteri/kirstunvartija/issues).
 
 ### Warnings and notes
 
+These do not prevent the download.
+
 #### The bank statement covers more than one month
+
+**The app shows:** “The bank statement covers more than one month. Check that the vouchers are booked in the right months.”
+
+**What it means:** the bank statement has rows from more than one month.
+
+**What to do:** if you meant to do one month, download the bank statement again for one month. Otherwise book the vouchers in the right months.
 
 #### Settlements from other months
 
+**The app shows:** “`<number>` settlements from other months, no effect.” Below the reconciliation is a list that you can open, “Settlements from other months (`<number>`), no effect”.
+
+**What it means:** the reports have settlements that are not on this bank statement. They are not included in the totals. This is normal when the period of the report is wide.
+
+**What to do:** nothing.
+
 #### Duplicate rows
+
+**The app shows:** “`<number>` duplicate rows skipped.”
+
+**What it means:** the same rows are in more than one report, because the periods of the reports overlap. The app counts each row only once.
+
+**What to do:** nothing.
 
 #### Rows have not been settled yet
 
+**The app shows:** “The rows of sales point `<sales point>` for `<date>` – `<date>` have not been settled yet.” Below the reconciliation is the heading “Not settled yet”.
+
+**What it means:** the sales of the last days of the month are settled to the bank only in the next month. These rows are not included in the totals. They will be included next month.
+
+**What to do:** nothing. In January, see also [January: sales of the previous year](#january-sales-of-the-previous-year).
+
 #### Refunds in the reports
+
+**The app shows:** “`<number>` refunds in the reports. Check that they are booked correctly.”
+
+**What it means:** somebody has got their money back, for example for a cancelled ticket. Each refund is on its own line on the voucher.
+
+**What to do:** book the refund to the same account and the same project as the original sale. The list Refunds on the card shows the message of the payment, from which you can work out the event.
 
 #### Balance top-up
 
+**The app shows:** in the summary “`<number>` settlements have a balance top-up. Book the invoice when it is paid.” and in the reconciliation table “The balance was negative, and MobilePay invoices `<amount>` € separately. Book the invoice when it is paid.”
+
+**What it means:** the balance of the sales point went below zero, for example because of refunds. MobilePay invoices the difference separately. The report has a row *Invoiced top-up* (*Laskutettu saldon korotus*), and the voucher has its own line for it.
+
+**What to do:** the person who keeps the books chooses the account for the line on the voucher, for example the account to which MobilePay’s invoice will be booked later. When you pay the invoice, book the payment so that it cancels out this line.
+
 #### Unknown row type
+
+**The app shows:** one of these:
+
+- in the reconciliation table “The settlement has an unknown row type `<type>` (`<number>` rows, `<amount>` €).”
+- in the summary the yellow box “Needs action:” and the row “Sales point `<sales point>`: unknown row type `<type>` (`<number>` rows, `<amount>` €)”
+- “`<number>` rows of an unknown type in the reports. Find out what they are before booking.”
+- on the voucher line “Unknown row type. Find out what it is before you book it.”
+
+**What it means:** the report has a row type that the app does not know. Its amount is included in the reconciliation, because it affects the balance. On the voucher it is on its own line.
+
+**What to do:**
+
+- Find out from MobilePay’s instructions or portal what the row means, and choose an account for it.
+- If MobilePay has only renamed a familiar type, correct the name in Settings → Bookkeeping → Row types (MobilePay report).
 
 #### Unrecognised rows
 
+**The app shows:** in the summary “1 row on the bank statement looks like a MobilePay settlement, but the payer is not MobilePay. It stays on the statement: `<date>` `<amount>` €.” or “`<number>` rows on the bank statement look like MobilePay settlements, but the payer is not MobilePay. They stay on the statement: `<rows>`.” Below the reconciliation, under the heading “Unrecognised rows”, it says “Looks like a MobilePay settlement, but the payer is `<payer>`. If MobilePay has changed its name, add the name in the settings.”
+
+**What it means:** the reference of the row has the form of a MobilePay settlement reference, but the payer or the explanation is not the one in the settings. The row stays on the cleaned statement.
+
+**What to do:**
+
+- If the row is a MobilePay settlement and MobilePay has changed its name, add the new name in Settings → Bookkeeping → Payer names (one per line).
+- If the row is not a MobilePay settlement, you do not need to do anything. Book it in the usual way.
+
 ### Statuses of the reconciliation
+
+| Status | What it means | What to do |
+|---|---|---|
+| Matches | The amount is the same on the bank statement and in the report, and the rows of the report add up. | Nothing. |
+| Difference | The amount in the report is not the same as on the bank statement. | See [The amount in the report does not match the bank statement](#the-amount-in-the-report-does-not-match-the-bank-statement). |
+| To check | The rows of the report do not add up to the amount of the settlement. | See [The amount in the report does not match the bank statement](#the-amount-in-the-report-does-not-match-the-bank-statement). |
+| Not in the reports | The settlement is not in any of the reports. | See [A settlement is not in the reports](#a-settlement-is-not-in-the-reports). |
+| Report starts mid-period | The report starts in the middle of the settlement. | See [The report starts in the middle of a settlement period](#the-report-starts-in-the-middle-of-a-settlement-period). |
 
 ### Messages on the sales point card and downloads
 
+| Message | What it means | What to do |
+|---|---|---|
+| “The voucher lines cannot be downloaded. See the reason in the summary.” | The download is blocked. | Read the reason in the red box of the summary. |
+| “Cannot be downloaded. See the reason in the summary.” (the button for the attachment) | The download is blocked. | The same as above. |
+| “The reports are in different formats. Download the sales point’s report as one file, and the attachment can be made.” | The rows of the sales point are in two reports that have different columns. The attachment cannot be put together from them. | Download the report of the sales point as one file for the whole period, and remove the old ones. |
+| “The attachment contains payers’ names. Keep it as an attachment in the bookkeeping.” | The attachment contains personal data. | Keep the attachment only in the bookkeeping. Do not share it anywhere else. |
+| “The file could not be saved. Try again.” | Saving the cleaned statement failed. | Try again and choose another place to save it. |
+| “The attachment could not be saved.” | Saving the attachment failed. | Try again and choose another place to save it. |
+| “Copying failed.” | The figure could not be copied to the clipboard. | Type the figure by hand. |
+
 ### Messages in the settings
+
+| Message | What it means | What to do |
+|---|---|---|
+| “Check the fields marked in red.” | One of the fields has an error, and the settings were not saved. | Correct the red fields. The error can also be in the closed Bookkeeping section, and then the app opens it. |
+| “Enter the name of the association.” | The name is missing. | Type the name of the association. |
+| “Enter the account number as an IBAN.” | The account number is missing. | Type the account number, e.g. FI21 1234 5600 0007 85. |
+| “The account number is not a valid IBAN. Check the digits.” | The check digits of the account number do not match. The number has probably been typed wrong. | Check the digits. |
+| “A BIC has 8 or 11 characters, e.g. OKOYFIHH.” | The BIC has the wrong length. | Correct the BIC or leave the field empty. |
+| “Enter a name for the sales point.” | The sales point has a number but no name. | Type a name or delete the row. |
+| “A short number has 5–6 digits.” | The short number has the wrong length. | Check the number in the MobilePay business portal (*yritysportaali*). |
+| “The same number is already in the list.” | The same short number is there twice. | Delete one of the rows. |
+| “Enter at least one payer name.” | The payer names in the Bookkeeping section are empty. | Type a name or choose Restore defaults. |
+| “Enter the explanation on the bank statement.” | The explanation on the bank statement is empty. | Type the explanation or choose Restore defaults. |
+| “The expression is not valid.” | The settlement reference pattern has been typed wrong. | Choose Restore defaults. |
+| “The expression has no (?&lt;myyntipaikka&gt;…) group.” | The settlement reference pattern does not have the part from which the sales point is read. | Choose Restore defaults. |
+| “Enter the name of the row type.” | The name of the row type is empty. | Type the name or choose Restore defaults. |
+| “Another row type already has this name.” | Two row types have the same name. | Correct one of the names. |
+| “Enter the name of the column.” | The name of the column is empty. | Type the name or choose Restore defaults. |
+| “Defaults restored. Save if you want to keep them.” | The defaults of the Bookkeeping section were restored. | Save the settings. |
+| “Default template restored. Save if you want to keep it.” | The default payment instruction template was restored. | Save the settings. |
+| “File read. The standard references, events and links are added when you save the settings.” | The settings of the file are in the form. Nothing has been saved yet. | Check the settings and save. |
+| “Settings imported. Check and save them.” | A settings file from an earlier version was read into the form. It has only the settings. | Check the details and save. |
+| “Save the imported data before exporting.” | You imported a file but have not saved it yet. No file was exported, because the imported standard references, events and links would be missing from it. | Save the settings and then choose **Export data** again. |
+| “Added `<number>` standard references, `<number>` events and `<number>` links. `<number>` were already here.” | The settings were saved, and the new data in the file was added. What was already on the computer was kept as it was. | Check the events in Standard references. |
+| “`<number>` invalid rows were left out.” | Some of the standard references, events or links in the file were faulty, for example a date that does not exist, a link to somewhere other than MobilePay, or a link whose address has a different number or amount from its details. If an event is faulty, its links are left out too. | Compare Standard references and the links with the previous treasurer’s data, and add the missing ones yourself. Do not edit the file by hand. |
+| “The file is not a Kirstunvartija settings file.” | The file you chose was not made with the button Export data. | Choose a file whose name is e.g. `kirstunvartija-tiedot-….json` (in earlier versions `kirstunvartija-asetukset-….json` or `mobilepay-asetukset-….json`). |
+| “The file was saved with a newer version. Update the app.” | The file was made with a newer version of the app, and this version cannot read it. Nothing was imported. | Install the latest version and import the file again. |
+| “The data could not be saved to a file.” | Exporting the data failed. | Try again and choose another place to save it. |
+| “1 open collection case is not included in the file. Deal with it before the treasurer changes.” or “`<number>` open collection cases are not included in the file. Deal with them before the treasurer changes.” | Shown by the **Export data** button when there are open cases in [Collection](#collection). | If you are handing over the job, close the cases in Collection. Otherwise no action is needed. |
+
+The messages of the Payment tracking section are explained in [Payment tracking settings](#payment-tracking-settings).
 
 ### Messages at start-up and when saving
 
+If the app cannot open your data, it shows a page instead of the menu. Besides the message, the page has the place of the database (File) and the cause of the error (Reason). Copy them if you ask for help. You cannot open the app’s own guide from that page, but the button **Open the user guide in the browser** opens the same guide on the web.
+
+| Message | What it means | What to do |
+|---|---|---|
+| “The database could not be opened.” | The file that has your data could not be opened or read. Nothing was deleted. | Choose **Try again**. If that does not help, restart the computer and check that there is free space on the disk. If the message is still shown, the file may be damaged. See [The database is damaged or missing](#the-database-is-damaged-or-missing). |
+| “The app is already open in another window.” | Only one app at a time can use the data. | Go to the other window, or close it and choose **Try again**. |
+| “The data was saved with a newer version. Update the app.” | The data has been used with a newer version of the app, and this version cannot read it. This happens, for example, if you open version 2.0.0 after you have already used version 2.1.0. Nothing was deleted. | Install the latest version. |
+| “The old data could not be moved. Nothing has been lost. Try again.” | When you open the app for the first time, it moves the settings, links and decisions of the earlier version to the database. The move was interrupted. The old data is as it was. | Choose **Try again**. |
+| “The database cannot be found, although it has been on this computer.” | The file that had your data has been deleted or moved. | If you have a backup, close the app, copy the file to the place shown on the page and open the app again. If you moved the file yourself, move it back and choose **Try again**. **Restore the old settings and links** gets the data that was left from the earlier version. The button is shown only if there is such data. See [The database is damaged or missing](#the-database-is-damaged-or-missing). |
+| “The app could not be started. Close the app and open it again.” | Your data was opened, but an error happened in the app before it was shown. | Close the app and open it again. If the message is shown again, install the latest version or report the error. |
+| “Start from scratch? The app creates a new, empty database.” | The confirmation for the button **Start from scratch**. | Confirm only if the data cannot be recovered. You then enter the settings, standard references and links again. |
+| “Open the user guide in the browser” | The button opens this guide in the browser at [The database is damaged or missing](#the-database-is-damaged-or-missing). It does not change your data or start anything. You need an internet connection. | If the browser does not open, copy the address shown below the button and paste it into the browser. |
+| “The changes could not be saved. Do not close the app until saving succeeds.” | Your latest changes are only in the memory of the app. They are lost if you close the app. | Choose **Try again**. If that does not help, check that there is free space on the disk. The message disappears when everything has been saved. |
+| “Change the language? The files you have added will be forgotten.” | A confirmation when you change the language and there are files in Bookkeeping or Payment tracking. | Cancel if you are in the middle of the work. If you change the language, add the files again after that. |
+| “Change the language? Unsaved details in the form will be lost.” | A confirmation when you change the language and a form has details that have not been saved. The form can also be on another page: Payment links remembers the fields you have filled in, even if you visit other pages. | Cancel and save the details first if you need them. If you do not need the fields in Payment links, choose **Clear** there. |
+| “The language cannot be changed until the changes have been saved.” | Saving your latest changes failed, and they would be lost when the language changes. | Choose **Try again** in the notice at the top of the page. Change the language when the notice has disappeared. |
+| “The language could not be changed.” | The app could not save the choice on this computer. Your data is as it was. | Restart the app and then change the language. If that does not help, check that there is free space on the disk. |
+| “Preview – nothing is saved.” | You are using the app in a browser. The data is lost when you close the tab. | Use the desktop app when you want to keep the data. |
+
 #### Moving the old data
+
+When you open the new version for the first time, the top of the page tells you what was moved from the earlier version. The text is shown at every start until you choose **Got it**. If something could not be moved, write down the references before that. See also [Updating to version 2.0.0](#updating-to-version-200).
+
+| Message | What it means | What to do |
+|---|---|---|
+| “Data moved: `<number>` standard references, `<number>` events and `<number>` links. Check them in Standard references.” | The links of the earlier version were made into standard references and events. | Check the names and dates of the events. |
+| “`<number>` old items could not be moved.” | Some of the old links, decisions or column mappings were faulty, or their event does not exist. | See the next rows. |
+| “Check the standard references: `<references>`.” | Something in the data of these standard references was not moved. | For each standard reference, check that its links are in the list in Payment links and that the dates of the event are correct. If the check of the event was unfinished, go through its payments in Payment tracking again. Make a missing link again. |
+| “The standard references of `<number>` items cannot be read from the data.” | Some data was not moved, and the app cannot see which standard reference it belonged to. | Compare the list in Payment links with the links you have sent, and make the missing ones again. |
+| “The old settings could not be read. Enter them again.” | The settings of the earlier version were faulty. The other data was moved. | Fill in the settings or import them from a file. |
 
 ### Messages in Payment links
 
+| Message | What it means | What to do |
+|---|---|---|
+| “Enter the amount as 15 or 12,50.” | The amount is not a number, or it is impossibly large, for example if an account number has been pasted into the field. | Type the amount in digits. |
+| “The amount must be over 0 €.” | The amount is zero. | Type the correct amount. |
+| “A standard reference is a number, e.g. 1834.” | The reference has characters other than digits. | Type the reference in digits only. |
+| “A reference number has 4–20 digits.” | The reference is too short or too long. | Check the reference in your accounting software. |
+| “The check digit does not match. Check the reference in your bookkeeping. Did you mean `<reference>`?” | The last digit of the reference is wrong. The reference has probably been typed wrong. If the message is shown when you choose what the payment is for, the error is in the standard reference itself, and you cannot make a link for it. | Check the reference in your accounting software. The suggestion is only a guess. Add the correct standard reference with the button **New** and make the link for it. |
+| “A MobilePay number has 5–6 digits.” | The number in the field for another number has the wrong length. | Correct the number. |
+| “Correct the fields marked in red.” | The form has an error. | Correct the red fields. |
+| “The browser blocked copying. Select the text and copy it yourself.” | Copying to the clipboard failed. | Select the text with the mouse and copy it. |
+| “The link could not be opened. Copy it and open it in a browser.” | The link could not be opened in the browser. | Copy the link and paste it into the browser. |
+| “The QR code could not be saved.” | Saving the QR code failed. | Try again and choose another place to save it. |
+| “The QR code could not be created.” | A QR code could not be made from the link. | Check the details and try again. You can also share just the link. |
+| “Unknown field `<field>`. It appears in the message as it is.” (editing the template) | The template has a name in curly brackets that the app does not know. | Correct the name of the field, or add the field with the buttons. |
+| “The template has no payment link. Add {painike: …} or {linkki}.” (editing the template) | The payment instructions would have no payment link. | Add Payment button or Payment link. |
+| “Choose what the payment is for.” | The event or the standard reference that the link was made for has been deleted, and the link was not saved. | Choose from the list again what the payment is for. |
+| “The reference has events. Choose an event.” | The standard reference has events, so a new link is made for an event. Otherwise Payment tracking would not know what the payment belongs to. | Choose an event of the standard reference from the list, or add a new one. |
+| “The link cannot be restored, because its event has been deleted.” | You chose **Undo** after deleting a link, but the event or the standard reference of the link no longer exists. | Make the link again. |
+
 ### Messages in Standard references
+
+| Message | What it means | What to do |
+|---|---|---|
+| “No standard references. Add a standard reference given by your accounting software, and you can use it in payment links.” | The list is empty. | Choose **New standard reference**. |
+| “All standard references are archived.” | There are no standard references in use. | Restore a standard reference from the section **Archived** or add a new one. |
+| “No events · `<number>` links” | The standard reference has no events. The number tells you how many links have been made directly for the standard reference. | No action is needed. Add an event if you want to check its payments in Payment tracking. |
+| “Also `<number>` links without an event.” | The standard reference has events and also links that do not belong to any event. The payment does not show which link it came from, so Payment tracking only suggests these payments. | Go through the suggestions in Payment tracking. |
+| “The number cannot be changed when the reference has events or links.” | The number is already used by events or in links you have sent. | Add the correct number as a new standard reference and archive this one. |
+| “A standard reference that has events or links cannot be deleted. Archive it.” | The events and links would be left without a standard reference. | Choose **Archive**. |
+| “Delete the standard reference `<number and name>`? This cannot be undone.” | The confirmation for deleting a standard reference. | Confirm if you do not need the standard reference. |
+| “Delete `<event>`? This also deletes `<number>` links, `<number>` decisions, `<number>` IDs of used payments and `<number>` collection cases as well as the column mapping of the registrations. This cannot be undone.” | The confirmation for deleting an event. The message mentions only the data that the event has. | Confirm only if you no longer need the event or its links. |
+| “Archived: `<standard reference>`”, “Restored: `<standard reference>`” or “Deleted: `<name>`” | The change has been made. | No action is needed. |
 
 #### Adding and editing an event
 
+These messages are also shown when you add an event in Payment links with the button **New**. The messages about the number of the standard reference are in [Messages in Payment links](#messages-in-payment-links).
+
+| Message | What it means | What to do |
+|---|---|---|
+| “Enter a standard reference.” | The standard reference is missing. | Choose a standard reference from the list, or choose **New standard reference…** and type the number. |
+| “Enter a name for the standard reference.” | The new standard reference has no name. | Type a name, e.g. Christmas party. |
+| “The standard reference is already in the list.” | The same number has already been added. The standard reference can be archived, and then it is not shown in the list. | Choose the standard reference from the list. If it is archived, restore it first in Standard references. |
+| “Enter a name for the event.” | The name of the event is missing. | Type a name. |
+| “Enter a start date.” | The start date is missing or only partly typed. | Choose the day you send the payment instructions. |
+| “Check the due date.” | The due date is only partly typed, or the day is not in the calendar. | Correct the date or clear the field. |
+| “The start date cannot be after the due date.” | The start date is later than the due date. | Correct one of the dates. |
+| “The same standard reference already has an event that starts on the same day.” | The date of a payment tells which event the payment belongs to, so events of the same standard reference cannot start on the same day. | Choose another start date, or use the event that has already been added. |
+| “The reference cannot be changed when the event has links.” | The links of the event have already been made for the current standard reference. | Add a new event for the correct standard reference and make its own links for it. |
+
 ### Messages in Payment tracking
+
+Payment tracking does not block anything. Its messages are notes and warnings that tell you what to check before you send reminders or mark the event as checked.
 
 #### Choosing the events
 
+| Message | What it means | What to do |
+|---|---|---|
+| “No due date. Add one in Standard references.” | The event has no due date. You cannot choose the event. | Add a due date to the event. |
+| “No payment links. Make a link for the event, so that the app knows the price.” | No link has been saved for the event, so its price is not known. | Make a link in Payment links and save it. |
+| “The due date has not passed yet.” | The due date of the event is today or later. | Wait until the day after the due date. |
+| “No unchecked events. Add an event in Standard references.” | There are no unchecked events. | Add an event and make a payment link for it. |
+| “Close `<event>` without checking? The event is marked as checked, and its saved decisions (`<number>`) are deleted.” | The confirmation for the button **Close without checking**. It moves the event to the checked ones without going through the payments. | Confirm if you are not going to check the event with the app, for example because you checked it by hand. |
+| “Reopen `<event>`? `<number>` payments linked from elsewhere become available to other events again.” | You linked to the event payments whose reference or date belonged elsewhere. When you reopen the event, the app can suggest them for other events again. | Confirm if you want to check the event again. Then link the payments again. |
+| “Choose at least one event first.” | The download instructions are shown only when an event has been chosen. | Choose an event in the section 1. Choose the events. |
+| “Today’s payments may still be missing, and bank transfers usually appear in OP on the next banking day. If you are still waiting for payments, run the check again later.” | The report and the bank statement do not have the very latest payments yet. | If somebody tells you that they have just paid, check again in a couple of days before you send them a reminder. |
+
 #### Payment files
+
+| Message | What it means | What to do |
+|---|---|---|
+| The file messages of the Bookkeeping tool, for example “Unknown file. …”, “The file could not be read as a CSV file.”, “The report has no Viesti column, …” or “… cannot be read as an amount …” | Payment tracking reads the files from OP and MobilePay in the same way as the Bookkeeping tool. | See [Messages in the file list](#messages-in-the-file-list). |
+| “The report has no `<column>` column, which Payment tracking needs. Download the report again and choose Personal information (Henkilökohtaiset tiedot) for the download. If the column has another name in your report, change the name in the settings.” | The report does not have the customer’s name or the payment ID (*PSP reference*, in Finnish *PSP-viite*), or the column has a different name from the one in the settings. The file is not used. | Download the report again from the MobilePay portal and choose **Personal information** (*Henkilökohtaiset tiedot*) for the download. If MobilePay has renamed the column, or your report is in English, correct the name in Settings → Payment tracking (see [Files in English](#files-in-english)). |
+| “The rows of the file only cover `<date>`–`<date>`. Check that you downloaded the whole period.” | The first row of the file is more than a week after the start of the period in the download instructions, or the last row is more than a week before today. In quiet weeks there may be no payments, so this can be normal. | Check that you downloaded the file for the whole period. If you did, you do not need to do anything. |
+| “Add the MobilePay report or the OP bank statement.” | There is no payment file that can be used, so the results are not calculated. | Drop the MobilePay report, the OP bank statement or both. |
+| “Bank transfers were not checked, because the OP bank statement has not been added. Those who paid by bank transfer are shown as unpaid.” | The check was made with the MobilePay payments only. | Add the bank statement if somebody may have paid by bank transfer. Do not send reminders before that. |
+| “MobilePay payments were not checked, because the MobilePay report has not been added.” | The check was made with the bank transfers only. Those who paid with MobilePay are shown as unpaid. | Add the MobilePay report. |
+| “The report has `<number>` rows of an unknown type, which were not checked.” | The report has a row type that the app does not know. These rows are not handled as payments. | See [Unknown row type](#unknown-row-type). If MobilePay has renamed the row type of payments or refunds, correct the name in Settings → Bookkeeping → Row types (MobilePay report). |
+| “`<number>` duplicate rows skipped.” | The same rows are in more than one payment file, because the periods overlap. The text is shown below the file list, and the app counts each row only once. | Nothing. |
+| “`<number>` payments belong to events or standard references that were not chosen.” | The files have MobilePay payments whose reference or date belongs to an event that you did not choose, or whose standard reference has no event. The number also includes payments with the reference of a chosen event that you have already linked to an event you did not choose, or marked as resolved there. They are skipped. Bank transfers are included in the number only when they have the reference of a chosen event. | If somebody says that they have paid but is shown as unpaid, choose the other events of the same reference too and look for the payment there. Otherwise you do not need to do anything. |
+| “`<number>` payments belong to chosen events whose registrations are missing or not ready.” | The same standard reference has several events. For the event that these payments belong to, the registrations have not been added, the file could not be read, or the roles of the columns or the amounts of the price categories are not ready yet. So the payments could not be compared with the registrants. | Add the registrations of the event and finish the column mapping before you send reminders. |
+| “`<number>` payments have already been used in checked events: `<events>`.” | You linked these payments to a registrant earlier, or marked them as resolved, in the events mentioned, which have already been checked. So they are no longer matched or suggested anywhere else. | Nothing. If the payment was linked to the wrong event, choose **Reopen** beside that event. Then the payment can be used again. |
+| “The results appear here when the payment files and the registrations have been added.” | There are no results yet. | Drop the payment files and the registrations of the event. |
 
 #### Registrations and column mapping
 
+| Message | What it means | What to do |
+|---|---|---|
+| “The registration file could not be read. Save it in Excel format (.xlsx) or as CSV.” | The file is not an .xlsx or CSV file, it is in the old .xls format, or it has no heading row. | Download the responses from Forms again, or save the file in Excel in the .xlsx format. |
+| “Add the registrations of the event.” | No registration file has been dropped for the event yet, so its card has no results. | Drop the Forms export in the event’s box **`<event>`: Registrations**. |
+| “Choose the roles of the columns. The payments are then checked.” | None of the columns has a name role, or the event has more than one price and none of the columns has the role Price category. | Give the name column the role Name and, if needed, the price column the role Price category. |
+| “The form does not require signing in. The names are taken from the fields of the form, and not everyone has an email address.” | The sign-in columns of Forms (email and name) are missing, or more than half of the email addresses are “anonymous”. | Check that the form’s own name and email fields have the right roles. Registrants without an email address are listed below the button that copies the emails. |
+| “Using the template “`<name>`”.” | The app filled in the roles from a saved column mapping template, because the file has all the columns of the template. | Check the roles and give the price categories their amounts. |
+| “A registrant has no name. (row `<row>`)” | The name columns of the row are empty. The registrant is included, but their payment cannot be recognised by name. | Check the row in Forms. If the name is in another column, give that column a name role too. |
+| “The same email address has registered more than once. (`<email address>`)” | There is more than one registration with the same email address. All of them are included, and a payment is expected for each one. | If the registration was made twice by accident, mark the extra one as resolved in the results (**Mark as resolved…**). |
+| “The price category “`<answer>`” has no amount.” | An answer in the price category has no amount, so the amount of these registrants is not checked (Amount not checked). For a blank answer the message is “The price category “(blank)” has no amount.”, because a blank answer has no default amount. | Type the amount beside the answer. If nothing is paid for a blank answer, type 0. |
+| “Check the amounts of the price categories and confirm them. The payments are then checked.” | The event has more than one price, and the amounts of the price categories have not been confirmed yet. The suggested amounts are only guesses from the text of the answers. The message is shown in the column mapping and on the card of the event. | Check the amounts and choose **Confirm amounts**, or correct an amount that is wrong. |
+| “suggestion” (the mark beside an amount) | The app filled in the amount from the text of the answer, and the amounts have not been confirmed yet. The mark disappears from a row when you type the amount yourself, and from all the rows when you choose **Confirm amounts**. | Check the amount and choose **Confirm amounts**. Typing an amount does not confirm the amounts. |
+| “Amounts confirmed.” | The amounts of the price categories have been confirmed, and every answer has an amount, so the payments are checked. | Nothing. If you change the Price category roles, confirm the amounts again. |
+| “The expected amount `<amount>` € is not one of the prices in the event’s links.” | The amount calculated from the price categories is not the price of any saved link. It can be correct when the amounts of several columns are added together. | Check the amounts of the price categories. If the amount is correct, you do not need to do anything. |
+| “Enter a name for the template.” | A column mapping template cannot be saved without a name. | Type a name in **Template name** and save. |
+| “Template saved.” | The column mapping template was saved in the settings. It replaced an old template with the same name. | Nothing. |
+| “The template could not be saved.” | The saved settings are not valid, so the template could not be added to them. | Open Settings, correct the red fields, save and try again. |
+
 #### Results and amounts
+
+| Message | What it means | What to do |
+|---|---|---|
+| Underpaid: “Paid `<amount>` € of `<amount>` €. `<amount>` € is missing.” | The total of the registrant’s payments is smaller than the expected amount. | Copy the message on the row. It has the missing amount. |
+| Paid twice: “Paid twice. Refund the extra payment.” | At least two payments have been matched to the registrant, and their total is a multiple of the expected amount. | Refund the extra payment. If a decision matched the payment to the wrong person, choose **Undo**. |
+| Several tickets?: “The payment is `<amount>` €. Was it for more than one ticket?” | One payment is a multiple of the price of the event, for example two tickets. | Find out whose tickets the payer paid for, and mark the others as resolved with a note. |
+| Overpaid: “Paid `<amount>` €, expected `<amount>` €.” | The payments are larger than the expected amount. | Check the price category and, if needed, refund the extra part. |
+| Amount not checked | The registrant has no expected amount, because their price category has not been given an amount. | Give the amount in the column mapping. |
+| “`<number>` registrants have no amount in the column mapping, so their amounts were not checked.” | The price category of some registrants has no amount. They are not included in the expected amount. | Give the amounts in the column mapping. |
+| “Registrants marked as resolved: `<number>` (not included in the expected amount).” | Information in the summary. | Nothing. |
+| “1 person who has paid still has an open collection case.” or “`<number>` people who have paid still have an open collection case.” | Somebody has paid, but their case is open in Collection. The case does not close by itself. | Open the list Paid (or look in Amounts that differ), choose **Open in Collection** on the row and mark the case as paid. |
+| “`<number>` people who have paid may have an open collection case. Check in Collection.” | Somebody has paid, and there is an open case with their email address, but the app does not know whether the case is theirs or belongs to another person with the same email address. | Look in Collection to see whose case it is. If it belongs to the person who has paid, mark it as paid. |
+| “`<number>` collection cases are not found in the registrations. Check them in Collection.” | The event has a collection case for a person who is not in the registration file you added, for example because the registration has been deleted or the email address has changed. This also happens if a name has been corrected and the registrant has no email address and no response number. | Check the case in Collection. Check also that you added the right file. If the person of the case is on the list with new details, do not move them again: they would get a second case. |
+| “In Collection `<amount>` € · now missing `<amount>` €” | The person is in Collection, but the amount of the case is different from the amount that is missing now. | Choose **Update amount in Collection** if the amount missing now is correct. If you made the amount smaller yourself, for example because of a cash payment, leave it as it is. |
+| “The collection case is still open.” | The person has a collection case but is no longer among the unpaid or underpaid registrants. | Choose **Open in Collection** and close the case if you are no longer waiting for the payment. |
+| “The same email address has an open collection case. Check it in Collection.” | The app does not know whether the open case belongs to this person or to somebody else with the same email address. This also happens if the registrant has an email address and their name has been corrected in the file after the move. Moving the whole list skips this person. | Look in Collection to see whose case it is. If it belongs to this person, continue with it in Collection. If it does not, choose **Move to Collection** on the row. If the button is not there, the other case uses the same identifier. Close that case first if it is not needed. Otherwise write this person’s name in the note of that case, and move this person when the other case has been closed. |
+| “Several registrants have the same email address. Check that the mark belongs to this person.” | The registrant has been marked as resolved, and another registrant has the same email address. The mark is saved with an identifier that is made from the email address and the order of the rows. When rows are deleted or put in a different order, the mark can move to another person. | Check from the name and the note that the mark belongs to this person. If it does not, choose **Undo** and mark the right person. |
+| “Also with the references of several events, `<number>` payments: `<amount>` €” | The event’s list Paid without registering has payments with the references of several events. They are not counted in the amount received. | Find out what the payment is for, and link it to the right registrant or mark it as resolved. |
+| “Also marked as resolved, `<number>` payments: `<amount>` €” | The event has payments marked as resolved. They are not counted in the amount received. | Take them into account when you compare the amount received with the bookkeeping. |
+| “The same payment has been decided in several events (`<events>`). It is counted in the event `<event>`. Delete the extra decision.” | The same payment has been linked or marked as resolved in more than one event. The payment is counted in only one event. | Choose **Delete extra decision** if the payment belongs to the event it is counted in. Otherwise choose **Undo** beside the payment in that event. See [step 6](#6-make-the-decisions). |
+| “Delete the decision about the payment in the following events: `<events>`? The payment is then counted only in the event `<event>`.” (and, if needed, “The event `<event>` is not chosen, so you cannot see its decision now.”) | A confirmation before the button **Delete extra decision** deletes the decisions about the same payment from the other events. The decision of an event that is not chosen is not shown now, and if you chose that event too, its decision could take effect. | Choose OK only if the payment belongs to the event it is counted in now. Otherwise cancel and, if needed, choose the other event too. |
+| “Two equally good options.” | The payment fits more than one registrant equally well, for example brothers or sisters. | Choose the right one with the button **Accept: `<name>`** or reject the suggestion. |
+| “The payment has the reference of the event `<event>`.” | The payment has the reference of another chosen event, but the payer matches a registrant of this event. See [The wrong reference](#how-payment-tracking-works-out-who-paid). | Accept if the payment belongs to this event. If you reject it, the payment returns to the other event’s list Paid without registering. |
+| “The same reference has an open event, `<event>`. Check which of the two the payment belongs to.” | The same standard reference has an event that started earlier and has not been marked as checked. The payment can be a late payment for it, so the app does not match it by itself. | Check which one the payment is for: ask the payer or look at the unpaid registrants of the earlier event. Accept if it belongs to this event. When the earlier event has been marked as checked, it no longer prevents the matching. |
+| “The reference also has links without an event. Check what the payment is for.” | The same standard reference has payment links that do not belong to any event. The payment does not show which link it came from, so the app does not match it by itself. | Accept if the payment belongs to this event. Otherwise reject the suggestion. |
+| “The payment came during the period of the event `<event>`.” | The payment came during the period of another event of the same standard reference, but the payer matches a registrant of this event. It can be, for example, a late payment for last year’s ticket. | Accept if the payment belongs to this event. If you reject it, the payment returns to the payments of the event during whose period it came. If that event is not chosen, the payment is counted in the note about events that were not chosen. |
+| “The payment came to a sales point that is not in the links of the event `<event>`.” | The payment has the reference of the event, but it was paid to a sales point that the event’s own payment links do not use. The payment may have been made with the link of another event of the same standard reference, so the app does not match it by itself. | Check which event’s link has the sales point. Accept if the payment belongs to this event anyway. Otherwise reject the suggestion. |
+| “The payment is already linked to the event `<event>`.” | You have already linked the payment to a registrant, or marked it as resolved, in another event, which you may not have chosen now. The event can have the same standard reference or a different one. So the app does not match the payment to this event by itself. | If the earlier decision is correct, reject the suggestion. If you accept the suggestion, the payment moves to this event and the earlier decision is deleted. |
+| “The payment has the references of several events.” | The payment has the references of several events. It is shown in the list Paid without registering of each event mentioned, but it is not counted in the amount received of any event. | Ask the payer what the payment is for. Link it to the right registrant or mark it as resolved. |
+| “In “Sales by reference” in Bookkeeping, MobilePay payments whose message has more than the reference are on the row “Without a reference”.” | Payment tracking finds the reference in a longer message too. The Bookkeeping tool finds it only in a message that is nothing but the reference. | Take this into account when you compare the amount received with the bookkeeping. See [step 5](#5-read-the-results). |
+| “Payments without a reference that match no registrant” (the list below the cards) | Payments without a reference for which no registrant was found in any of the chosen events: MobilePay payments of the sales point for event sales, and bank transfers whose amount is the price of an event or a multiple of it. The column Channel tells you which one the payment is. | Find out who the payer is. Link the payment to the right registrant, or mark it as resolved if it does not belong to the events. |
+| “Rejected suggestions” (the list) and “Rejected suggestion” (the mark on a row) | You have rejected the suggestion for the payment. If the payment is not in the other lists of this event or in the list of payments without a reference (for example because it is a suggestion in another event), it is in the list Rejected suggestions of this card. | If you rejected it by accident, choose **Undo**. The suggestion comes back. |
 
 #### Decisions and copying
 
+| Message | What it means | What to do |
+|---|---|---|
+| “`<number>` unpaid registrants have no email address: `<names>`” or “`<number>` underpaid registrants have no email address: `<names>`” | The email address of these registrants is missing, so they are not in the list that is copied. The names are not shown in the printout. | Contact them in some other way. |
+| “The OP bank statement has not been added, so those who paid by bank transfer are on the list. Copy anyway?” | Without the bank statement, those who paid by bank transfer are shown as unpaid. | Choose Cancel and add the bank statement. Continue only if nobody can have paid by bank transfer. |
+| “The OP bank statement has not been added, so those who paid by bank transfer are on the list.”, “The MobilePay report has not been added, so those who paid with MobilePay are on the list.” or “The event has `<number>` suggestions to confirm, so someone on the list may have paid already.” and at the end “Move to Collection anyway?” | A confirmation before the move, when somebody you are moving may have paid already. | Choose Cancel, add the missing file and go through the suggestions. Continue only if you know that the people you are moving have not paid. |
+| “Moved to Collection: `<number>`.” | The people are now in [Collection](#collection). | Record there when you contact them. |
+| “1 registrant has no amount and was not moved.” or “`<number>` registrants have no amount and were not moved.” | The expected amount of these registrants is not known. | Give the amount in the column mapping and then move them. |
+| “Emails copied”, “List copied”, “Message copied” or “Copied” | The copying succeeded: the email addresses, the list Paid without registering, the reminder or collection message, or the amount is now on the clipboard. | Paste the text where you want it. |
+| “Nothing to copy.” | The list has no email addresses or rows. | Nothing. |
+| “Copying failed.” | Copying to the clipboard failed. | Try again. |
+| “Mark `<event>` as checked? The event’s saved decisions (`<number>`) are deleted.” | A confirmation before the event is marked as checked and its decisions are deleted. | Confirm only if the check is finished. See [step 8](#8-mark-the-event-as-checked). |
+| “1 unpaid or underpaid registrant is not in Collection. The details of this person are not kept.” or “`<number>` unpaid or underpaid registrants are not in Collection. Their details are not kept.” (at the end of the previous confirmation, and also at the end of the Close without checking confirmation when the results of the event are on the page) | The app forgets these people when the event has been checked and the files have been closed. | Cancel and move them to Collection if you are still waiting for their payments. |
+| “Delete the saved decisions (`<number>`) of the event `<event>`?” | A confirmation before all the decisions are deleted. The event stays unchecked. | Confirm if you want to start the check from the beginning. |
+
 #### Payment tracking settings
+
+| Message | What it means | What to do |
+|---|---|---|
+| “The sales point for event sales is no longer among the sales points, so `<name>` (`<number>`) has been chosen instead. Check the choice and save.” | The saved sales point for event sales has been deleted from the list, or the settings were imported from another file. In the meantime Payment tracking uses the default. The Payment tracking section opens so that you see the message. | Choose the right sales point and save the settings. |
+| “Add a sales point, so that Payment tracking knows where the event payments come from.” | There are no sales points. | Add a sales point in the section MobilePay sales points and save. |
+| “No saved templates.” | No column mapping templates have been saved yet. | Nothing. You save a template in Payment tracking in the section **Save as a template**. |
+| “Enter the name of the column.” | The name of a MobilePay column is empty. | Type the name or choose Restore defaults. |
+| “Unknown field `<field>`. It appears in the message as it is.” (message template) | The message template has a name in curly brackets that the app does not know. The fields you can use in the message templates are {tapahtuma}, {summa}, {erapaiva}, {viite}, {nimi}, {linkki}, {saaja}, {tilinumero} and {bic}. | Correct the name of the field, or add the field with the buttons. A message template does not need a payment link. |
 
 ### Messages in Collection
 
+| Message | What it means | What to do |
+|---|---|---|
+| “No open collection cases. Move an unpaid registrant to Collection from the results of Payment tracking.” | Nobody is in Collection. | No action is needed. |
+| “Enter a date.” | The date of the contact is missing or only partly typed. | Choose the day you contacted the person. |
+| “The date cannot be in the future.” | The date of the contact is after today. | Correct the date. |
+| “Enter an amount over 0 €. If everything has been paid, choose Mark as paid.” | The amount of the case is empty or zero. | Type the amount that is still unpaid. If nothing is missing, choose Cancel and then **Mark as paid**. |
+| “`<number>` selected people have no email address: `<names>`” | The email address of these selected people is missing, so they are not in the list that is copied. The names are not shown in the printout. | Contact them in some other way. |
+| “Mark as paid: `<name>`, `<event>`, `<amount>`? The details of the case are deleted and cannot be restored.” | A confirmation before the case is deleted as paid. | Confirm when you have seen the payment. |
+| “Waive: `<name>`, `<event>`, `<amount>`? The details of the case are deleted and cannot be restored.” | A confirmation before the case is deleted without a payment. | Confirm if you are no longer waiting for the payment. |
+| “Also mark as resolved in Payment tracking” | A choice in the previous confirmations when the registration file of the event is open in Payment tracking. Below it you see: “The person then does not return to the unpaid registrants. Payment tracking keeps an identifier of the person, usually the email address, sometimes the name, until the event is marked as checked.” | See [When the payment has come](#when-the-payment-has-come). |
+| “Marked as paid. Details deleted.” or “Waived. Details deleted.” | The case, its contacts and its note have been deleted. | No action is needed. |
+| “Delete the contact `<type and date>`?” | A confirmation before a contact is deleted. The case stays open. | Confirm if the contact was recorded by mistake. |
+
+The messages about the form of the amount are in [Messages in Payment links](#messages-in-payment-links), and the messages about copying are in [Decisions and copying](#decisions-and-copying).
+
 ## January: sales of the previous year
 
+The January bank statement has settlements that include sales made in December. For example, a settlement of 2.1. can include sales from 30.12.–1.1. The app assumes that your financial year is the calendar year, so it counts the December part in the previous year.
+
+The app divides a settlement like this row by row. What decides is the row’s own booking date in MobilePay’s report:
+
+- The December rows are in their own section, **Sales of the previous year (accrued receivables)**. Accrued receivables (*siirtosaamiset*) are money that you earned in the old year but receive in the new one. For each sales point, the section has the same figures as the ordinary cards: gross sales, refunds, fees, net, sales by reference and voucher lines.
+- The January rows are shown in the usual way in Totals by sales point.
+- On the voucher in the section for the previous year, the bank line is called **Net (against accrued receivables)**.
+
+**If the financial year of your association does not end at the turn of the year,** do not use the division in the section Sales of the previous year as it is, because the app always divides the rows at the turn of the year. Divide the sales at the end of your financial year by hand, or ask the person who keeps the books.
+
+The net for the month and the net for the previous year together are the same as the MobilePay rows on the bank statement. The line at the end of the page that compares the totals shows this, for example “Net for the month 820,00 € + net for the previous year 140,50 € = 960,50 €. Total of the MobilePay rows on the bank statement: 960,50 €.”
+
+Book like this:
+
+1. **In the books of the previous year:** book the December sales as accrued receivables. Sales credit, fees debit, and net debit to accrued receivables. Use the figures in the section for the previous year.
+2. **In the January books:** when the money reaches the bank, book the net amount to the bank against accrued receivables. This is the line Net (against accrued receivables) in the section for the previous year.
+3. Book January’s own rows in the usual way.
+
+If you are not sure how your association books accrued receivables, ask the person who keeps the books or the auditor.
+
+The voucher attachment also has the rows of the previous year, because they belong to the same settlement. If a sales point has rows only in the section for the previous year, the button for the attachment is on that card.
+
+In January, remember to download a report that already starts in December. See [step 2](#2-download-the-reports-from-mobilepay).
+
 ## Privacy
+
+**What the app handles:**
+
+- the OP bank statement, which has all the transactions of the account with the names of payers and recipients
+- the MobilePay reports, which have the payers’ names, parts of their phone numbers and the messages of the payments
+- in Payment tracking, the registrations exported from Forms, which have the registrants’ names, email addresses and answers.
+
+From the report, the Bookkeeping tool uses only amounts, dates, row types, references and messages. It does not read names or phone numbers into the calculation, and it does not show them. Payment tracking also reads the payer’s name and the payment ID, because it compares the payers with the registrants. It does not read phone numbers either.
+
+**What the app saves:** only on this computer
+
+- the settings, including the settings of Payment tracking, the message templates and the column mapping templates (the templates have only the headings and roles of the columns)
+- the language (Finnish or English)
+- the theme (match the system, light or dark)
+- the standard references, the events and the saved payment links
+- **The decisions of Payment tracking:** for each decision you made by hand, the ID of the payment, the identifier of the registrant (the email address, the response number in Forms or the name), the type of the decision and the note you wrote. These are personal data.
+- **The collection cases:** for each person you have moved to Collection, the name, the email address, the identifier of the registrant, the event, the missing amount, the date of the move, the dates and types of the contacts, and your note. These are personal data.
+- **The IDs of some used payments** from checked events. They have no names (see [step 8](#8-mark-the-event-as-checked)).
+- **The column mappings of Payment tracking for each event:** the headings and roles of the columns, and those answers in the price categories that have been given an amount, with their amounts.
+
+**Where the data is:** except for the language and the theme, everything is in one file, the database `kirstunvartija.db`. It is in this folder:
+
+| System | Folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\io.github.jerealeksanteri.mobilepay-helper` |
+| macOS | `~/Library/Application Support/io.github.jerealeksanteri.mobilepay-helper` |
+| Linux | `~/.local/share/io.github.jerealeksanteri.mobilepay-helper` |
+
+**The database and its copy contain names**
+
+- when the check of an event is unfinished: the decisions have email addresses or names of registrants, and your notes
+- when there are open cases in Collection: they have names, email addresses and notes, also from events that have already been checked.
+
+The database is not encrypted. Keep a copy as carefully as the lists of registrants, and do not send it on to anybody. When decisions are deleted or a collection case is closed, they also disappear from the database, but they are still in a copy that you made earlier. So delete old copies that you no longer need.
+
+**The data of an earlier version:** when you update to version 2.0.0, the data is moved to the database. The old settings and saved links stay as a copy in the old place, in the app’s internal storage. The app no longer updates them. The old decisions are deleted from there after the move, because they have names.
+
+**How long the data of Payment tracking and Collection is kept:**
+
+- Decisions are kept until you mark the event as checked, close it without checking, delete the decisions with the button Delete saved decisions, or delete the event. Clear does not delete them, and neither does deleting a link.
+- A collection case is kept until you choose **Mark as paid** or **Waive** in Collection, or delete its event. Its contacts and note are deleted at the same time. Marking the event as checked does not delete the case, and the app does not delete it by itself as time passes.
+- If you choose **Also mark as resolved in Payment tracking** when you close a case, a decision stays in Payment tracking. It has the identifier of the person: usually the email address, otherwise the response number in Forms or the name. It is kept in the same way as the other decisions, usually until you mark the event as checked.
+- The IDs of used payments are kept until you reopen the event or delete it.
+- The column mapping is kept after the check too, because it has no personal data. It is deleted when you delete the event.
+
+**The file that Export data saves does not include** the decisions of Payment tracking, the column mappings of registrations, the IDs of used payments or the cases of Collection. So it has no details of registrants or payers, and you can give it to the next treasurer. It does include the names that you have written yourself for standard references, events and links.
+
+**What the app does not save:**
+
+- The files you drop, the lists of registrants and the results. They are only in memory, and they are forgotten when you leave Bookkeeping or Payment tracking, change the language or choose Clear. Opening the user guide does not clear them, and visiting Collection does not clear Payment tracking.
+- Any personal data of payers and registrants other than the decisions of Payment tracking and the cases of Collection. Only the people you move there yourself are saved in Collection.
+- The app does not send anything to the internet. Links open in the browser only when you choose them yourself. The app does not send email either: you copy the addresses and messages yourself.
+
+**The voucher attachment** has the original rows of the report, including the payers’ names and parts of their phone numbers. It is saved only when you choose Download voucher attachment yourself. Keep it as an attachment in the bookkeeping, and do not share it anywhere else.
+
+**The printout** does not show the payers’ names or the messages of the payments. The printout of Payment tracking does not show the registrants’ names and email addresses, the notes or the example values of the column mapping either. The printout of Collection does not show names, email addresses or notes. Amounts, numbers and statuses are printed.
 
 ## Frequently asked questions and troubleshooting
 
 ### Updating from MobilePay Helper
 
+Up to version 1.2.0 the name of the app was MobilePay Helper. The new version finds the settings, saved links and decisions of the old app and moves them to the database when you open it for the first time. See [Updating to version 2.0.0](#updating-to-version-200).
+
+> When you remove the old app from Windows, **do not choose to delete the data of the app** (“Delete the application data”). The settings, links and decisions would disappear from the new version too, and you could not get the links and decisions back.
+
+1. Open the old app and, to be safe, export the settings to a file: **Asetukset → Vie asetukset** (Settings → Export settings; the old app is only in Finnish). The file does not have the saved links or the decisions. Then close the old app.
+2. Install Kirstunvartija and open it. It is in Finnish at first: choose **EN** in the top bar (see [Language](#language)). Check that the settings and the saved links are there. Do not use the old app any more.
+3. Remove the old MobilePay Helper if it is still on the computer. Leave “Delete the application data” unticked.
+
 ### Updating to version 2.0.0
+
+From version 2.0.0 on, the data is in a database. When you open the new version for the first time, the app moves the old settings, links and decisions. You do not need to do anything.
+
+1. Close the old version, install the new one and open it. If it is in Finnish, choose **EN** in the top bar (see [Language](#language)).
+2. Read the notice at the top of the page. It tells you how many standard references, events and links were moved, and whether something could not be moved. The messages are explained in [Moving the old data](#moving-the-old-data).
+3. Open **Standard references** and check the names and dates of the events. Then choose **Got it** in the notice.
+
+**What happened to the links:** all the links of the same standard reference became one event, if at least one of them had a due date. If there was no due date, the links are directly below the standard reference without an event. Links without a reference are still without a standard reference.
+
+The start date of the event is the earliest start date of the links. The old version saved an empty start date as the day of saving, so the date could be after the due date. In that case the start date is now the same as the due date. Correct it in Standard references to the day you sent the links: Payment tracking tells you to download the payment files from the start date onwards.
+
+**Do not use the old version after the update.** The changes you make in it do not move to the new version, because the move is made only once.
+
+**If the same standard reference had links from two years,** they are now in one event, because the app does not guess which link belongs to which year. You can leave it like that if both years have already been checked. Otherwise make two events of them.
+
+> The saved decisions stay in the current event. If they are from the wrong year, the app can show that a person has paid although they have not paid for this year’s ticket. So always do step 1 first.
+
+1. In Payment tracking, choose **Close without checking** beside the event. The question tells you how many saved decisions the event has.
+   - **0:** choose **Cancel**. The current event becomes the older year.
+   - **All the decisions are certainly from the same year:** choose **Cancel**. The current event becomes that year.
+   - **There are decisions from both years, or you are not sure:** choose **OK** and reopen the event at once: **Checked → Reopen**, and if the app asks you to confirm, **OK**. The decisions have now been deleted, and you make them again later. If you do not reopen the event, the app treats the payments you had decided about as used and does not suggest them for the other year. The current event becomes the older year.
+2. In Standard references, choose **Edit** beside the event, and give it the name, start date and due date of the year chosen in step 1.
+3. Choose **New event** beside the standard reference, and give the name and dates of the other year.
+4. In Payment links, move the links of the other year one at a time. All of them now show the name and dates of the current event, so recognise the links by the amount or by the old name below the name. If no old name is shown, the name of the link was the same as the name of the event before step 2. Choose **Open in the form**, change **Payment for** to the new event and choose **Save**. Then delete the original row, which still has the dates of the current event. If the same link was used in both years and it is in the list only once, do not delete it: each event needs a link for each of its prices. The links you have already sent work as before.
+5. If one of the years has already been checked, choose **Close without checking** beside it in Payment tracking.
+6. The column mapping of the registrations and the amounts of the price categories also stay in the current event. When you check it, first see that they are correct ([step 4](#4-map-the-columns-of-the-registrations)).
 
 ### Updating to version 2.1.0
 
+Version 2.1.0 has a new tool, [Collection](#collection), and the tools in the start menu are in groups. The settings, standard references, events, links and decisions are kept. You do not need to do anything.
+
+**An older version can no longer open your data** after you have opened it with version 2.1.0. If you want to be able to go back to an older version, to be safe, make a [backup](#backup-and-restoring-it) before the update.
+
 ### The app does not open on macOS
+
+The app has not been signed with a paid developer certificate, so macOS warns you the first time.
+
+1. Open the app once and close the warning.
+2. Open System Settings → Privacy & Security and choose **Open Anyway**.
+
+If macOS says that the app is damaged, open Terminal and run:
+
+```
+xattr -cr "/Applications/Kirstunvartija.app"
+```
 
 ### Windows warns about the app
 
+Windows SmartScreen warns you, because the app has not been signed. In the warning, choose **More info** and then **Run anyway**.
+
 ### Installing the app on Linux
+
+Make the AppImage file executable, or install the `.deb` or `.rpm` package.
 
 ### The link does not open
 
+If you see the message “The link could not be opened”, copy the link and paste it into the address bar of the browser. On a phone, a payment link opens the MobilePay app. On a computer, MobilePay’s page shows how to pay with a phone.
+
 ### The letters ä and ö look wrong on the bank statement
+
+The app does not change the character encoding of the file, which is the way the letters are saved. On the cleaned statement the other rows are byte for byte the same as in the original. If the letters look wrong in your accounting software, they would look the same with the original bank statement. Choose the right character encoding when you import the file into the accounting software, or download the bank statement from the bank again.
 
 ### The amounts do not match
 
+First look at which message is in the summary, and follow the instructions in [Messages and how to fix them](#messages-and-how-to-fix-them). The most common reasons:
+
+- The period of the report starts too late or ends too early.
+- The report of one of the sales points is missing.
+- The report has been opened and saved in Excel.
+
+If the app allows the download but the balance of the bank account in the books is not the same as in the bank, check that you imported the cleaned statement and booked the voucher of every sales point. If you cannot find the reason for the difference, do the month [by hand](#bookkeeping-by-hand) and report the problem on the [Issues page](https://github.com/jerealeksanteri/kirstunvartija/issues).
+
 ### The report has been opened and saved in Excel
+
+Excel changes the file when it saves it: separators, dates, decimals and long numbers, such as references, can change. Then you see messages such as “Unknown file”, “cannot be read as an amount” or “The balance does not add up”.
+
+Download the file again from the bank or MobilePay. If you want to look at the file, open a copy and do not save it.
 
 ### The column names have changed
 
+If MobilePay or OP changes the columns of its file, the file list shows “Unknown file” and lists the missing columns.
+
+1. Open a copy of the file in a text editor (not in Excel) and look at the first line. It has the names of the columns.
+2. Open Settings → Bookkeeping and correct the name of the column under OP bank statement or MobilePay report.
+3. Save the settings and drop the file again.
+4. Your successor gets the correction in the same file as the other data (see [Exporting and importing data](#exporting-and-importing-data)).
+
+**A known change on 12.1.2027:** Vipps MobilePay changes the name of the report column `MSN/MobilePay number` (`MSN/MobilePay-lyhytnumero`) to `MSN/Vipps number` (`MSN/Vipps-numero`). When a report is shown after that as an “Unknown file”, open Settings → Bookkeeping → MobilePay report and type the new name in the field Short number: `MSN/Vipps number` if the report is in English, `MSN/Vipps-numero` if it is in Finnish. Reports with the old name (downloaded before 12.1.2027) then work only if you change the name back, so download the December and January reports at the same time in the new format. From the same day, the emails about the reports come from the address noreply@vipps.no.
+
+If columns have been removed or the format has changed in some other way, do not try to correct it with the settings. Do the month [by hand](#bookkeeping-by-hand) and report the change on the [Issues page](https://github.com/jerealeksanteri/kirstunvartija/issues).
+
 ### Received in Payment tracking does not match the bookkeeping
+
+The amount Received in Payment tracking is not the same figure as the sales of the event’s project in the bookkeeping. The difference usually comes from these:
+
+- Received does not include suggestions you have not accepted, payments that have the references of more than one event, or payments marked as resolved. The numbers and totals of the last two are shown in the summary on the rows that start with Also. See [step 5](#5-read-the-results).
+- The Bookkeeping tool counts a sale for a reference only when the whole message is the reference. A payment whose message is, for example, “1834 Matti Meikäläinen” is a payment for the event in Payment tracking, but in the bookkeeping it is on the line Sales without a reference.
+- The period: Payment tracking looks at payments from the start date to today, the bookkeeping month by month.
 
 ### Payment tracking decisions have disappeared
 
+Decisions are always deleted when you mark the event as checked, close it without checking or delete it. **Reopen** does not bring them back. See [step 8](#8-mark-the-event-as-checked).
+
+Collection cases are not deleted with the decisions. A case is deleted only when you close it in [Collection](#collection) or delete its event.
+
+Other reasons:
+
+- **You changed computers or imported the data from a file.** The decisions are not in the file that Export data saves. They move only when you copy the whole database.
+- **You restored the old settings and links** in place of a missing database. The decisions are usually not included in them.
+- **You updated to version 2.0.0,** and some of the old decisions were faulty. The notice about the move told you their standard references.
+
+If you have a copy of the database from a time when the decisions were still there, you can restore it. Otherwise make the decisions again.
+
 ### Where were my files saved?
+
+The app does not save the files you drop. The cleaned statement and the attachments are saved in the place you choose. The settings, events, links, decisions and collection cases are in the database. Its place is told in [Privacy](#privacy).
 
 ### Saved links or settings have disappeared
 
+The settings, standard references, events and links are only on the computer and the user account on which they were made.
+
+- **You changed computers:** export the data on the old computer and import it on the new one (see [Exporting and importing data](#exporting-and-importing-data)).
+- **You deleted an event:** its links were deleted too. You can get them back only from a backup or from a file that you exported earlier with the button Export data. The links you have already sent still work.
+- **You cannot find an event in the list in Payment links:** it may have been marked as checked, or its standard reference has been archived. Find it in Standard references and choose **Make payment link**.
+- **The app says that the database cannot be found:** follow the next section.
+
+If the file disappears, the app does not quietly start with an empty one. It tells you when it starts.
+
 ### The database is damaged or missing
 
+If the app cannot open the database, it shows an error page instead of the menu. All the messages on the page are explained in [Messages at start-up and when saving](#messages-at-start-up-and-when-saving). Here are the two most difficult situations.
+
+**“The database cannot be found, although it has been on this computer.”** The page has at most three choices in addition to the button **Open the user guide in the browser**:
+
+| Button | What it does |
+|---|---|
+| Try again | Looks for the file again. Choose this when you have put the file back in its place. This does not change anything. |
+| Restore the old settings and links | Makes a new database from the data that was left from a version before 2.0.0. You get the settings and links as they were at the time of the update. The changes you have made since then, the decisions of Payment tracking and the collection cases are missing. The button is shown only if there is old data. |
+| Start from scratch | Makes a new, empty database. The app asks you to confirm first. |
+
+First look for a backup. **The last two choices cannot be undone in the app:** after them the app uses the new database, and the page is no longer shown. If you find a backup later, you can restore it, but it replaces everything you have done since.
+
+**“The database could not be opened.”, and trying again or restarting the computer does not help.** The file may be damaged.
+
+1. Write down the path shown on the page after File. The last part, `kirstunvartija.db`, is the name of the file, and the first part is the folder. Then close the app.
+2. Open the folder and give the file `kirstunvartija.db` another name, for example `kirstunvartija-broken.db`. Do not delete it. If the folder also has the file `kirstunvartija.db-journal`, move it out of the folder.
+3. If you have a backup, copy it to the same folder with the name `kirstunvartija.db`.
+4. Open the app. If you did not have a backup, the app tells you that the database cannot be found. Then choose one of the choices above. After that, import the data if you have exported it to a file earlier.
+
 ### Backup and restoring it
+
+**Export data** is enough as a backup for most people: it has the settings, standard references, events and links. To keep everything else too, such as unfinished decisions and collection cases, copy the database. The folder is in [Privacy](#privacy).
+
+This is how you open the folder:
+
+- **Windows:** paste the path of the folder into the address bar of File Explorer and press Enter.
+- **macOS:** in the Finder, choose **Go → Go to Folder** and paste the path.
+- **Linux:** the folder is hidden. Type the path in the address bar of the file manager.
+
+**How to make a copy:**
+
+1. Close the app.
+2. If the folder also has the file `kirstunvartija.db-journal`, open the app once and close it before you copy. The file can stay in the folder. You do not need to copy it.
+3. Copy the file `kirstunvartija.db` to a safe place. The copy can contain names.
+
+**How to restore a copy:**
+
+1. **Close the app first.** The app keeps the file in use while it is open, and then Windows does not let you replace the file.
+2. Move the current `kirstunvartija.db` to another folder or give it another name. If the folder also has `kirstunvartija.db-journal`, move it away at the same time. This way you get the current data back if the copy turns out to be the wrong one.
+3. Copy the backup to the folder with the name `kirstunvartija.db`.
+4. Open the app and check that the data is correct. Then delete the old file that you moved, because it can contain names too.
+
+**If the app does not start,** open this guide with the button **Open the user guide in the browser** on the error page, or copy the address below the button into the browser. The page itself tells you what is wrong, and usually also the path of the database (File) and the cause (Reason). If the database cannot be found, the page also has short instructions for restoring a backup. Write down the path before you close the app.
+
+**How to move everything to another computer:** install the same or a newer version on the new computer, open it once and close it. Then restore the copy on the new computer in the same way. If there are no unfinished decisions and no open collection cases, an easier way is **Export data** and **Import data**.

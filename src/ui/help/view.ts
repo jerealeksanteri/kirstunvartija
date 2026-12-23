@@ -1,10 +1,13 @@
 import { APP_NAME, APP_VERSION } from '../../config';
 import { openExternal } from '../../services/platform';
-import { texts } from '../../texts';
+import { language, texts, type Language } from '../../texts';
 import { byId, el } from '../dom';
 import { toast } from '../toast';
-import guide from '../../../docs/kayttoohje.md?raw';
+import finnishGuide from '../../../docs/kayttoohje.md?raw';
+import englishGuide from '../../../docs/user-guide.md?raw';
 import { renderHelp } from './render';
+
+const GUIDES: Record<Language, string> = { fi: finnishGuide, en: englishGuide };
 
 export interface HelpView {
   /** Shows the guide (rendered on first call) and scrolls to a section id, or to the top. */
@@ -16,7 +19,7 @@ export function createHelpView(): HelpView {
   let rendered = false;
 
   function render(): void {
-    const { html, toc } = renderHelp(guide);
+    const { html, toc } = renderHelp(GUIDES[language]);
     byId('help-version').textContent = texts.start.version(APP_NAME, APP_VERSION);
     byId('help-content').innerHTML = html; // our own bundled Markdown, not user input
 
