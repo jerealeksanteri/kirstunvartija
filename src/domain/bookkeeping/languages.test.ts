@@ -213,11 +213,27 @@ describe('a report in English', () => {
     const error = errorOf(bytes, DEFAULT_BOOKKEEPING, 'en');
     expect(error).toMatch(/^Unknown file/);
     expect(error).toContain('Kirjauspäivä, Arvopäivä');
-    expect(error).toMatch(/The app looks for the Finnish column names until you change them in the settings\.$/);
+    expect(error).toMatch(/For a MobilePay report in English, change the names under MobilePay report in Settings → Bookkeeping\.$/);
     // One known column is enough for the report's.
     const { mpColumns } = DEFAULT_BOOKKEEPING;
     const oneSet = { ...DEFAULT_BOOKKEEPING, mpColumns: { ...mpColumns, shortNumber: ENGLISH_BOOKKEEPING.mpColumns.shortNumber } };
     expect(errorOf(bytes, oneSet, 'en')).toMatch(/^Unknown file.* Myyntipaikka, Kirjauspäivä, Tyyppi, /);
+  });
+
+  /** The guides tell this in "A settlement is not in the reports" and "Files in English". */
+  it.each([
+    ['every row type', DEFAULT_BOOKKEEPING.types],
+    ['the row type of the settlement', { ...ENGLISH_BOOKKEEPING.types, payout: DEFAULT_BOOKKEEPING.types.payout }],
+  ])('is read, but its settlements are not found, when %s is left in Finnish', (_, types) => {
+    const settings = { ...ENGLISH_BOOKKEEPING, types };
+    const { matches, counts, gate, unpaid } = run(OPEN, 'en', settings, true);
+    expect(counts).toEqual({ ok: 0, difference: 0, check: 0, missing: matches.length, incomplete: 0 });
+    expect(matches.length).toBeGreaterThan(0);
+    expect(gate.open).toBe(false);
+    // All the rows of a report are then shown as not settled yet.
+    expect(unpaid.map((p) => p.rows.length)).toEqual(OPEN.reports.map((r) => r.length));
+    const report = file('raportti.csv', mpCsv(OPEN.reports[0]!, { english: true }));
+    expect(runBookkeeping([report], settings, []).files[0]).toMatchObject({ kind: 'report', ok: true, error: null });
   });
 
   it('leaves the name and the phone of the customer out of the key', () => {

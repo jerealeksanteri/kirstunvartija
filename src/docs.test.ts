@@ -442,6 +442,20 @@ describe('both guides', () => {
     const wrong = finnish.filter((name, i) => !rows.some((r) => r[1] === `\`${name}\`` && r[2] === `\`${english[i]}\``));
     expect(wrong).toEqual([]);
   });
+
+  it.each([
+    [guide, '#### Tilitystä ei löydy raporteista', '#englanninkieliset-tiedostot'],
+    [englishGuide, '#### A settlement is not in the reports', '#files-in-english'],
+  ])('tell to check the row type of the settlement when a report in English has been read (%#)', (text, heading, link) => {
+    // Only this message: `sectionFrom` goes on to the next chapter.
+    const section = sectionFrom(text, heading).split(/^#### /m)[1] ?? '';
+    expect(section).toContain(`\`${ENGLISH_BOOKKEEPING.types.payout}\``);
+    expect(section).toContain(`(${link})`);
+  });
+
+  it('quote the message of an unknown file in English as the app shows it', () => {
+    expect(sectionFrom(englishGuide, '#### Unknown file')).toContain(`“${en.bookkeeping.errors.unknownFile('`<columns>`')}”`);
+  });
 });
 
 describe.each(GUIDES)('the user guide in $language', (g) => {
@@ -742,6 +756,7 @@ describe('the release notes', () => {
     expect(english).toContain('Open Anyway');
     expect(english).toContain('Run anyway');
     expect(english).toContain(`${REPO_URL}blob/main/docs/user-guide.md`);
+    expect(english).toContain(`${REPO_URL}blob/main/docs/user-guide.md#files-in-english`);
   });
 
   it('link only to sections that the English guide has', () => {

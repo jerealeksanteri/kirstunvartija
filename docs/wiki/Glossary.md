@@ -24,7 +24,7 @@ Until MobilePay Helper 1.2.0 the app and its tools had English names. The code k
 
 ### Henkilökohtaiset tiedot
 
-"Personal details". An option in the MobilePay portal's report download dialog. Only a report downloaded with this option has the `Viesti` column (the payer's message), which carries the vakioviite. Without it the app cannot split sales by reference, so it rejects the file and tells the user to download it again with this option. The same option adds the customer's name and a masked phone number to the file.
+"Personal information". An option in the MobilePay portal's report download dialog. Only a report downloaded with this option has the `Viesti` column (the payer's message), which carries the vakioviite. Without it the app cannot split sales by reference, so it rejects the file and tells the user to download it again with this option. The same option adds the customer's name and a masked phone number to the file.
 
 ### hyvitys
 

@@ -34,7 +34,7 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
 | `clean.test.ts` | Removing only the given records; a missing final newline; nothing removed; BOM and blank lines; the file name |
 | `attachment.test.ts` | Header and rows byte for byte; newest-first order kept; a combined report filtered; overlapping reports; files without a final newline; LF and CRLF seams; the unterminated row's own line ending; mixed headers refused; the file name; name and phone copied |
 | `index.test.ts` | File kind detection; a whole month end to end; duplicates; a second statement; unknown files; missing-column lists; the outgoing Vipps payment kept; every gate condition ([Download gate](Download-Gate.md#tests)); a statement without MobilePay rows; notices; a multi-month statement; attachments per sales point, their sums, the cross-year case, index alignment, none while the gate is closed, the format error |
-| `languages.test.ts` | The same month in Finnish and in English: equal sums, gate, voucher amounts and downloaded files; voucher labels in the chosen language; a MobilePay report in English read with the English names in the settings, and refused with the default ones |
+| `languages.test.ts` | The same month in Finnish and in English: equal sums, gate, voucher amounts and downloaded files; voucher labels in the chosen language; a MobilePay report in English read with the English names in the settings, refused with the default ones, and without its settlements when the row type of the settlement is left in Finnish |
 | `fixtures.test.ts` | The fixture builders themselves: a consistent ledger, the reference, carrying a non-positive saldo, Windows-1252 with CRLF, omitted columns and newest-first |
 
 ### Maksuvalvonta (`src/domain/taxman/`)
@@ -135,7 +135,7 @@ Use an isolated build instead:
 - **The database in the guide:** "Tietosuoja" / "Privacy" names the folder on every system and says that the database and its copy contain names.
 - **The names:** the guides, `index.html`, the app's sources (except comments in `src/domain/bookkeeping/`) and the wiki use the present names. A guide may use the old app name only in its update section, and the wiki only as "MobilePay Helper 1.2.0".
 - **Updating from MobilePay Helper 1.2.0:** the values installed copies depend on ([Build and release](Build-and-Release.md#values-that-must-not-change)) the warning about deleting the data, which both guides and the release notes must give before they tell the user to remove the old app, and the separate tag name of a manual test build.
-- **The release notes:** they end with the section `In English`, which has every file type of the Finnish download table, the first launch and a link to the English guide.
+- **The release notes:** they end with the section `In English`, which has every file type of the Finnish download table, the first launch and links to the English guide and its section "Files in English".
 - **The wiki:**
   - exactly the planned pages exist, and `Home.md` starts with the overwrite warning;
   - every `Page.md` / `Page.md#anchor` / `#anchor` link resolves to a page and a heading slug, and every `images/…` file exists;

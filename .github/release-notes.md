@@ -53,7 +53,7 @@ Kaikki tiedot tallentuvat vain omalle koneellesi.
 
 Kirstunvartija is an app for the treasurer of a Finnish association. It makes MobilePay payment links, checks who has paid, and turns the bank statement and the MobilePay reports into material for your bookkeeping.
 
-**New in version 2.2.0:** the app and its user guide are now also in English. If the app opens in Finnish, choose **EN** in the top bar. The tools are called Payment links, Standard references, Bookkeeping, Payment tracking and Collection. Your data does not change, and neither do the messages you send to payers.
+**New in version 2.2.0:** the app and its user guide are now also in English. If the app opens in Finnish, choose **EN** in the top bar. The tools are called Payment links, Standard references, Bookkeeping, Payment tracking and Collection. Your data does not change, and neither do the messages you send to payers. If you download MobilePay reports in English, type the names of their columns and row types in the settings (see [Files in English](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/user-guide.md#files-in-english)).
 
 **Which file to download**
 

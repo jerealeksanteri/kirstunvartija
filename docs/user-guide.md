@@ -169,7 +169,7 @@ If you use MobilePay or OP in English, the columns of the files can have English
 The easiest way is to download the files in Finnish. Then you do not need to change the settings. If you download MobilePay’s report in English, do this:
 
 1. Open a copy of the report in a text editor (not in Excel) and look at the first line. It has the names of the columns. The names of the row types are further down, in the type column of the rows.
-2. Open Settings → Bookkeeping. Type the names of the row types under **Row types (MobilePay report)** and the names of the columns under **MobilePay report**.
+2. Open Settings → Bookkeeping. Type the names of the row types under **Row types (MobilePay report)** and the names of the columns under **MobilePay report**. If you leave the row types in Finnish, the app reads the report, but it does not find the settlements in it.
 3. Open Settings → Payment tracking. Type the names in the fields **MobilePay column: customer name** and **MobilePay column: payment ID**.
 4. Choose **Save settings** and go back to the tool. Drop the bank statement and the report again (in Payment tracking also the registrations), because the app forgets the files when you go to the settings.
 
@@ -874,9 +874,9 @@ Most of these are shown in the file list, below the file. The file is then not u
 
 #### Unknown file
 
-**The app shows:** “Unknown file. An OP bank statement or a MobilePay report was expected. Missing columns: `<columns>`. The app looks for the Finnish column names until you change them in the settings.” After it is the link “Check the column names in the settings.”
+**The app shows:** “Unknown file. An OP bank statement or a MobilePay report was expected. Missing columns: `<columns>`. At first the app looks for the Finnish column names. For a MobilePay report in English, change the names under MobilePay report in Settings → Bookkeeping.” After it is the link “Check the column names in the settings.”
 
-**What it means:** the first line of the file does not have the columns from which the app recognises a bank statement or a report. At first the app knows only the Finnish names of the columns. If you have typed other names in the settings, it looks for those.
+**What it means:** the first line of the file does not have the columns from which the app recognises a bank statement or a report. At first the app knows only the Finnish names of the columns. If you have typed other names in the settings, it looks for those. The missing columns in the message can be those of OP’s bank statement even when the file is a MobilePay report, because the app cannot tell which file it is. Do not change the names under **OP bank statement** because of a MobilePay report. Otherwise the bank statement is not recognised either.
 
 **What to do:**
 
@@ -957,11 +957,12 @@ The same information is shown in the grey box “The report starts in the middle
 
 In the reconciliation table the status is “Not in the reports”, and in the summary “`<number>` without a report”. The table also shows the reference of the row. With it you can find the settlement in the MobilePay portal.
 
-**What it means:** the bank statement has a MobilePay settlement that is not in any of the reports. Either the report of the sales point is missing completely, or the period of the report does not cover the day of the settlement.
+**What it means:** the bank statement has a MobilePay settlement that the app does not find in any of the reports. Either the report of the sales point is missing completely, or the period of the report does not cover the day of the settlement, or the report is in English but the row type for the settlement still has its Finnish name in the settings. In the last case the app has read the report, but it does not find any settlements in it.
 
 **What to do:**
 
-- Download a report for that sales point that covers the day of the settlement, and drop it in the list.
+- If the report is missing or does not cover the day of the settlement, download a report for that sales point that covers the day, and drop it in the list.
+- If the report does cover the day and is in English, downloading it again in English does not help. Check the names of the row types in Settings → Bookkeeping → Row types (MobilePay report), first the one for the settlement (`Payout scheduled`). See [Files in English](#files-in-english).
 - If the message “The balance does not add up …” is shown at the same time, fix that first. In that case the report has been read, but its rows could not be used.
 
 #### The amount in the report does not match the bank statement
@@ -1057,7 +1058,7 @@ These do not prevent the download.
 
 **What it means:** the sales of the last days of the month are settled to the bank only in the next month. These rows are not included in the totals. They will be included next month.
 
-**What to do:** nothing. In January, see also [January: sales of the previous year](#january-sales-of-the-previous-year).
+**What to do:** nothing. If the message covers the whole period of the report and the settlements are “Not in the reports”, see [A settlement is not in the reports](#a-settlement-is-not-in-the-reports). In January, see also [January: sales of the previous year](#january-sales-of-the-previous-year).
 
 #### Refunds in the reports
 
@@ -1537,6 +1538,7 @@ First look at which message is in the summary, and follow the instructions in [M
 
 - The period of the report starts too late or ends too early.
 - The report of one of the sales points is missing.
+- The report is in English, but the row types still have their Finnish names in the settings (see [Files in English](#files-in-english)).
 - The report has been opened and saved in Excel.
 
 If the app allows the download but the balance of the bank account in the books is not the same as in the bank, check that you imported the cleaned statement and booked the voucher of every sales point. If you cannot find the reason for the difference, do the month [by hand](#bookkeeping-by-hand) and report the problem on the [Issues page](https://github.com/jerealeksanteri/kirstunvartija/issues).

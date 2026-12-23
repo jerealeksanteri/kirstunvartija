@@ -142,7 +142,7 @@ Jos käytät MobilePayta tai OP:ta englanniksi, tiedostojen sarakkeilla voi olla
 Helpointa on ladata tiedostot suomeksi. Silloin asetuksia ei tarvitse muuttaa. Jos lataat MobilePayn raportin englanniksi, tee näin:
 
 1. Avaa raportin kopio tekstieditorissa (ei Excelissä) ja katso ensimmäinen rivi. Siinä ovat sarakkeiden nimet. Rivityyppien nimet ovat alempana riveillä, tyypin sarakkeessa.
-2. Avaa Asetukset → Kirjanpito. Kirjoita rivityyppien nimet kohtaan **Rivityypit (MobilePayn raportti)** ja sarakkeiden nimet kohtaan **MobilePayn raportti**.
+2. Avaa Asetukset → Kirjanpito. Kirjoita rivityyppien nimet kohtaan **Rivityypit (MobilePayn raportti)** ja sarakkeiden nimet kohtaan **MobilePayn raportti**. Jos jätät rivityypit suomeksi, sovellus lukee raportin mutta ei löydä siitä tilityksiä.
 3. Avaa Asetukset → Maksuvalvonta. Kirjoita nimet kenttiin **MobilePayn sarake: asiakkaan nimi** ja **MobilePayn sarake: maksun tunniste**.
 4. Valitse **Tallenna asetukset** ja palaa työkaluun. Pudota tiliote ja raportti uudelleen (Maksuvalvonnassa myös ilmoittautumiset), koska sovellus unohtaa tiedostot, kun siirryt asetuksiin.
 
@@ -917,11 +917,12 @@ Sama tieto näkyy harmaassa laatikossa ”Raportti alkaa kesken tilitysjakson:�
 
 Täsmäytystaulukossa tila on ”Ei raportissa” ja yhteenvedossa ”`<määrä>` ilman raporttia”. Taulukossa näkyy myös rivin viite, jolla tilityksen löytää MobilePayn portaalista.
 
-**Mitä se tarkoittaa:** tiliotteella on MobilePay-tilitys, mutta yhdessäkään raportissa ei ole sitä. Joko myyntipaikan raportti puuttuu kokonaan tai raportin aikaväli ei kata tilityspäivää.
+**Mitä se tarkoittaa:** tiliotteella on MobilePay-tilitys, jota sovellus ei löydä yhdestäkään raportista. Joko myyntipaikan raportti puuttuu kokonaan, raportin aikaväli ei kata tilityspäivää tai raportti on englanniksi mutta tilityksen rivityypillä on asetuksissa yhä suomenkielinen nimi. Viimeisessä tapauksessa sovellus on lukenut raportin mutta ei löydä siitä yhtään tilitystä.
 
 **Mitä teet:**
 
-- Lataa kyseisen myyntipaikan raportti, joka kattaa tilityspäivän, ja pudota se listaan.
+- Jos raportti puuttuu tai ei kata tilityspäivää, lataa kyseisen myyntipaikan raportti, joka kattaa sen, ja pudota se listaan.
+- Jos raportti kattaa tilityspäivän ja on englanniksi, uusi englanninkielinen lataus ei auta. Tarkista rivityyppien nimet kohdassa Asetukset → Kirjanpito → Rivityypit, ensimmäisenä tilityksen rivityyppi (`Payout scheduled`). Katso [Englanninkieliset tiedostot](#englanninkieliset-tiedostot).
 - Jos samaan aikaan näkyy viesti ”Saldo ei täsmää …”, korjaa se ensin. Silloin raportti on luettu, mutta sen rivejä ei voitu käyttää.
 
 #### Summa raportissa ei vastaa tiliotetta
@@ -1017,7 +1018,7 @@ Nämä eivät estä latausta.
 
 **Mitä se tarkoittaa:** kuun viimeisten päivien myynti tilitetään pankkiin vasta seuraavassa kuussa. Nämä rivit eivät ole mukana summissa. Ne tulevat mukaan ensi kuussa.
 
-**Mitä teet:** ei mitään. Tammikuussa katso myös [Tammikuu: edellisen vuoden myynnit](#tammikuu-edellisen-vuoden-myynnit).
+**Mitä teet:** ei mitään. Jos viesti koskee raportin koko aikaväliä ja tilitysten tila on ”Ei raportissa”, katso [Tilitystä ei löydy raporteista](#tilitystä-ei-löydy-raporteista). Tammikuussa katso myös [Tammikuu: edellisen vuoden myynnit](#tammikuu-edellisen-vuoden-myynnit).
 
 #### Hyvitykset raporteissa
 
@@ -1497,6 +1498,7 @@ Katso ensin, mikä viesti yhteenvedossa on, ja toimi kohdan [Viestit ja niiden k
 
 - Raportin aikaväli alkaa liian myöhään tai loppuu liian aikaisin.
 - Jonkin myyntipaikan raportti puuttuu.
+- Raportti on englanniksi, mutta rivityypeillä on asetuksissa yhä suomenkieliset nimet (ks. [Englanninkieliset tiedostot](#englanninkieliset-tiedostot)).
 - Raportti on avattu ja tallennettu Excelissä.
 
 Jos sovellus sallii latauksen mutta kirjanpidon käyttötilin saldo ei ole sama kuin pankissa, tarkista, että toit puhdistetun tiliotteen ja kirjasit jokaisen myyntipaikan tositteen. Jos ero ei selviä, tee kuukausi [käsin](#kirjanpito-käsin) ja kerro ongelmasta [Issues-sivulla](https://github.com/jerealeksanteri/kirstunvartija/issues).

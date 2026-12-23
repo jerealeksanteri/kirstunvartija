@@ -24,7 +24,7 @@ export const bookkeeping: Texts['bookkeeping'] = {
     unreadable: 'The file could not be read as a CSV file.',
     secondStatement: 'Only one bank statement at a time. Remove one of them.',
     unknownFile: (columns: string) =>
-      `Unknown file. An OP bank statement or a MobilePay report was expected. Missing columns: ${columns}. The app looks for the Finnish column names until you change them in the settings.`,
+      `Unknown file. An OP bank statement or a MobilePay report was expected. Missing columns: ${columns}. At first the app looks for the Finnish column names. For a MobilePay report in English, change the names under MobilePay report in Settings → Bookkeeping.`,
     statementColumns: (columns: string) => `Column missing from the bank statement: ${columns}.`,
     statementDate: (column: string, value: string, line: number) =>
       `The value “${value}” in the bank statement column “${column}” cannot be read as a date (line ${line}).`,
