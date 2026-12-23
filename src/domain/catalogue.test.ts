@@ -154,6 +154,24 @@ describe('saveRef', () => {
     });
   });
 
+  // Old rows may be listed without a valid check digit, and in use their number cannot be changed either.
+  it.each([
+    ['an event', { ...data, events: [{ ...e26, reference: '1835' }], links: [] }],
+    ['a direct link', { ...data, events: [], links: [link('l1', { reference: '1835' })] }],
+  ])('renames an unchanged number without a valid check digit that has %s', (_, rest) => {
+    const migrated = { ...rest, refs: [{ reference: '1835', name: 'Vanha', archived: false }] };
+    for (const typed of ['1835', ' 0 18 35']) {
+      expect(ok(saveRef(migrated, refInput(typed, 'Uusi nimi', '1835')))).toEqual({
+        ...migrated,
+        refs: [{ reference: '1835', name: 'Uusi nimi', archived: false }],
+      });
+    }
+  });
+
+  it('checks a number that is changed to an invalid one', () => {
+    expect(errors(saveRef(data, refInput('1835', 'Vanha', '1850'))).reference).toMatch(/^Tarkistenumero ei täsmää/);
+  });
+
   it('keeps the number of a reference with events or direct links', () => {
     for (const original of ['1834', '1847']) {
       expect(errors(saveRef(data, refInput('1863', 'Uusi', original)))).toEqual({ reference: locked });

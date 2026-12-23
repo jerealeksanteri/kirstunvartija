@@ -2,7 +2,7 @@
 
 import type { AppData } from './data';
 import { formatDate, isIsoDate } from './format';
-import { checkReference } from './reference';
+import { checkReference, normaliseReference } from './reference';
 import { checkStart } from './saved-link';
 import { compareRefs } from './taxman/events';
 import { normaliseRef } from './taxman/references';
@@ -73,9 +73,13 @@ export function saveRef<T extends Catalogue>(
   input: { original: string | null; reference: string; name: string },
 ): Outcome<T> {
   const errors: Record<string, string> = {};
-  const { value: reference, error } = storedReference(input.reference);
   const name = input.name.trim();
   const old = d.refs.find((r) => r.reference === input.original);
+  // An unchanged number is not checked again: a migrated one may fail, and in use it could not be corrected either.
+  const unchanged = old && normaliseReference(input.reference).replace(/^0+/, '') === old.reference;
+  const { value: reference, error } = unchanged
+    ? { value: old.reference, error: null }
+    : storedReference(input.reference);
 
   if (error) errors.reference = error;
   else if (d.refs.some((r) => r !== old && r.reference === reference)) errors.reference = 'Vakioviite on jo luettelossa.';
