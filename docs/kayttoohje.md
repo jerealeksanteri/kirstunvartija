@@ -983,7 +983,7 @@ Kun avaat uuden version ensimmäisen kerran, sivun yläosassa kerrotaan, mitä a
 
 | Viesti | Mitä se tarkoittaa | Mitä teet |
 |---|---|---|
-| ”Anna summa muodossa 15 tai 12,50.” | Summa ei ole luku. | Kirjoita summa numeroina. |
+| ”Anna summa muodossa 15 tai 12,50.” | Summa ei ole luku, tai se on mahdottoman suuri, esimerkiksi jos kenttään on liitetty tilinumero. | Kirjoita summa numeroina. |
 | ”Summan pitää olla yli 0 €.” | Summa on nolla. | Kirjoita oikea summa. |
 | ”Vakioviite on numero, esim. 1834.” | Viitteessä on muita merkkejä kuin numeroita. | Kirjoita viite pelkkinä numeroina. |
 | ”Viitenumerossa on 4–20 numeroa.” | Viite on liian lyhyt tai pitkä. | Tarkista viite kirjanpito-ohjelmasta. |
