@@ -120,12 +120,13 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'n
 
 /**
  * Reads a settings file (or the stored settings) tolerantly into a draft.
- * Returns null when it does not look like settings at all. The draft still
- * goes through validateSettings before use.
+ * Returns null when it does not look like settings at all, or has a later version
+ * number than this app writes. The draft still goes through validateSettings before use.
  */
 export function parseSettings(data: unknown): SettingsDraft | null {
   if (!data || typeof data !== 'object') return null;
   const o = data as Record<string, unknown>;
+  if (typeof o.version === 'number' && o.version > SETTINGS_FILE_VERSION) return null;
   const org = o.organisation as Record<string, unknown> | undefined;
   if (!org || typeof org !== 'object') return null;
   const points = Array.isArray(o.salesPoints) ? o.salesPoints : [];

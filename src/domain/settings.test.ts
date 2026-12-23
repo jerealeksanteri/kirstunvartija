@@ -121,6 +121,12 @@ describe('settings file', () => {
     expect(settings?.taxman).toEqual(taxman);
   });
 
+  it('rejects a file with a later version number, whatever app wrote it', () => {
+    const file = toSettingsFile(validateSettings(draft()).settings!, emptyData());
+    expect(parseSettings({ ...file, app: 'another-app', version: 5 })).toBeNull();
+    expect(parseSettings({ ...file, version: 5 })).toBeNull();
+  });
+
   it('rejects files that are not settings', () => {
     expect(parseSettings({ foo: 1 })).toBeNull();
     expect(parseSettings('text')).toBeNull();

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOOKKEEPING } from './bookkeeping/settings';
 import type { Catalogue, EventItem, LinkItem, StandardRef } from './catalogue';
 import { emptyData, type AppData } from './data';
+import { saveLink } from './links';
+import { validateDraft } from './payment';
 import { parseSettings, toSettingsFile, validateSettings } from './settings';
 import { defaultTaxman } from './taxman/settings';
 import { importMessage, isNewerFile, mergeCatalogue, parseCatalogue } from './transfer';
@@ -98,8 +100,9 @@ describe('the transfer file', () => {
     for (const file of [null, 'text', 4, [], {}]) expect(parseCatalogue(file)).toBeNull();
   });
 
-  it('only a file from a later version is newer', () => {
+  it('only a file from a later version of the app is newer', () => {
     expect(isNewerFile({ ...exported(full), version: 5 })).toBe(true);
+    for (const app of ['another-app', undefined]) expect(isNewerFile({ ...exported(full), app, version: 5 })).toBe(false);
     expect(isNewerFile(exported(full))).toBe(false);
     for (const file of [null, 'text', {}, { version: 3 }, { version: 'x' }]) expect(isNewerFile(file)).toBe(false);
   });
@@ -171,9 +174,47 @@ describe('parseCatalogue', () => {
     ['a link with an impossible save time', { savedAt: 1.5 }],
     ['a link without an id', { id: '' }],
   ])('leaves out and counts %s', (_, over) => {
-    const read = parsed(fileOf({ links: [link({ id: 'ok' }), { ...link(), ...over }] }));
+    // An address without a number and an amount, so that only the tested value is wrong.
+    const read = parsed(fileOf({ links: [link({ id: 'ok' }), { ...link({ url: 'https://mobilepay.fi/' }), ...over }] }));
     expect(read.catalogue.links.map((l) => l.id)).toEqual(['ok']);
     expect(read.invalid).toBe(1);
+  });
+
+  it.each([
+    ['another number', 'phone=99999&amount=15'],
+    ['another amount', 'phone=12345&amount=900'],
+    ['another amount by one cent', 'phone=12345&amount=15.01'],
+    ['the number twice', 'phone=12345&amount=15&phone=12345'],
+    ['the amount twice, in other letters', 'phone=12345&amount=15&AMOUNT=900'],
+    ['another number in other letters', 'Phone=99999&amount=15'],
+    ['an encoded name', '%70hone=99999&amount=15'],
+    ['an empty amount', 'phone=12345&amount='],
+    ['an amount that is no plain number', 'phone=12345&amount=1.5e1'],
+    ['an amount with a comma', 'phone=12345&amount=15,00'],
+    ['an amount with a sign', 'phone=12345&amount=%2B15'],
+    ['a fraction of a cent more', 'phone=12345&amount=15.001'],
+  ])('leaves out and counts a link whose address asks for %s', (_, query) => {
+    const read = parsed(fileOf({ links: [link({ url: `https://mobilepay.fi/?${query}` })] }));
+    expect(read.catalogue.links).toEqual([]);
+    expect(read.invalid).toBe(1);
+  });
+
+  it.each(['', '?phone=12345', '?amount=15', '?amount=15.0&phone=12345', '?PHONE=12345&Amount=15.00', '?phone=12345&amount=15&comment=1847'])(
+    'accepts an address that agrees with the row or does not tell: %s',
+    (query) => {
+      expect(parsed(fileOf({ links: [link({ url: `https://mobilepay.fi/${query}` })] })).invalid).toBe(0);
+    },
+  );
+
+  it.each(['15', '0,01', '0,29', '1,1', '8,20', '19,99', '1 250,50', '4503599627370,49'])('accepts the links the app makes, also the older ones: %s €', (amount) => {
+    const { payment } = validateDraft({ phone: '12345', customPhone: false, amount, event: '', due: '', reference: '1834', lock: true });
+    const saved = saveLink<Catalogue>({ refs: [ref()], events: [event()], links: [] }, { kind: 'event', eventId: 'e27' }, payment!, 1, () => 'l1');
+    if (!saved.ok) throw new Error(saved.error);
+    const made = saved.data.links[0]!;
+    const older = { ...made, id: 'l2', url: `https://qr.mobilepay.fi/box/${new URL(made.url).search}` };
+    const read = parsed(fileOf({ links: [made, older] }));
+    expect(read.invalid).toBe(0);
+    expect(read.catalogue.links).toEqual([made, older]);
   });
 
   it('accepts the older address https://qr.mobilepay.fi/', () => {

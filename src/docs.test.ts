@@ -103,6 +103,7 @@ const MESSAGES: readonly string[] = [
   'Tiedosto ei ole Kirstunvartijan asetustiedosto',
   'Tiedosto on tallennettu uudemmalla versiolla',
   'Asetukset tuotu – tarkista ja tallenna',
+  'Tallenna tuodut tiedot ennen vientiä',
   'lisätään, kun tallennat asetukset',
   'Lisättiin ',
   'oli jo olemassa',

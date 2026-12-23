@@ -5,7 +5,7 @@ import { isIsoDate, plural, wellFormedText } from './format';
 import { findSameLink, targetOf } from './links';
 import { isValidPhone } from './payment';
 import { normaliseReference } from './reference';
-import { SETTINGS_FILE_VERSION } from './settings';
+import { SETTINGS_FILE_APP, SETTINGS_FILE_VERSION } from './settings';
 
 /** The first version with vakioviitteet, events and links. */
 const CATALOGUE_VERSION = 4;
@@ -18,7 +18,7 @@ function versionOf(file: unknown): number {
 
 /** True when a later version of the app wrote the file, so this one may not understand it. */
 export function isNewerFile(file: unknown): boolean {
-  return versionOf(file) > SETTINGS_FILE_VERSION;
+  return isObj(file) && file.app === SETTINGS_FILE_APP && versionOf(file) > SETTINGS_FILE_VERSION;
 }
 
 /* ---------- Values: each gives null when the value cannot be used ---------- */
@@ -52,6 +52,22 @@ function isMobilePayUrl(x: unknown): x is string {
   } catch {
     return false;
   }
+}
+
+/** A plain number of euros as cents; null for anything else, also for a part of a cent. */
+function centsOf(euros: string): number | null {
+  const m = /^(\d+)(?:\.(\d{1,2})0*)?$/.exec(euros);
+  return m && Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+}
+
+/** False when the address asks for another number or amount than the row shows. It may leave them out, but not repeat them. */
+function agreesWithUrl(url: string, phone: string, amountCents: number): boolean {
+  const params = [...new URL(url).searchParams];
+  const agrees = (name: string, same: (value: string) => boolean): boolean => {
+    const values = params.filter(([key]) => key.toLowerCase() === name).map(([, value]) => value);
+    return values.length === 0 || (values.length === 1 && same(values[0]!));
+  };
+  return agrees('phone', (v) => v === phone) && agrees('amount', (v) => centsOf(v) === amountCents);
 }
 
 /* ---------- Rows ---------- */
@@ -103,7 +119,7 @@ function parseLink(
   if (label === null || !isDateOrEmpty(due) || !isMobilePayUrl(url)) return null;
   if (typeof phone !== 'string' || !isValidPhone(phone)) return null;
   if (!isSafeInteger(amountCents) || amountCents <= 0 || !isSafeInteger(savedAt) || savedAt < 0) return null;
-  if (typeof lock !== 'boolean') return null;
+  if (typeof lock !== 'boolean' || !agreesWithUrl(url, phone, amountCents)) return null;
   // An event has its own due date.
   return { id, eventId, reference, label, due: eventId ? '' : due, url, phone, amountCents, lock, savedAt };
 }

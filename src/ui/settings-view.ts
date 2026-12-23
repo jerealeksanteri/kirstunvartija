@@ -471,6 +471,11 @@ export function createSettingsView(opts: SettingsViewOptions): SettingsView {
   });
 
   byId('settings-export').addEventListener('click', async () => {
+    if (imported) {
+      // The file would have the imported settings but not the imported vakioviitteet, events and links.
+      toast('Tallenna tuodut tiedot ennen vientiä.', { tone: 'error' });
+      return;
+    }
     const s = validated();
     if (!s) return;
     try {
