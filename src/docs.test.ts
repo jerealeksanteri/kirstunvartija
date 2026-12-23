@@ -44,6 +44,9 @@ const MESSAGES: readonly (readonly [fi: string, en: string])[] = [
   // Kirjanpito: file list (src/domain/bookkeeping/index.ts, statement.ts, report.ts; src/ui/bookkeeping/view.ts)
   ['Tuntematon tiedosto', 'Unknown file'],
   ['Tarkista sarakkeiden nimet asetuksista', 'Check the column names in the settings'],
+  ['Raportista ei löytynyt tilityksiä', 'No settlements were found in the report'],
+  ['Asetuksista puuttuu rivityyppi', 'Row type missing from the settings'],
+  ['Tarkista rivityypit asetuksista', 'Check the row types in the settings'],
   ['puuttuu sarake', 'Column missing from'],
   ['Tiliotteesta puuttuu sarake', 'Column missing from the bank statement'],
   ['Raportista puuttuu sarake', 'Column missing from the report'],

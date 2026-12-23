@@ -236,6 +236,57 @@ describe('a report in English', () => {
     expect(runBookkeeping([report], settings, []).files[0]).toMatchObject({ kind: 'report', ok: true, error: null });
   });
 
+  describe('without a known settlement row', () => {
+    const NO_PAYOUT_TYPE = { ...ENGLISH_BOOKKEEPING, types: { ...ENGLISH_BOOKKEEPING.types, payout: DEFAULT_BOOKKEEPING.types.payout } };
+    const NO_TYPES = { ...ENGLISH_BOOKKEEPING, types: DEFAULT_BOOKKEEPING.types };
+    const sale = { sales: [{ cents: 1000 }], refunds: [200] };
+    const settled = ledger('12345', [{ date: '2026-10-01', ...sale }, { date: '2026-10-02', ...sale }]);
+    const unsettled = ledger('12345', [{ date: '2026-10-01', ...sale }], { payoutEvery: 2 });
+    const noteOf = (rows: MpRow[], settings: BookkeepingSettings, language: Language = 'en') => {
+      setLanguage(language);
+      const [status] = runBookkeeping([file('raportti.csv', mpCsv(rows, { english: true }))], settings, []).files;
+      expect(status).toMatchObject({ kind: 'report', ok: true, error: null });
+      return status!.typesNote ?? null;
+    };
+
+    it('names every row type once when none of them is in the settings', () => {
+      expect(noteOf(settled, NO_TYPES)).toBe(
+        'No settlements were found in the report. Row type missing from the settings: Capture, Refund, Fees retained, Payout scheduled. ' +
+          'If the report is in English or MobilePay has renamed a row type, enter the names in Settings → Bookkeeping → Row types (MobilePay report).',
+      );
+    });
+
+    it('names only the row type of the settlement when the others are in the settings', () => {
+      expect(noteOf(settled, NO_PAYOUT_TYPE, 'fi')).toBe(
+        'Raportista ei löytynyt tilityksiä. Asetuksista puuttuu rivityyppi: Payout scheduled. ' +
+          'Jos raportti on englanniksi tai MobilePay on nimennyt rivityypin uudelleen, kirjoita nimet kohtaan Asetukset → Kirjanpito → Rivityypit.',
+      );
+    });
+
+    it('is not remarked on when nothing has been settled yet and every row type is known', () => {
+      expect(noteOf(unsettled, ENGLISH_BOOKKEEPING)).toBeNull();
+    });
+
+    it('is not remarked on when the report has no rows', () => {
+      expect(noteOf([], NO_TYPES)).toBeNull();
+    });
+
+    it('is not remarked on for a blank row type, which has no name to give', () => {
+      expect(noteOf(unsettled.map((r) => ({ ...r, type: '' })), ENGLISH_BOOKKEEPING)).toBeNull();
+    });
+
+    it('leaves an unknown row type to the reconciliation when the report has a known settlement', () => {
+      const extra = [{ type: 'Jotain uutta', cents: 70 }];
+      expect(noteOf(ledger('12345', [{ date: '2026-10-01', ...sale, extra }]), ENGLISH_BOOKKEEPING)).toBeNull();
+    });
+
+    it('gives the note only to the report it is about', () => {
+      setLanguage('en');
+      const files = [file('suomi.csv', mpCsv(settled)), file('tilitys.csv', mpCsv(settled.map((r) => (r.type === 'Maksu suunniteltu' ? { ...r, type: 'Payout scheduled' } : r))))];
+      expect(runBookkeeping(files, DEFAULT_BOOKKEEPING, []).files.map((f) => f.typesNote !== undefined)).toEqual([false, true]);
+    });
+  });
+
   it('leaves the name and the phone of the customer out of the key', () => {
     const bytes = mpCsv(OPEN.reports[0]!, { english: true });
     expect(new TextDecoder().decode(bytes)).toMatch(/Testi Asiakas.*\+358/);

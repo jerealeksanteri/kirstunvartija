@@ -118,18 +118,20 @@ export function createBookkeepingView(deps: { getSettings(): Settings }): Bookke
       el('span', { text: texts.bookkeeping.kinds[f.kind] }),
     ]);
     const li = el('li', { className: 'file-row' }, [el('div', { className: 'file-row__name', text: f.name }), meta]);
-    if (f.error) {
-      const msg = el('p', { className: 'file-row__error', text: f.error });
-      if (f.missingColumns) {
-        msg.append(' ', el('a', { text: words.checkColumns, attrs: { href: '#/asetukset' } }));
-      }
+    const message = (text: string, link: string | null) => {
+      const msg = el('p', { className: 'file-row__error', text });
+      if (link) msg.append(' ', el('a', { text: link, attrs: { href: '#/asetukset' } }));
       li.append(msg);
+    };
+    if (f.error) {
+      message(f.error, f.missingColumns ? words.checkColumns : null);
     } else {
       meta.append(el('span', { text: words.rows(f.rows) }));
       if (f.from && f.to) meta.append(el('span', { text: range(f.from, f.to) }));
       if (f.kind === 'report' && f.salesPoints.length > 0) {
         meta.append(el('span', { text: words.salesPoints(f.salesPoints.join(', ')) }));
       }
+      if (f.typesNote) message(f.typesNote, words.checkTypes);
     }
     const remove = el('button', {
       className: 'btn btn--ghost btn--icon btn--danger file-row__remove',

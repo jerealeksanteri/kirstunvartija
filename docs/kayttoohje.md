@@ -142,7 +142,7 @@ Jos käytät MobilePayta tai OP:ta englanniksi, tiedostojen sarakkeilla voi olla
 Helpointa on ladata tiedostot suomeksi. Silloin asetuksia ei tarvitse muuttaa. Jos lataat MobilePayn raportin englanniksi, tee näin:
 
 1. Avaa raportin kopio tekstieditorissa (ei Excelissä) ja katso ensimmäinen rivi. Siinä ovat sarakkeiden nimet. Rivityyppien nimet ovat alempana riveillä, tyypin sarakkeessa.
-2. Avaa Asetukset → Kirjanpito. Kirjoita rivityyppien nimet kohtaan **Rivityypit (MobilePayn raportti)** ja sarakkeiden nimet kohtaan **MobilePayn raportti**. Jos jätät rivityypit suomeksi, sovellus lukee raportin mutta ei löydä siitä tilityksiä.
+2. Avaa Asetukset → Kirjanpito. Kirjoita rivityyppien nimet kohtaan **Rivityypit (MobilePayn raportti)** ja sarakkeiden nimet kohtaan **MobilePayn raportti**. Jos jätät rivityypit suomeksi, sovellus lukee raportin mutta ei löydä siitä tilityksiä. Tiedostolista luettelee silloin rivityypit, jotka puuttuvat asetuksista (ks. [Raportista ei löytynyt tilityksiä](#raportista-ei-löytynyt-tilityksiä)).
 3. Avaa Asetukset → Maksuvalvonta. Kirjoita nimet kenttiin **MobilePayn sarake: asiakkaan nimi** ja **MobilePayn sarake: maksun tunniste**.
 4. Valitse **Tallenna asetukset** ja palaa työkaluun. Pudota tiliote ja raportti uudelleen (Maksuvalvonnassa myös ilmoittautumiset), koska sovellus unohtaa tiedostot, kun siirryt asetuksiin.
 
@@ -830,13 +830,13 @@ Estot koskevat vain Kirjanpito-työkalua. Maksuvalvonnan viestit ovat kohdassa [
 
 ### Tiedostolistan viestit
 
-Useimmat näistä näkyvät tiedostolistassa tiedoston alla. Silloin tiedostoa ei käytetä.
+Useimmat näistä näkyvät tiedostolistassa tiedoston alla. Jos tiedoston tila on Ei käytössä, tiedostoa ei käytetä.
 
 #### Tuntematon tiedosto
 
 **Sovellus näyttää:** ”Tuntematon tiedosto. Odotettiin OP:n tiliotetta tai MobilePayn raporttia. Puuttuvat sarakkeet: `<sarakkeet>`.” Perässä on linkki ”Tarkista sarakkeiden nimet asetuksista.”
 
-**Mitä se tarkoittaa:** tiedoston ensimmäisellä rivillä ei ole niitä sarakkeita, joista sovellus tunnistaa tiliotteen tai raportin.
+**Mitä se tarkoittaa:** tiedoston ensimmäisellä rivillä ei ole niitä sarakkeita, joista sovellus tunnistaa tiliotteen tai raportin. Aluksi sovellus tuntee vain sarakkeiden suomenkieliset nimet. Jos olet kirjoittanut asetuksiin muita nimiä, se etsii niitä. Viestissä luetellut puuttuvat sarakkeet voivat olla OP:n tiliotteen sarakkeita, vaikka tiedosto olisi MobilePayn raportti, koska sovellus ei tiedä, kumpi tiedosto on. Älä muuta kohdan **OP:n tiliote** nimiä MobilePayn raportin takia. Muuten sovellus ei tunnista enää tiliotettakaan.
 
 **Mitä teet:**
 
@@ -852,6 +852,18 @@ Useimmat näistä näkyvät tiedostolistassa tiedoston alla. Silloin tiedostoa e
 **Mitä se tarkoittaa:** raportti on ladattu ilman henkilökohtaisia tietoja. Silloin siinä ei ole maksujen viestejä eli vakioviitteitä.
 
 **Mitä teet:** lataa raportti uudelleen MobilePayn yritysportaalista ja valitse latauksessa **Henkilökohtaiset tiedot**. Poista vanha tiedosto listasta ja pudota uusi.
+
+#### Raportista ei löytynyt tilityksiä
+
+**Sovellus näyttää:** ”Raportista ei löytynyt tilityksiä. Asetuksista puuttuu rivityyppi: `<rivityypit>`. Jos raportti on englanniksi tai MobilePay on nimennyt rivityypin uudelleen, kirjoita nimet kohtaan Asetukset → Kirjanpito → Rivityypit.” Perässä on linkki ”Tarkista rivityypit asetuksista.” Tiedoston tila on Luettu.
+
+**Mitä se tarkoittaa:** sovellus on lukenut raportin, mutta siinä ei ole yhtään riviä, jonka sovellus tunnistaa tilitykseksi. Lisäksi raportissa on rivityyppejä, joita ei ole asetuksissa. Viesti luettelee ne. Todennäköisesti yksi niistä on tilitys. Siihen asti tiliotteen tilitysten tila on ”Ei raportissa”, vaikka raportti on oikea.
+
+**Mitä teet:**
+
+- Avaa Asetukset → Kirjanpito → Rivityypit ja kirjoita viestin luettelemat nimet oikeisiin kenttiin, ensimmäisenä tilityksen rivityyppi (englanniksi `Payout scheduled`). Nimet ovat taulukossa kohdassa [Englanninkieliset tiedostot](#englanninkieliset-tiedostot). Tallenna asetukset ja pudota tiedostot uudelleen.
+- Älä lataa samaa raporttia uudelleen samalla kielellä. Se ei auta.
+- Jos raportti on niin lyhyt, ettei siinä ole vielä yhtään tilitystä, viestin rivityyppi voi olla MobilePayn uusi tyyppi. Katso silloin [Tuntematon rivityyppi](#tuntematon-rivityyppi).
 
 #### Tiedostosta puuttuu sarake
 
@@ -917,12 +929,12 @@ Sama tieto näkyy harmaassa laatikossa ”Raportti alkaa kesken tilitysjakson:�
 
 Täsmäytystaulukossa tila on ”Ei raportissa” ja yhteenvedossa ”`<määrä>` ilman raporttia”. Taulukossa näkyy myös rivin viite, jolla tilityksen löytää MobilePayn portaalista.
 
-**Mitä se tarkoittaa:** tiliotteella on MobilePay-tilitys, jota sovellus ei löydä yhdestäkään raportista. Joko myyntipaikan raportti puuttuu kokonaan, raportin aikaväli ei kata tilityspäivää tai raportti on englanniksi mutta tilityksen rivityypillä on asetuksissa yhä suomenkielinen nimi. Viimeisessä tapauksessa sovellus on lukenut raportin mutta ei löydä siitä yhtään tilitystä.
+**Mitä se tarkoittaa:** tiliotteella on MobilePay-tilitys, jota sovellus ei löydä yhdestäkään raportista. Joko myyntipaikan raportti puuttuu kokonaan, raportin aikaväli ei kata tilityspäivää tai raportti on englanniksi mutta tilityksen rivityypillä on asetuksissa yhä suomenkielinen nimi. Viimeisessä tapauksessa sovellus on lukenut raportin mutta ei löydä siitä yhtään tilitystä, ja tiedostolistassa raportin alla on viesti ”Raportista ei löytynyt tilityksiä”.
 
 **Mitä teet:**
 
 - Jos raportti puuttuu tai ei kata tilityspäivää, lataa kyseisen myyntipaikan raportti, joka kattaa sen, ja pudota se listaan.
-- Jos raportti kattaa tilityspäivän ja on englanniksi, uusi englanninkielinen lataus ei auta. Tarkista rivityyppien nimet kohdassa Asetukset → Kirjanpito → Rivityypit, ensimmäisenä tilityksen rivityyppi (`Payout scheduled`). Katso [Englanninkieliset tiedostot](#englanninkieliset-tiedostot).
+- Jos raportin alla on viesti ”Raportista ei löytynyt tilityksiä”, uusi lataus samalla kielellä ei auta. Korjaa rivityyppien nimet asetuksiin, ensimmäisenä tilityksen rivityyppi (englanniksi `Payout scheduled`). Katso [Raportista ei löytynyt tilityksiä](#raportista-ei-löytynyt-tilityksiä) ja [Englanninkieliset tiedostot](#englanninkieliset-tiedostot).
 - Jos samaan aikaan näkyy viesti ”Saldo ei täsmää …”, korjaa se ensin. Silloin raportti on luettu, mutta sen rivejä ei voitu käyttää.
 
 #### Summa raportissa ei vastaa tiliotetta

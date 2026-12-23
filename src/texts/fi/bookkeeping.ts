@@ -9,6 +9,10 @@ export const bookkeeping = {
     read: 'Luettu',
     notUsed: 'Ei käytössä',
     checkColumns: 'Tarkista sarakkeiden nimet asetuksista.',
+    /** Under a report that was read. */
+    noSettlements: (types: string) =>
+      `Raportista ei löytynyt tilityksiä. Asetuksista puuttuu rivityyppi: ${types}. Jos raportti on englanniksi tai MobilePay on nimennyt rivityypin uudelleen, kirjoita nimet kohtaan Asetukset → Kirjanpito → Rivityypit.`,
+    checkTypes: 'Tarkista rivityypit asetuksista.',
     rows: (n: number) => (n === 1 ? '1 rivi' : `${n} riviä`),
     salesPoints: (names: string) => `Myyntipaikat: ${names}`,
     remove: 'Poista',

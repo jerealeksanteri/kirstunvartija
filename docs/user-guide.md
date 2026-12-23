@@ -169,7 +169,7 @@ If you use MobilePay or OP in English, the columns of the files can have English
 The easiest way is to download the files in Finnish. Then you do not need to change the settings. If you download MobilePay’s report in English, do this:
 
 1. Open a copy of the report in a text editor (not in Excel) and look at the first line. It has the names of the columns. The names of the row types are further down, in the type column of the rows.
-2. Open Settings → Bookkeeping. Type the names of the row types under **Row types (MobilePay report)** and the names of the columns under **MobilePay report**. If you leave the row types in Finnish, the app reads the report, but it does not find the settlements in it.
+2. Open Settings → Bookkeeping. Type the names of the row types under **Row types (MobilePay report)** and the names of the columns under **MobilePay report**. If you leave the row types in Finnish, the app reads the report, but it does not find the settlements in it. The file list then names the row types that are missing from the settings (see [No settlements were found in the report](#no-settlements-were-found-in-the-report)).
 3. Open Settings → Payment tracking. Type the names in the fields **MobilePay column: customer name** and **MobilePay column: payment ID**.
 4. Choose **Save settings** and go back to the tool. Drop the bank statement and the report again (in Payment tracking also the registrations), because the app forgets the files when you go to the settings.
 
@@ -870,7 +870,7 @@ Blocks concern only the Bookkeeping tool. The messages of Payment tracking are i
 
 ### Messages in the file list
 
-Most of these are shown in the file list, below the file. The file is then not used.
+Most of these are shown in the file list, below the file. If the status of the file is Not used, the file is not used.
 
 #### Unknown file
 
@@ -892,6 +892,18 @@ Most of these are shown in the file list, below the file. The file is then not u
 **What it means:** the report was downloaded without the personal information. Then it does not have the messages of the payments, which are the standard references. The message is also shown if the report does have the column, but its name is not the one in the settings.
 
 **What to do:** download the report again from the MobilePay business portal (*yritysportaali*) and choose **Personal information** (*Henkilökohtaiset tiedot*) for the download. Remove the old file from the list and drop the new one. If the report has the column under another name, correct the name in Settings → Bookkeeping (see [Files in English](#files-in-english)).
+
+#### No settlements were found in the report
+
+**The app shows:** “No settlements were found in the report. Row type missing from the settings: `<row types>`. If the report is in English or MobilePay has renamed a row type, enter the names in Settings → Bookkeeping → Row types (MobilePay report).” After it is the link “Check the row types in the settings.” The status of the file is Read.
+
+**What it means:** the app has read the report, but the report has no row that the app recognises as a settlement. The report also has row types that are not in the settings. The message lists them. Probably one of them is the settlement. Until you correct this, the settlements on the bank statement have the status “Not in the reports”, although the report is the right one.
+
+**What to do:**
+
+- Open Settings → Bookkeeping → Row types (MobilePay report) and type the names that the message lists in the right fields, first the row type for the settlement (`Payout scheduled` in English). The names are in the table in [Files in English](#files-in-english). Save the settings and drop the files again.
+- Do not download the same report again in the same language. It does not help.
+- If the report is so short that it has no settlements yet, the row type in the message can be a new one from MobilePay. In that case see [Unknown row type](#unknown-row-type).
 
 #### A column is missing from the file
 
@@ -957,12 +969,12 @@ The same information is shown in the grey box “The report starts in the middle
 
 In the reconciliation table the status is “Not in the reports”, and in the summary “`<number>` without a report”. The table also shows the reference of the row. With it you can find the settlement in the MobilePay portal.
 
-**What it means:** the bank statement has a MobilePay settlement that the app does not find in any of the reports. Either the report of the sales point is missing completely, or the period of the report does not cover the day of the settlement, or the report is in English but the row type for the settlement still has its Finnish name in the settings. In the last case the app has read the report, but it does not find any settlements in it.
+**What it means:** the bank statement has a MobilePay settlement that the app does not find in any of the reports. Either the report of the sales point is missing completely, or the period of the report does not cover the day of the settlement, or the report is in English but the row type for the settlement still has its Finnish name in the settings. In the last case the app has read the report, but it does not find any settlements in it, and the file list has the message “No settlements were found in the report” below the report.
 
 **What to do:**
 
 - If the report is missing or does not cover the day of the settlement, download a report for that sales point that covers the day, and drop it in the list.
-- If the report does cover the day and is in English, downloading it again in English does not help. Check the names of the row types in Settings → Bookkeeping → Row types (MobilePay report), first the one for the settlement (`Payout scheduled`). See [Files in English](#files-in-english).
+- If the message “No settlements were found in the report” is below the report, downloading it again in the same language does not help. Correct the names of the row types in the settings, first the one for the settlement (`Payout scheduled` in English). See [No settlements were found in the report](#no-settlements-were-found-in-the-report) and [Files in English](#files-in-english).
 - If the message “The balance does not add up …” is shown at the same time, fix that first. In that case the report has been read, but its rows could not be used.
 
 #### The amount in the report does not match the bank statement
