@@ -1,7 +1,8 @@
 /** Which registrant has which collection case, and who can be moved to collection. */
+import { texts } from '../../texts';
 import { formatCents } from '../bookkeeping/values';
 import { lastContact, type Debt, type NewDebt } from '../debts';
-import { formatDate, plural } from '../format';
+import { formatDate } from '../format';
 import type { EventResult, RegistrantResult, RegistrantStatus } from './match';
 import { nameWords } from './names';
 import type { Registrant } from './registrations';
@@ -126,10 +127,12 @@ export function amountDiffers(r: RegistrantResult, debt: Debt): boolean {
 }
 
 export function debtNote(r: RegistrantResult, debt: Debt): string {
-  if (!OWES.includes(r.status)) return 'Perintätapaus on yhä auki.';
-  if (amountDiffers(r, debt)) return `Perinnässä ${euros(debt.amountCents)} · puuttuu nyt ${euros(missingCents(r)!)}`;
+  const words = texts.taxman.debts;
+  const amount = euros(debt.amountCents);
+  if (!OWES.includes(r.status)) return words.stillOpen;
+  if (amountDiffers(r, debt)) return words.differs(amount, euros(missingCents(r)!));
   const last = lastContact(debt);
-  return `Perinnässä · ${euros(debt.amountCents)} · ${last ? `viimeksi ${formatDate(last.date)}` : 'ei yhteyttä'}`;
+  return last ? words.contacted(amount, formatDate(last.date)) : words.notContacted(amount);
 }
 
 export function paidWithDebt(r: EventResult, links: EventDebts): number {
@@ -147,39 +150,32 @@ export function leftOut(r: EventResult, links: EventDebts): number {
 
 /** What the event's card tells about its cases besides the rows. */
 export function debtHints(r: EventResult, links: EventDebts): string[] {
+  const words = texts.taxman.debts;
   const hints: string[] = [];
   const paid = paidWithDebt(r, links);
-  if (paid > 0) hints.push(`${paid} maksaneella on yhä avoin perintätapaus.`);
+  if (paid > 0) hints.push(words.paidWithCase(paid));
   const unclear = paidUnclear(r, links);
-  if (unclear > 0) hints.push(`${unclear} maksaneella voi olla avoin perintätapaus. Tarkista Perinnästä.`);
-  if (links.missing > 0) {
-    const cases = plural(links.missing, 'perintätapaus', 'perintätapausta');
-    hints.push(`${cases} ei löydy ilmoittautumisista. Tarkista ${links.missing === 1 ? 'se' : 'ne'} Perinnästä.`);
-  }
+  if (unclear > 0) hints.push(words.paidUnclear(unclear));
+  if (links.missing > 0) hints.push(words.casesWithoutRegistrant(links.missing));
   return hints;
 }
 
 /** The end of the toast after a transfer: `n` people were not moved. */
 export function noAmountNote(n: number): string {
-  if (n === 0) return '';
-  return ` ${n} ilmoittautuneen summa puuttuu, joten ${n === 1 ? 'häntä' : 'heitä'} ei siirretty.`;
+  return n === 0 ? '' : ` ${texts.taxman.debts.noAmount(n)}`;
 }
 
 /** The end of the question that marks the event checked: `n` people would be forgotten. */
 export function leftOutNote(n: number): string {
-  if (n === 0) return '';
-  const people = plural(n, 'maksamaton tai vajaasti maksanut', 'maksamatonta tai vajaasti maksanutta');
-  return ` ${people} ei ole perinnässä. ${n === 1 ? 'Hänen' : 'Heidän'} tietonsa eivät säily.`;
+  return n === 0 ? '' : ` ${texts.taxman.debts.leftOut(n)}`;
 }
 
 /** The question before a transfer when someone on the list may have paid already, or null. */
 export function transferQuestion(c: { hasStatement: boolean; hasReport: boolean; suggestions: number }): string | null {
+  const words = texts.taxman.debts;
   const reasons: string[] = [];
-  if (!c.hasStatement) reasons.push('OP:n tiliotetta ei ole lisätty, joten tilisiirrolla maksaneet ovat listalla.');
-  if (!c.hasReport) reasons.push('MobilePayn raporttia ei ole lisätty, joten MobilePaylla maksaneet ovat listalla.');
-  if (c.suggestions > 0) {
-    const open = plural(c.suggestions, 'kuitattava ehdotus', 'kuitattavaa ehdotusta');
-    reasons.push(`Tapahtumassa on ${open}, joten joku listalla voi olla jo maksanut.`);
-  }
-  return reasons.length === 0 ? null : [...reasons, 'Siirretäänkö silti perintään?'].join(' ');
+  if (!c.hasStatement) reasons.push(words.noStatement);
+  if (!c.hasReport) reasons.push(words.noReport);
+  if (c.suggestions > 0) reasons.push(words.openSuggestions(c.suggestions));
+  return reasons.length === 0 ? null : [...reasons, words.moveAnyway].join(' ');
 }

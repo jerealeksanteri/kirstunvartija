@@ -24,7 +24,7 @@ Larger features start with a design spec and an implementation plan in [`docs/su
 
 Every block, warning, notice, field error and error toast is short and says what to do next ("Lataa myyntipaikan … raportti, joka kattaa tämän päivän."), not just what went wrong.
 
-The app's texts are in Finnish and in English, in `src/texts/fi/` and `src/texts/en/`, one file per area. They are being moved there from the modules area by area; `NOT_MOVED` in `src/texts/sources.test.ts` lists the files that still write their own.
+The app's texts are in Finnish and in English, in `src/texts/fi/` and `src/texts/en/`, one file per area.
 
 - Write a new text in both files and read it as `texts.<area>.<name>` (`import { texts } from '../texts'`).
 - Read it when it is used, never at module level, where the language is not yet chosen.
@@ -35,7 +35,7 @@ The tests in `src/texts/` check that both languages have the same texts with the
 
 When you add or change a message:
 
-1. Write it in both text files (in a file of `NOT_MOVED`, in the module that decides it until its texts move).
+1. Write it in both text files.
 2. Explain it in the user guide's section "Viestit ja niiden korjaaminen": the text, what it means, and how to fix the situation.
 3. Add a stable fragment of it to `MESSAGES` in `src/docs.test.ts`. Pick a part that does not vary (no names, dates or amounts), for example `'alkaa kesken tilitysjakson'`. The test fails until the guide contains the fragment.
 4. If it blocks downloads, also update [Download gate](Download-Gate.md); if it concerns files, [Recognition rules](Recognition-Rules.md) or [Settlements and reconciliation](Settlements-and-Reconciliation.md).

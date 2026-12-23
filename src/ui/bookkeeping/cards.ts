@@ -25,7 +25,7 @@ function amount(cents: number, what: string, copy = true): HTMLElement {
   }, [icon('copy')]);
   btn.addEventListener('click', () => {
     void copyText(centsForClipboard(cents)).then((ok) =>
-      ok ? toast(words.copied) : toast(words.copyFailed, { tone: 'error' }),
+      ok ? toast(texts.common.copied) : toast(texts.common.copyFailed, { tone: 'error' }),
     );
   });
   wrap.append(btn);

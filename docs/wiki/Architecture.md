@@ -102,7 +102,7 @@ Everything that decides something lives in [`src/domain/`](https://github.com/je
 
 [`src/ui/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src/ui) only renders those objects and wires events. The UI never computes a sum or a status itself. One deliberate exception: the UI decides which strings are hidden in print (`.bk-private`), because that is presentation.
 
-User-facing text is in Finnish and English in `src/texts/` ([Texts](#texts)); the domain modules still decide which message applies, and return it ready. The files listed in `NOT_MOVED` in `src/texts/sources.test.ts` still write their own Finnish text. Every user-facing message is also explained in the user guide, and [`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) checks that (see [Development](Development.md)).
+User-facing text is in Finnish and English in `src/texts/` ([Texts](#texts)); the domain modules still decide which message applies, and return it ready. Every user-facing message is also explained in the user guide, and [`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) checks that (see [Development](Development.md)).
 
 ## Data flow in Kirjanpito
 

@@ -35,26 +35,6 @@ const ALLOWED: Record<string, readonly string[]> = {
   'domain/taxman/settings.ts': [DEFAULT_REMINDER, DEFAULT_COLLECTION],
 };
 
-/** Files whose texts have not been moved to src/texts/ yet. Each one leaves the list when its texts do. */
-const NOT_MOVED: readonly string[] = [
-  'domain/debts.ts',
-  'domain/taxman/debts.ts',
-  'domain/taxman/events.ts',
-  'domain/taxman/index.ts',
-  'domain/taxman/mapping.ts',
-  'domain/taxman/match.ts',
-  'domain/taxman/messages.ts',
-  'domain/taxman/own-event.ts',
-  'domain/taxman/payments.ts',
-  'domain/taxman/registrations.ts',
-  'domain/taxman/xlsx.ts',
-  'ui/debts/rows.ts',
-  'ui/debts/view.ts',
-  'ui/taxman/mapping.ts',
-  'ui/taxman/results.ts',
-  'ui/taxman/view.ts',
-];
-
 interface Node {
   readonly type: string;
   readonly start: number;
@@ -200,11 +180,10 @@ describe('the sources', () => {
   );
 
   it('has no Finnish outside the text files', () => {
-    expect([...left].filter(([path, found]) => found.length > 0 && !NOT_MOVED.includes(path))).toEqual([]);
+    expect([...left].filter(([, found]) => found.length > 0)).toEqual([]);
   });
 
-  it('lists no file or literal that is already gone', () => {
-    expect(NOT_MOVED.filter((path) => !left.get(path)?.length)).toEqual([]);
+  it('lists no literal that is already gone', () => {
     const gone = Object.entries(ALLOWED).flatMap(([path, allowed]) => {
       const found = finnishLiterals(path, sources[path] ?? '');
       return allowed.filter((text) => !found.includes(text)).map((text) => `${path}: ${text}`);

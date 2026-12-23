@@ -1,8 +1,7 @@
 /** One vakioviite can have events from several years: which of them a payment belongs to, and when that is certain. */
+import { texts } from '../../texts';
 import { compareEvents, eventTitle, type EventItem } from '../catalogue';
 import type { TaxEvent } from './events';
-
-const DIRECT_LINKS = 'Viitteellä on myös linkkejä ilman tapahtumaa – tarkista, mistä maksu on.';
 
 /**
  * The reference's latest event that had started by the payment date (both ISO dates). A payment before the first start
@@ -29,13 +28,14 @@ interface Links {
  * `salesPoint` is null for a transfer.
  */
 export function gateReason(event: TaxEvent, salesPoint: string | null, { allEvents, directRefs, referencePoints }: Links): string | null {
+  const words = texts.taxman.reasons;
   const siblings = allEvents.filter((e) => e.reference === event.reference && e.id !== event.id);
   if (salesPoint !== null && !event.salesPoints.includes(salesPoint)) {
     // With one event and no other links, a payment made at the event sales point can only be for this event.
     const otherLinks = siblings.length > 0 || referencePoints.get(event.reference)?.has(salesPoint);
-    if (otherLinks) return `Maksu tuli myyntipaikkaan, jota ei ole tapahtuman ${eventTitle(event, allEvents)} linkeissä.`;
+    if (otherLinks) return words.otherSalesPoint(eventTitle(event, allEvents));
   }
   const open = siblings.filter((e) => e.status === 'unchecked' && compareEvents(e, event) < 0).sort(compareEvents).pop();
-  if (open) return `Samalla viitteellä on avoin tapahtuma ${eventTitle(open, allEvents)} – tarkista, kumpaan maksu kuuluu.`;
-  return directRefs.has(event.reference) ? DIRECT_LINKS : null;
+  if (open) return words.openEvent(eventTitle(open, allEvents));
+  return directRefs.has(event.reference) ? words.directLinks : null;
 }

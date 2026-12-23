@@ -18,6 +18,13 @@ const ENGLISH_WITH_FINNISH: readonly string[] = [
   // MobilePay's name of the choice, in brackets after the English one.
   'bookkeeping.errors.reportMessage',
   'bookkeeping.errors.reportMessage#one1',
+  'taxman.download.report',
+  'taxman.download.report#one1',
+  'taxman.download.reports',
+  'taxman.download.reports#one1',
+  'taxman.download.reports#one2',
+  'taxman.files.missingColumn',
+  'taxman.files.missingColumn#one1',
 ];
 
 /** Keys of texts that are the same in English as in Finnish on purpose, such as a name. */

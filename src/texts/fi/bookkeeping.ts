@@ -154,8 +154,6 @@ export const bookkeeping = {
     settlements: 'Tilityksiä',
     figureOf: (figure: string, salesPoint: string) => `${figure}, myyntipaikka ${salesPoint}`,
     copyFigure: (figure: string, sum: string) => `Kopioi ${figure}: ${sum}`,
-    copied: 'Kopioitu',
-    copyFailed: 'Kopiointi ei onnistunut.',
     voucher: 'Tositerivit',
     voucherOf: (salesPoint: string) => `Tositerivit, myyntipaikka ${salesPoint}`,
     voucherClosed: 'Tositerivejä ei voi ladata – katso syy yhteenvedosta.',

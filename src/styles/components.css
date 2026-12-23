@@ -22,7 +22,8 @@
 }
 @media (max-width: 520px) {
   .topbar__actions .btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .brand__name { font-size: 13px; }
+  .topbar__actions { gap: 2px; }
+  .brand__name, .brand__tool { font-size: 13px; }
   /* Not enough room for both: inside a tool, the tool name replaces the app name. */
   .brand:has(#brand-tool:not([hidden])) :is(.brand__name, #brand-tool-sep) { display: none; }
   .brand__tool { overflow: hidden; text-overflow: ellipsis; }

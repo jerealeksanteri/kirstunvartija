@@ -20,6 +20,7 @@ import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/s
 import { addDecision, clearDecisions, decisionCount, removeDecision, setMapping, type Decision, type TaxmanState } from '../../domain/taxman/store';
 import { copyText } from '../../services/clipboard';
 import type { AppStore } from '../../services/store';
+import { texts } from '../../texts';
 import { askConfirm } from '../confirm';
 import { byId, el, icon, type IconName } from '../dom';
 import { toast } from '../toast';
@@ -41,15 +42,9 @@ interface RegistrationEntry extends RegistrationInput {
   readonly notes: readonly string[];
 }
 
-const KIND_LABELS = { statement: 'OP:n tiliote', report: 'MobilePay-raportti', unknown: 'Tuntematon' } as const;
-const PLACEHOLDER = 'Tulokset näkyvät tässä, kun maksutiedostot ja ilmoittautumiset on lisätty.';
-const TODAY_NOTE =
-  'Tämän päivän maksut voivat puuttua vielä, ja tilisiirrot näkyvät OP:lla yleensä seuraavana pankkipäivänä. ' +
-  'Jos odotat vielä maksuja, aja tarkistus uudelleen myöhemmin.';
 const EMPTY_MAPPING: FormMapping = { roles: {}, prices: {}, pricesConfirmed: false, suggested: {} };
 
 const euros = (cents: number) => `${formatCents(cents)} €`;
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const span = (from: string, to: string) => `${formatDate(from)}–${formatDate(to)}`;
 
 function pill(tone: 'ok' | 'error', iconName: IconName, text: string): HTMLElement {
@@ -139,7 +134,7 @@ export function createTaxmanView(deps: {
 
   const today = () => toIsoDate(new Date());
 
-  const tellUnread = (name: string) => toast(`Tiedostoa ${name} ei voitu lukea.`, { tone: 'error' });
+  const tellUnread = (name: string) => toast(texts.bookkeeping.files.readFailed(name), { tone: 'error' });
 
   async function readBytes(f: File): Promise<Uint8Array | null> {
     const gen = generation;
@@ -180,9 +175,8 @@ export function createTaxmanView(deps: {
     let notes: readonly string[] = [];
     if (table.ok) {
       const suggestion = suggestMapping(table.sheet, event, settings().taxman.mappingTemplates);
-      // The template note is true only when the template was applied, i.e. there is no stored mapping.
-      const templateNote = suggestion.templateName === null ? null : `Käytetään pohjaa "${suggestion.templateName}".`;
-      notes = stored ? suggestion.notes.filter((n) => n !== templateNote) : suggestion.notes;
+      // The note about the template is true only when it was applied, i.e. there is no stored mapping.
+      notes = stored ? suggestion.formNotes : suggestion.notes;
       // Headers the stored mapping does not know (a changed form) get the suggested roles.
       mapping = stored ? completeMapping(stored, suggestion.mapping, table.sheet.header) : suggestion.mapping;
     }
@@ -346,7 +340,7 @@ export function createTaxmanView(deps: {
     // With several events on the reference, the title already has the dates.
     if (e.title !== e.name) return parts[0]!;
     if (e.start && e.due) parts.push(span(e.start, e.due));
-    else if (e.due) parts.push(`eräpäivä ${formatDate(e.due)}`);
+    else if (e.due) parts.push(texts.references.due(formatDate(e.due)));
     return parts.filter((p) => p !== '').join(' · ');
   }
 
@@ -364,12 +358,12 @@ export function createTaxmanView(deps: {
 
   /** For an event that is not going to be matched, for example one whose payments were checked elsewhere. */
   function closeButton(e: TaxEvent): HTMLElement {
+    const words = texts.taxman.events;
     const close = el('button', {
-      className: 'btn btn--ghost btn--sm', text: 'Sulje tarkistamatta', attrs: { type: 'button', 'aria-label': `Sulje tarkistamatta: ${e.title}` },
+      className: 'btn btn--ghost btn--sm', text: words.close, attrs: { type: 'button', 'aria-label': words.closeOf(e.title) },
     });
     close.addEventListener('click', async () => {
-      const question = `Suljetaanko ${e.title} tarkistamatta? Tapahtuma merkitään tarkistetuksi, ja sen tallennetut päätökset ` +
-        `(${decisionCount(state(), e.id)} kpl) poistetaan.${leftOutOf(e.id)}`;
+      const question = `${words.closeQuestion(e.title, decisionCount(state(), e.id))}${leftOutOf(e.id)}`;
       if (!(await confirmFor(e, question))) return;
       resultFocus = '';
       change(() => store.update(markChecked(store.data, e.id, new Map())));
@@ -379,8 +373,7 @@ export function createTaxmanView(deps: {
 
   async function reopen(e: TaxEvent): Promise<void> {
     const used = store.data.used.filter((u) => u.eventId === e.id).length;
-    const question = `Avataanko ${e.title} uudelleen? ${plural(used, 'muualta liitetty maksu', 'muualta liitettyä maksua')} on taas muiden tapahtumien käytettävissä.`;
-    if (used > 0 && !(await confirmFor(e, question))) return;
+    if (used > 0 && !(await confirmFor(e, texts.taxman.events.reopenQuestion(e.title, used)))) return;
     pendingFocus = { ref: e.id, action: 'select' };
     change(() => store.update(reopenEvent(store.data, e.id)));
   }
@@ -405,22 +398,23 @@ export function createTaxmanView(deps: {
   }
 
   function renderEvents(events: readonly TaxEvent[]): void {
+    const words = texts.taxman.events;
     const open = events.filter((e) => e.status === 'unchecked');
     const done = events.filter((e) => e.status === 'checked');
-    const out: HTMLElement[] = [el('h3', { className: 'tx-group', text: 'Tarkistamattomat' })];
+    const out: HTMLElement[] = [el('h3', { className: 'tx-group', text: words.unchecked })];
     if (open.length === 0) {
-      out.push(el('p', { className: 'sp-empty', text: 'Ei tarkistamattomia tapahtumia. Lisää tapahtuma Vakioviitteissä.' }));
+      out.push(el('p', { className: 'sp-empty', text: words.empty }));
     }
     out.push(...open.map(eventRow));
     if (done.length > 0) {
       const rows = done.map((e) => {
-        const again = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button', 'aria-label': `Avaa uudelleen: ${e.title}` }, dataset: { ref: e.id, action: 'reopen' } }, [icon('rotate'), 'Avaa uudelleen']);
+        const again = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button', 'aria-label': words.reopenOf(e.title) }, dataset: { ref: e.id, action: 'reopen' } }, [icon('rotate'), words.reopen]);
         again.addEventListener('click', () => void reopen(e));
         const info = el('span', { className: 'check__title', text: e.label });
         return el('div', { className: 'tx-event tx-event--done' }, [info, again]);
       });
       const details = el('details', { className: 'tx-checked' }, [
-        el('summary', { text: `Tarkistetut (${done.length})` }),
+        el('summary', { text: words.checked(done.length) }),
         ...rows,
       ]);
       details.open = checkedOpen;
@@ -433,8 +427,9 @@ export function createTaxmanView(deps: {
   }
 
   function renderRange(chosen: readonly TaxEvent[]): void {
+    const words = texts.taxman.download;
     if (chosen.length === 0) {
-      rangeBox.replaceChildren(el('p', { className: 'sp-empty', text: 'Valitse ensin vähintään yksi tapahtuma.' }));
+      rangeBox.replaceChildren(el('p', { className: 'sp-empty', text: words.chooseEvent }));
       return;
     }
     const s = settings();
@@ -446,12 +441,12 @@ export function createTaxmanView(deps: {
     const main = effectiveSalesPoint(s.taxman, s.salesPoints).value;
     const others = otherSalesPoints(chosen, catalogueInputs(store.data).referencePoints, main);
     rangeBox.replaceChildren(
-      el('p', { className: 'tx-range__title', text: `Lataa tiedostot ajalta ${span(from, to)}` }),
+      el('p', { className: 'tx-range__title', text: words.title(span(from, to)) }),
       el('ol', { className: 'tx-steps' }, [
-        el('li', { text: `OP: lataa tilin tapahtumat CSV-tiedostona ajalta ${span(from, to)}. Tiliote on valinnainen, mutta ilman sitä tilisiirtoja ei tarkisteta.` }),
+        el('li', { text: words.statement(span(from, to)) }),
         el('li', { text: reportInstruction([main, ...others].map(label)) }),
       ]),
-      el('p', { className: 'panel__desc', text: TODAY_NOTE }),
+      el('p', { className: 'panel__desc', text: words.today }),
     );
   }
 
@@ -464,16 +459,18 @@ export function createTaxmanView(deps: {
   }
 
   function renderFiles(run: TaxmanRun | null): void {
+    // A payment file is told about in the same words as in Kirjanpito.
+    const words = texts.bookkeeping;
     const rows = run
       ? run.files.map((f) => {
           const meta = el('div', { className: 'file-row__meta' }, [
-            f.ok ? pill('ok', 'check', 'Luettu') : pill('error', 'alert', 'Ei käytössä'),
-            el('span', { text: KIND_LABELS[f.kind] }),
+            f.ok ? pill('ok', 'check', words.files.read) : pill('error', 'alert', words.files.notUsed),
+            el('span', { text: words.kinds[f.kind] }),
           ]);
           const li = el('li', { className: 'file-row' }, [el('div', { className: 'file-row__name', text: f.name }), meta]);
           if (f.error) li.append(el('p', { className: 'file-row__error', text: f.error }));
           else {
-            meta.append(el('span', { text: plural(f.rows, 'rivi', 'riviä') }));
+            meta.append(el('span', { text: words.files.rows(f.rows) }));
             if (f.from && f.to) meta.append(el('span', { text: span(f.from, f.to) }));
             if (f.coverageNote) li.append(el('p', { className: 'file-row__error', text: f.coverageNote }));
           }
@@ -483,14 +480,14 @@ export function createTaxmanView(deps: {
     for (const [index, { name, li }] of rows.entries()) {
       const remove = el('button', {
         className: 'btn btn--ghost btn--icon btn--danger file-row__remove',
-        attrs: { type: 'button', 'aria-label': `Poista ${name}`, title: 'Poista' },
+        attrs: { type: 'button', 'aria-label': words.files.removeFile(name), title: words.files.remove },
       }, [icon('trash')]);
       remove.addEventListener('click', () => removePayment(name, index));
       li.append(remove);
     }
     list.replaceChildren(...rows.map((r) => r.li));
     if (run && run.duplicates > 0) {
-      list.append(el('li', { className: 'bk-hint', text: `${plural(run.duplicates, 'päällekkäinen rivi', 'päällekkäistä riviä')} ohitettu.` }));
+      list.append(el('li', { className: 'bk-hint', text: words.summary.duplicates(run.duplicates) }));
     }
   }
 
@@ -511,17 +508,18 @@ export function createTaxmanView(deps: {
   }
 
   function renderRegistrations(chosen: readonly TaxEvent[]): void {
+    const words = texts.taxman.registrations;
     regBox.replaceChildren(...chosen.map((e) => {
       const reg = registrations[e.id];
       const dropEl = el('div', { className: 'dropzone' });
       const fileInput = el('input', {
-        attrs: { type: 'file', accept: '.xlsx,.csv', hidden: '', 'aria-label': `Valitse ilmoittautumistiedosto: ${e.title}` },
+        attrs: { type: 'file', accept: '.xlsx,.csv', hidden: '', 'aria-label': words.chooseFor(e.title) },
       });
-      const btn = el('button', { className: 'btn btn--secondary', attrs: { type: 'button' }, text: reg ? 'Vaihda tiedosto' : 'Valitse tiedosto' });
+      const btn = el('button', { className: 'btn btn--secondary', attrs: { type: 'button' }, text: reg ? words.change : words.choose });
       dropEl.append(
         icon('upload', 'icon dropzone__icon'),
-        el('p', { className: 'dropzone__title', text: `${e.title}: Ilmoittautumiset` }),
-        el('p', { className: 'dropzone__text', text: reg ? reg.fileName : 'Pudota Formsin vienti (.xlsx tai .csv)' }),
+        el('p', { className: 'dropzone__title', text: words.title(e.title) }),
+        el('p', { className: 'dropzone__text', text: reg ? reg.fileName : words.drop }),
         btn,
         fileInput,
       );
@@ -570,10 +568,10 @@ export function createTaxmanView(deps: {
     },
     copy(text, done) {
       if (text.trim() === '') {
-        toast('Ei kopioitavaa.', { tone: 'info' });
+        toast(texts.common.nothingToCopy, { tone: 'info' });
         return;
       }
-      void copyText(text).then((ok) => (ok ? toast(done) : toast('Kopiointi ei onnistunut.', { tone: 'error' })));
+      void copyText(text).then((ok) => (ok ? toast(done) : toast(texts.common.copyFailed, { tone: 'error' })));
     },
     ifConfirmed(question, change) {
       if (follow('question')) return;
@@ -595,7 +593,7 @@ export function createTaxmanView(deps: {
       const move = () => {
         resultFocus = id;
         change(() => store.update(addDebts(store.data, id, add, today(), newId)));
-        toast(`Siirretty perintään: ${add.length}.${noAmountNote(noAmount)}`);
+        toast(`${texts.taxman.debts.moved(add.length)}${noAmountNote(noAmount)}`);
       };
       const question = transferQuestion({ hasStatement: card.hasStatement, hasReport: card.hasReport, suggestions: r.suggestions.length });
       if (question !== null) handlers.ifConfirmed(question, move);
@@ -617,7 +615,7 @@ export function createTaxmanView(deps: {
     shownResults = match?.events ?? [];
     if (!run || !match) {
       unmatched.replaceChildren();
-      results.replaceChildren(run ? el('p', { className: 'panel__desc', text: PLACEHOLDER }) : '');
+      results.replaceChildren(run ? el('p', { className: 'panel__desc', text: texts.taxman.summary.waiting }) : '');
       return;
     }
     const templates = messageTemplates(settings());

@@ -56,6 +56,7 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
 | `store.test.ts` | Adding, replacing and removing decisions; clearing one event; two events of one reference kept apart; storing only price values with an amount, the confirmation and the suggested values; tolerant parsing, including legacy mappings and their automatic blank 0 €; the JSON round trip |
 | `settings.test.ts` | The defaults and the bilingual templates, tolerant parsing, the effective sales point and its notice (a never-chosen one is not a replacement), validation |
 | `index.test.ts` | `runTaxman` end to end: a whole event, without OP, without MobilePay, without any file, unknown files, events that are not ready, unselected events, stored decisions |
+| `languages.test.ts` | Maksuvalvonta and Perintä in both languages of the app: the same statuses, sums, matches, suggestions and number of messages; a report in English; the same messages to the payers; a closed case that differs only in its note, and stored notes left as they are; English counts of one and many; the header of the copied list |
 
 All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/fixtures.ts) (see [Fixtures](#fixtures)) and invented names only.
 
@@ -63,6 +64,9 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 
 | File | Covers |
 |---|---|
+| `src/texts/texts.test.ts` | Both languages have the same texts with the same values, none is empty, no English text has Finnish in it or is the Finnish one (except the listed ones), changing the language |
+| `src/texts/sources.test.ts` | The sources: no Finnish string outside the text files (except the listed names and templates), no text read at module level, the texts imported only through `src/texts/index.ts` |
+| `src/texts/early.test.ts` | No module reads a text while it loads |
 | `src/domain/amount.test.ts`, `reference.test.ts`, `iban.test.ts`, `payment.test.ts`, `template.test.ts`, `instructions.test.ts`, `format.test.ts` | Maksulinkit: amounts, the 7-3-1 reference check digit, IBAN and BIC, the payment URL, the instruction template engine, the default instructions, formatting |
 | `src/domain/languages.test.ts` | Maksulinkit and the move from the old version in both languages of the app: the payment link, the saved link, the default instructions and the moved data are the same |
 | `src/domain/debts.test.ts` | Perintä's cases ([perintätapaus](Glossary.md#perintätapaus)): adding without duplicates, contacts and their dates, changing the amount and the note, closing with and without the mark in Maksuvalvonta, the preselected message, the two groups and their order |
@@ -77,7 +81,7 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 | `src/ui/confirm.test.ts` | One question at a time, the tick box; no source file uses the browser's own dialogs ([Architecture](Architecture.md#questions-to-the-user)) |
 | `src/ui/start-view.test.ts` | The start-up errors' texts and choices in both languages, opening the guide of the chosen language |
 | `src/ui/taxman/follow.test.ts` | When Maksuvalvonta shows a change of the store: at once, after an open form, when the page is opened again, or instead of a question |
-| `src/ui/debts/rows.test.ts` | The texts of the Perintä page and of the start menu's count, the note beside "Vie tiedot", the closing question, the selection after a case is closed |
+| `src/ui/debts/rows.test.ts` | The texts of the Perintä page and of the start menu's count, the note beside "Vie tiedot", the closing question, the counts and the question in English, the selection after a case is closed |
 | `src/menu.test.ts` | The start menu's groups, their headings and cards |
 | `src/ui/references/rows.test.ts` | The order and texts of the Vakioviitteet page, the deletion question, where the focus goes |
 | `src/domain/settings.test.ts` | Settings validation; the transfer file's settings, version 4, versions 1–3 getting the defaults they lack, refusing newer versions, files of the predecessor app, rejecting non-settings, no decisions in the file, the same file in both languages of the app |
@@ -148,7 +152,8 @@ Use an isolated build instead:
 - `formsXlsx(header, rows, { inlineStrings, richText, numbers, emptyTrailingRows, sheetPath })`: a Forms-like XLSX built with fflate's `zipSync` (shared or inline strings, rich text with a phonetic run, numeric cells, a sheet at another path);
 - `formsCsv(header, rows, { encoding, delimiter })`: the same as CSV, UTF-8 or Windows-1252;
 - `taxOpCsv(rows)`: an OP statement like `opCsv`, but the caller sets the archive id;
-- `registrant`, `payment` and `taxEvent`: domain objects with sensible defaults (event 1834 "Pikkujoulut", 15,00 €).
+- `registrant`, `payment` and `taxEvent`: domain objects with sensible defaults (event 1834 "Pikkujoulut", 15,00 €);
+- `base(over)`: the input of a whole run, two events with their payment files and registrations.
 
 MobilePay reports for Maksuvalvonta are built with `mpCsv`, which already takes a customer name and a PSP reference.
 

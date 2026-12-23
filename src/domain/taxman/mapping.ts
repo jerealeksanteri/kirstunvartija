@@ -1,4 +1,5 @@
 /** Maps the columns of a Forms registration export to roles, with suggestions and templates. */
+import { texts } from '../../texts';
 import type { TaxEvent } from './events';
 import type { MappingTemplate, Role } from './settings';
 import type { Sheet } from './xlsx';
@@ -114,18 +115,17 @@ function anonymousNote(sheet: Sheet): string | null {
     const emails = sheet.rows.map((r) => fold(r[login.email] ?? ''));
     anonymous = emails.length > 0 && emails.filter((e) => e === 'anonymous').length > emails.length / 2;
   }
-  return anonymous
-    ? 'Lomake ei vaadi kirjautumista – nimet otetaan lomakkeen kentistä, eikä sähköpostia ole kaikilla.'
-    : null;
+  return anonymous ? texts.taxman.mapping.anonymous : null;
 }
 
+/** `formNotes` are about the form itself; `notes` also tells which template was used. */
 export function suggestMapping(
   sheet: Sheet,
   event: TaxEvent,
   templates: readonly MappingTemplate[],
-): { mapping: FormMapping; templateName: string | null; notes: string[] } {
-  const notes: string[] = [];
+): { mapping: FormMapping; templateName: string | null; formNotes: string[]; notes: string[] } {
   const anon = anonymousNote(sheet);
+  const formNotes = anon === null ? [] : [anon];
   const headers = new Set(sheet.header);
 
   let best: MappingTemplate | null = null;
@@ -137,9 +137,8 @@ export function suggestMapping(
   if (best) {
     const roles: Record<string, Role> = {};
     for (const h of sheet.header) roles[h] = best.roles[h] ?? 'ignore';
-    notes.push(`Käytetään pohjaa "${best.name}".`);
-    if (anon) notes.push(anon);
-    return { mapping: { roles, ...pricesFor(sheet, roles, event) }, templateName: best.name, notes };
+    const notes = [texts.taxman.mapping.usesTemplate(best.name), ...formNotes];
+    return { mapping: { roles, ...pricesFor(sheet, roles, event) }, templateName: best.name, formNotes, notes };
   }
 
   const login = loginColumns(sheet.header);
@@ -171,8 +170,7 @@ export function suggestMapping(
     });
   }
 
-  if (anon) notes.push(anon);
-  return { mapping: { roles, ...pricesFor(sheet, roles, event) }, templateName: null, notes };
+  return { mapping: { roles, ...pricesFor(sheet, roles, event) }, templateName: null, formNotes, notes: formNotes };
 }
 
 /**

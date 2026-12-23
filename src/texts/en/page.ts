@@ -229,7 +229,7 @@ export const page: Texts['page'] = {
     number: 'Standard reference number',
     referenceName: 'Standard reference name',
     name: 'Event name',
-    namePlaceholder: 'e.g. Pikkujoulut 2027 / Christmas party 2027',
+    namePlaceholder: 'e.g. Pikkujoulut / Christmas party 2027',
     start: 'Start date',
     startHint: 'The day you send the payment instructions.',
     due: 'Due date',

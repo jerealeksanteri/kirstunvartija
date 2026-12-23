@@ -1,3 +1,4 @@
+import { texts } from '../../texts';
 import { compareEvents, eventLabel, eventTitle, type Catalogue, type EventItem, type LinkItem } from '../catalogue';
 
 /** An event with what its own links tell. */
@@ -13,15 +14,11 @@ export interface TaxEvent extends EventItem {
   readonly blockedReason: string | null;
 }
 
-const NO_DUE = 'Ei eräpäivää – lisää eräpäivä Vakioviitteissä.';
-const NO_LINKS = 'Ei maksulinkkejä – tee tapahtumalle linkki, jotta hinta tiedetään.';
-const NOT_YET = 'Eräpäivä ei ole vielä mennyt.';
-
 function blockedReason(e: EventItem, links: readonly LinkItem[], today: string): string | null {
   if (e.status === 'checked') return null;
-  if (e.due === '') return NO_DUE;
-  if (links.length === 0) return NO_LINKS;
-  return e.due >= today ? NOT_YET : null;
+  if (e.due === '') return texts.taxman.blocked.noDue;
+  if (links.length === 0) return texts.taxman.blocked.noLinks;
+  return e.due >= today ? texts.taxman.blocked.notYet : null;
 }
 
 function buildEvent(e: EventItem, c: Catalogue, today: string): TaxEvent {
@@ -70,10 +67,9 @@ export function catalogueInputs(c: Catalogue) {
 
 /** What to download from MobilePay; `points` are the names of the sales points, at least one. */
 export function reportInstruction(points: readonly string[]): string {
-  const what = points.length === 1
-    ? `myyntipaikan ${points[0]} raportti`
-    : `myyntipaikkojen ${points.slice(0, -1).join(', ')} ja ${points.at(-1)} raportit`;
-  return `MobilePay: lataa ${what} samalta ajalta ja valitse latauksessa Henkilökohtaiset tiedot.`;
+  const words = texts.taxman.download;
+  const last = points.at(-1)!;
+  return points.length === 1 ? words.report(last) : words.reports(points.slice(0, -1).join(', '), last);
 }
 
 /**

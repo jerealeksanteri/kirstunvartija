@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Debt, DebtContact, DebtRow } from '../../domain/debts';
 import type { TaxEvent } from '../../domain/taxman/events';
+import { setLanguage, texts } from '../../texts';
 import type { MessageTemplates } from '../taxman/copy';
-import { closeQuestion, CONTACT_LABELS, debtMessage, exportNote, historyLine, openCount, shownName, stillOpen, totalLine } from './rows';
+import { closeQuestion, debtMessage, exportNote, historyLine, openCount, shownName, stillOpen, totalLine } from './rows';
 
 const debt = (over: Partial<Debt> = {}): Debt => ({
   id: 'd1',
@@ -55,7 +56,7 @@ describe('counts and sums', () => {
 
 describe('a row', () => {
   it('names the ways of contact in Finnish', () => {
-    expect(CONTACT_LABELS).toEqual({ reminder: 'Muistutus', collection: 'Perintä', other: 'Muu' });
+    expect(texts.debts.contactTypes).toEqual({ reminder: 'Muistutus', collection: 'Perintä', other: 'Muu' });
   });
 
   it('lists the contacts newest first', () => {
@@ -103,5 +104,24 @@ describe('stillOpen', () => {
     const before = new Set(['d1', 'd2']);
     expect(stillOpen(before, [debt(), debt({ id: 'd3' })])).toEqual(new Set(['d1']));
     expect(before.size).toBe(2);
+  });
+});
+
+describe('in English', () => {
+  afterEach(() => setLanguage('fi'));
+
+  it('counts one or many', () => {
+    setLanguage('en');
+    expect([0, 1, 2].map(openCount)).toEqual(['', '1 open', '2 open']);
+    expect(exportNote(0)).toBe('');
+    expect(exportNote(1)).toBe('1 open collection case is not included in the file. Settle it before the treasurer changes.');
+    expect(exportNote(2)).toBe('2 open collection cases are not included in the file. Settle them before the treasurer changes.');
+  });
+
+  it('asks about closing a case', () => {
+    setLanguage('en');
+    const END = 'The details of the case are deleted and cannot be restored.';
+    expect(closeQuestion('paid', row())).toBe(`Mark as paid: Matti Meikäläinen, Pikkujoulut 2026, 15,00 €? ${END}`);
+    expect(closeQuestion('waived', row())).toBe(`Waive: Matti Meikäläinen, Pikkujoulut 2026, 15,00 €? ${END}`);
   });
 });

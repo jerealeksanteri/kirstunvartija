@@ -158,8 +158,6 @@ export const bookkeeping: Texts['bookkeeping'] = {
     settlements: 'Settlements',
     figureOf: (figure: string, salesPoint: string) => `${figure}, sales point ${salesPoint}`,
     copyFigure: (figure: string, sum: string) => `Copy ${figure}: ${sum}`,
-    copied: 'Copied',
-    copyFailed: 'Copying failed.',
     voucher: 'Voucher lines',
     voucherOf: (salesPoint: string) => `Voucher lines, sales point ${salesPoint}`,
     voucherClosed: 'The voucher lines cannot be downloaded. See the reason in the summary.',

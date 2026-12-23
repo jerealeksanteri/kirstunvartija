@@ -6,6 +6,7 @@ export interface Sheet {
   readonly rows: readonly (readonly string[])[];
 }
 
+/** The messages are technical: the reader of the registrations shows its own text instead. */
 export class XlsxError extends Error {}
 
 export function isZip(bytes: Uint8Array): boolean {
@@ -58,7 +59,7 @@ function colIndex(ref: string): number {
 
 function part(files: Record<string, Uint8Array>, path: string): string {
   const bytes = files[path];
-  if (!bytes) throw new XlsxError(`XLSX-tiedostosta puuttuu osa ${path}`);
+  if (!bytes) throw new XlsxError(`The XLSX file has no part ${path}`);
   return strFromU8(bytes);
 }
 
@@ -66,7 +67,7 @@ function sheetPathOf(files: Record<string, Uint8Array>): string {
   const wb = part(files, 'xl/workbook.xml');
   const sheetTag = /<(?:\w+:)?sheet\b[^>]*>/.exec(wb)?.[0];
   const rid = sheetTag && /\br:id\s*=\s*"([^"]*)"/.exec(sheetTag)?.[1];
-  if (!rid) throw new XlsxError('XLSX-tiedostosta ei löydy taulukkoa');
+  if (!rid) throw new XlsxError('The XLSX file has no sheet');
   const rels = part(files, 'xl/_rels/workbook.xml.rels');
   for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) {
     if (attr(m[0], 'Id') === rid) {
@@ -75,7 +76,7 @@ function sheetPathOf(files: Record<string, Uint8Array>): string {
       return target.startsWith('/') ? target.slice(1) : `xl/${target}`;
     }
   }
-  throw new XlsxError('XLSX-tiedostosta ei löydy taulukon sijaintia');
+  throw new XlsxError('The XLSX file does not tell where the sheet is');
 }
 
 function sharedStrings(files: Record<string, Uint8Array>): string[] {
@@ -85,12 +86,12 @@ function sharedStrings(files: Record<string, Uint8Array>): string[] {
 }
 
 export function readXlsx(bytes: Uint8Array): Sheet {
-  if (!isZip(bytes)) throw new XlsxError('Tiedosto ei ole XLSX-tiedosto');
+  if (!isZip(bytes)) throw new XlsxError('The file is not an XLSX file');
   let files: Record<string, Uint8Array>;
   try {
     files = unzipSync(bytes);
   } catch {
-    throw new XlsxError('XLSX-tiedostoa ei voi avata');
+    throw new XlsxError('The XLSX file cannot be unzipped');
   }
   const shared = sharedStrings(files);
   const sheetXml = part(files, sheetPathOf(files));
@@ -122,7 +123,7 @@ export function readXlsx(bytes: Uint8Array): Sheet {
   }
 
   const first = grid[0];
-  if (!first) throw new XlsxError('XLSX-taulukossa ei ole otsikkoriviä');
+  if (!first) throw new XlsxError('The XLSX sheet has no header row');
   const seen = new Map<string, number>();
   const header = first.map((h) => {
     const base = h.trim();

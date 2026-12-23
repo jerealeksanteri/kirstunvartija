@@ -27,7 +27,7 @@ export const start: Texts['start'] = {
       `Data moved: ${refs === 1 ? '1 standard reference' : `${refs} standard references`}, ${events === 1 ? '1 event' : `${events} events`} and ${links === 1 ? '1 link' : `${links} links`}. Check them in Standard references.`,
     skipped: (n: number) => `${n === 1 ? '1 old item' : `${n} old items`} could not be moved.`,
     skippedRefs: (references: string) => `Check the standard references: ${references}.`,
-    skippedUnnamed: (n: number) => `The standard reference of ${n === 1 ? '1 item' : `${n} items`} cannot be read from the data.`,
+    skippedUnnamed: (n: number) => `${n === 1 ? 'The standard reference of 1 item' : `The standard references of ${n} items`} cannot be read from the data.`,
     settingsLost: 'The old settings could not be read. Enter them again.',
     ok: 'Got it',
   },

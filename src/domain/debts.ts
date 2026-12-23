@@ -1,5 +1,6 @@
 /** Cases of debt collection, as the treasurer saved them. */
 
+import { texts } from '../texts';
 import { parseAmount } from './amount';
 import type { Outcome } from './catalogue';
 import type { AppData } from './data';
@@ -37,9 +38,6 @@ export interface DebtRow {
   readonly others: readonly string[];
 }
 
-const NOTHING = 'Anna summa, joka on yli 0 €. Jos kaikki on maksettu, valitse Merkitse maksetuksi.';
-const RESOLVED_NOTE: Record<CloseReason, string> = { paid: 'Maksettu (Perintä)', waived: 'Luovuttu saatavasta' };
-
 const changeDebt = (d: AppData, id: string, change: (debt: Debt) => Debt): AppData => ({
   ...d,
   debts: d.debts.map((debt) => (debt.id === id ? change(debt) : debt)),
@@ -65,8 +63,8 @@ export function addDebts(
 
 /** Error text for the date of a contact, or null. */
 export function checkContactDate(date: string, today: string): string | null {
-  if (!isIsoDate(date)) return 'Anna päivä.';
-  return date > today ? 'Päivä ei voi olla tulevaisuudessa.' : null;
+  if (!isIsoDate(date)) return texts.debts.errors.date;
+  return date > today ? texts.debts.errors.future : null;
 }
 
 export function addContact(d: AppData, ids: readonly string[], contact: DebtContact): AppData {
@@ -88,7 +86,7 @@ export function editDebt(d: AppData, id: string, input: { amount: string; note: 
   if (!parsed.ok) {
     // Nothing left to pay means closing the case, so an empty or zero amount says that instead.
     const nothing = Number(input.amount.replace(/[\s€]/g, '').replace(',', '.')) === 0;
-    return { ok: false, errors: { amount: nothing ? NOTHING : parsed.error } };
+    return { ok: false, errors: { amount: nothing ? texts.debts.errors.nothing : parsed.error } };
   }
   const amountCents = Math.round(parsed.value * 100);
   return { ok: true, data: changeDebt(d, id, (debt) => ({ ...debt, amountCents, note: input.note.trim() })) };
@@ -119,7 +117,7 @@ export function closeDebt(d: AppData, id: string, reason: CloseReason, resolveId
   const taxman = addDecision(d.taxman, closed.eventId, {
     type: 'resolveRegistrant',
     registrantId: resolveId,
-    note: RESOLVED_NOTE[reason],
+    note: texts.debts.resolvedNotes[reason],
   });
   return { ...next, taxman };
 }

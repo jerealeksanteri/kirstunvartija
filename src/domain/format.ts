@@ -31,11 +31,6 @@ export function isIsoDate(s: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(s);
 }
 
-/** "1 linkki", "2 linkkiä" */
-export function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
 /** JSON.parse accepts half of a surrogate pair, but the Rust bridge refuses it, and with it the whole batch. */
 export function wellFormedText(s: string): string {
   return s.replace(/\p{Surrogate}/gu, '\ufffd');
