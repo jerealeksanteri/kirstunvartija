@@ -6,6 +6,7 @@ import type { DecisionConflict, EventResult, RegistrantResult, RegistrantStatus,
 import type { TaxPayment } from '../../domain/taxman/payments';
 import type { Decision } from '../../domain/taxman/store';
 import { el, icon, type IconName } from '../dom';
+import { openInline } from '../inline';
 import {
   eventMessage, personMessage, shortBcc, shortResults, shortWithoutEmail, unpaidBcc, unpaidResults, unpaidWithoutEmail,
   unregisteredText, type MessageTemplates,
@@ -130,19 +131,6 @@ function amount(cents: number, what: string, h: ResultHandlers): HTMLElement {
   return el('span', { className: 'bk-amount' }, [el('span', { text: euros(cents) }), b]);
 }
 
-/** Swaps the actions of a row for an inline form; `close` brings the buttons back. */
-function openInline(h: ResultHandlers, box: HTMLElement, opener: HTMLElement, build: (close: () => void) => { node: HTMLElement; focus: HTMLElement }): void {
-  const kids = [...box.childNodes];
-  const close = () => {
-    box.replaceChildren(...kids);
-    opener.focus();
-    h.formClosed();
-  };
-  const { node, focus } = build(close);
-  box.replaceChildren(node);
-  focus.focus();
-}
-
 function noteForm(close: () => void, onSave: (note: string) => void, what: string): { node: HTMLElement; focus: HTMLElement } {
   const input = el('input', { className: 'input bk-private', attrs: { type: 'text', autocomplete: 'off', 'aria-label': `Huomautus: ${what}`, placeholder: 'Huomautus' } });
   const save = () => onSave(input.value.trim());
@@ -203,11 +191,11 @@ function paymentRow(
   const actions = el('div', { className: 'tx-actions' });
   if (groups.length > 0) {
     const link = button('Liitä ilmoittautuneeseen…', 'secondary', () =>
-      openInline(h, actions, link, (close) => linkForm(groups, close, (eventId, registrantId) => h.decide(eventId, { type: 'assign', paymentId: p.id, registrantId }))));
+      openInline(actions, link, (close) => linkForm(groups, close, (eventId, registrantId) => h.decide(eventId, { type: 'assign', paymentId: p.id, registrantId })), () => h.formClosed()));
     actions.append(link);
   }
   const resolve = button('Merkitse selvitetyksi…', 'secondary', () =>
-    openInline(h, actions, resolve, (close) => noteForm(close, (note) => h.decide(resolveId, { type: 'resolvePayment', paymentId: p.id, note }), p.payerName)));
+    openInline(actions, resolve, (close) => noteForm(close, (note) => h.decide(resolveId, { type: 'resolvePayment', paymentId: p.id, note }), p.payerName), () => h.formClosed()));
   actions.append(resolve);
   const message = el('td', { attrs: { 'data-label': 'Viesti' } }, [priv(p.texts.join(' ').trim() || '—')]);
   if (multi) message.append(el('span', { className: 'bk-hint', text: MULTI_NOTE }));
@@ -369,7 +357,7 @@ function registrantRow(r: EventResult, rr: RegistrantResult, h: ResultHandlers, 
       h.copy(personMessage(r, rr, ctx.templates, ctx.collectionMode.has(id)), 'Viesti kopioitu'), `Kopioi viesti: ${name}`));
   }
   const resolve = button('Merkitse selvitetyksi…', 'secondary', () =>
-    openInline(h, actions, resolve, (close) => noteForm(close, (note) => h.decide(id, { type: 'resolveRegistrant', registrantId: rr.registrant.id, note }), name)));
+    openInline(actions, resolve, (close) => noteForm(close, (note) => h.decide(id, { type: 'resolveRegistrant', registrantId: rr.registrant.id, note }), name), () => h.formClosed()));
   actions.append(resolve);
   const cells = [
     td('Nimi', priv(name || '—'), 'is-strong'),

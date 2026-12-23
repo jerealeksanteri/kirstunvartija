@@ -20,6 +20,7 @@ import { createEventDialog } from './ui/event-dialog';
 import { createInstructions } from './ui/instructions';
 import { createPaymentForm } from './ui/payment-form';
 import { createBookkeepingView } from './ui/bookkeeping/view';
+import { createDebtsView } from './ui/debts/view';
 import { createTaxmanView } from './ui/taxman/view';
 import { createHelpView } from './ui/help/view';
 import { createReferencesView } from './ui/references/view';
@@ -29,9 +30,9 @@ import { createSettingsView, type ImportedCatalogue } from './ui/settings-view';
 import { createSummary } from './ui/summary';
 import { toast } from './ui/toast';
 
-type ViewId = 'menu-view' | 'main' | 'references-view' | 'bookkeeping-view' | 'taxman-view' | 'settings-view' | 'help-view';
+type ViewId = 'menu-view' | 'main' | 'references-view' | 'bookkeeping-view' | 'taxman-view' | 'debts-view' | 'settings-view' | 'help-view';
 
-const TOOL_NAMES = { links: 'Maksulinkit', references: 'Vakioviitteet', bookkeeping: 'Kirjanpito', taxman: 'Maksuvalvonta' } as const;
+const TOOL_NAMES = { links: 'Maksulinkit', references: 'Vakioviitteet', bookkeeping: 'Kirjanpito', taxman: 'Maksuvalvonta', debts: 'Perintä' } as const;
 
 /** Runs once. `start.reportShown` is called when the treasurer has acknowledged the report of the move. */
 export function runApp(store: AppStore, start: { report: MigrationReport | null; reportShown(): void }): void {
@@ -47,9 +48,10 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   const referencesMain = byId('references-view');
   const bookkeepingMain = byId('bookkeeping-view');
   const taxmanMain = byId('taxman-view');
+  const debtsMain = byId('debts-view');
   const settingsMain = byId('settings-view');
   const helpMain = byId('help-view');
-  const views = [menuMain, appMain, referencesMain, bookkeepingMain, taxmanMain, settingsMain, helpMain];
+  const views = [menuMain, appMain, referencesMain, bookkeepingMain, taxmanMain, debtsMain, settingsMain, helpMain];
   let visibleView: HTMLElement = menuMain;
   const settingsLink = byId('settings-link');
   const helpLink = byId('help-link');
@@ -76,6 +78,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   const referencesView = createReferencesView(store, { dialog: eventDialog, onMakeLink: makeLink });
   const bookkeepingView = createBookkeepingView({ getSettings: () => settings()! });
   const taxmanView = createTaxmanView({ store, saveTemplate });
+  const debtsView = createDebtsView({ store, hasTaxmanFiles: taxmanView.hasFiles });
   const helpView = createHelpView();
   const settingsView = createSettingsView({ onSave: saveSettings, getCatalogue: () => store.data, onAccentPreview: applyAccent });
 
@@ -130,7 +133,9 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     const r = parseRoute(location.hash);
     // The guide keeps Kirjanpito's and Maksuvalvonta's files and results, so you can read it mid-task and come back.
     if ((r.view !== 'bookkeeping' && r.view !== 'help') || !s) bookkeepingView.close();
-    if ((r.view !== 'taxman' && r.view !== 'help') || !s) taxmanView.close();
+    // So does Perintä with Maksuvalvonta's: the cases are looked at in the middle of a check.
+    if ((r.view !== 'taxman' && r.view !== 'debts' && r.view !== 'help') || !s) taxmanView.close();
+    if (r.view !== 'debts' || !s) debtsView.close();
     const setup = !s;
     const tool = r.view === 'menu' || r.view === 'settings' || r.view === 'help' ? null : TOOL_NAMES[r.view];
 
@@ -150,6 +155,8 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     } else if (r.view === 'taxman') {
       showView('taxman-view');
       taxmanView.open();
+    } else if (r.view === 'debts') {
+      showView('debts-view');
     } else {
       showView('menu-view');
     }
@@ -167,6 +174,8 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
       if (s) applyAccent(s.accent); // drop any unsaved colour preview
     }
     window.scrollTo(0, 0);
+    // These two scroll to a place of their own.
+    if (visibleView === debtsMain) debtsView.open(r.view === 'debts' ? r.debt : null);
     if (visibleView === helpMain) helpView.open(r.view === 'help' ? r.section : null);
   }
 

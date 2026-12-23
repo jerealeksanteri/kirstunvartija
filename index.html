@@ -423,6 +423,19 @@
     <div id="tx-unmatched"></div>
   </main>
 
+  <!-- Perintä; filled in by its own view module -->
+  <main id="debts-view" class="container page" tabindex="-1" hidden aria-labelledby="debts-title">
+    <div class="page-head">
+      <h1 id="debts-title" tabindex="-1">Perintä</h1>
+      <p>Ihmiset, joiden maksua odotat. Etsi maksu MobilePaysta tai OP:sta ja merkitse se maksetuksi. Silloin tapauksen tiedot poistetaan.</p>
+      <p class="dt-total" id="dt-total"></p>
+      <a class="page-head__help" href="#/ohje/perintä"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Ohje</a>
+      <a class="page-head__help" href="#/maksuvalvonta" id="dt-back" hidden><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>Takaisin Maksuvalvontaan</a>
+    </div>
+    <div class="panel dt-tools bk-noprint" id="dt-tools" role="group" aria-label="Valitut" hidden></div>
+    <div id="dt-list"></div>
+  </main>
+
   <!-- Settings; also the first-launch setup -->
   <main id="settings-view" class="container page settings-page" tabindex="-1" hidden aria-labelledby="settings-title">
     <div class="page-head">

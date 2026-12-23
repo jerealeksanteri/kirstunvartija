@@ -396,7 +396,7 @@ Tarvitset:
 
 **Maksuvalvonta ei arvaa.** Se kohdistaa maksun ilmoittautuneelle itse vain, kun maksussa on tapahtuman viite ja maksajan nimi vastaa yksiselitteisesti yhtä ilmoittautunutta. Kaikki muu näytetään ehdotuksena tai listana, ja sinä päätät.
 
-Tiedostoja ei tallenneta. Sovellus unohtaa ne, kun poistut Maksuvalvonnasta. Käyttöohjeen avaaminen ei tyhjennä niitä. Sovellus muistaa vain käsin tekemäsi päätökset, ilmoittautumisten mäppäyksen ja joidenkin käytettyjen maksujen tunnisteet (ilman nimiä). Päätökset poistetaan, kun merkitset tapahtuman tarkistetuksi. Katso [Tietosuoja](#tietosuoja).
+Tiedostoja ei tallenneta. Sovellus unohtaa ne, kun poistut Maksuvalvonnasta. Käyttöohjeen tai [Perinnän](#perintä) avaaminen ei tyhjennä niitä. Sovellus muistaa vain käsin tekemäsi päätökset, ilmoittautumisten mäppäyksen ja joidenkin käytettyjen maksujen tunnisteet (ilman nimiä). Päätökset poistetaan, kun merkitset tapahtuman tarkistetuksi. Katso [Tietosuoja](#tietosuoja).
 
 Alla on työnkulku vaihe vaiheelta.
 
@@ -654,6 +654,57 @@ Kun vahvistat:
 Merkitse tapahtuma tarkistetuksi vasta, kun et enää odota maksuja.
 
 **Avaa uudelleen** löytyy Tarkistetut-ryhmästä. Se palauttaa tapahtuman tarkistamattomiin, ja mäppäys on tallella. **Päätökset eivät palaa.** Tee ne uudelleen, jos tarvitset niitä. Samalla sovellus unohtaa tapahtuman säilytetyt tunnisteet, joten samoja maksuja voidaan taas ehdottaa muille tapahtumille. Jos tunnisteita on, sovellus kysyy ensin vahvistuksen.
+
+## Perintä
+
+Perintä on oma listasi ihmisistä, joiden maksua odotat. Siitä näet, keneen olet ollut yhteydessä ja milloin, ilman tiedostoja ja tapahtuman valintaa. Kun maksu on tullut, henkilön tiedot poistetaan.
+
+Yksi **perintätapaus** on yksi ihminen, yksi tapahtuma ja yksi puuttuva summa. Jos sama ihminen on velkaa kahdesta tapahtumasta, tapauksia on kaksi. Listalle pääsevät vain ne, jotka siirrät sinne itse Maksuvalvonnan tuloksista. Tapaus säilyy, vaikka tapahtuma merkitään tarkistetuksi.
+
+Sivun yläosassa on avointen tapausten määrä ja summa. Tapaukset ovat kahdessa ryhmässä:
+
+- **Odottaa maksua:** olet ollut yhteydessä. Ensimmäisenä on se, jonka viimeisin yhteydenotto on vanhin.
+- **Ei yhteyttä:** yhteydenottoa ei ole vielä merkitty. Järjestys on tapahtuman eräpäivän ja nimen mukaan.
+
+Saman sähköpostin tapaukset ovat ryhmässään peräkkäin. Jos ne ovat eri ryhmissä, rivillä lukee ”Toinen avoin tapaus: `<tapahtuma>`”.
+
+Kun tulet sivulle kesken Maksuvalvonnan tarkistuksen, pudottamasi tiedostot säilyvät. Palaa niihin linkistä **Takaisin Maksuvalvontaan**. Aloitusvalikossa käynti tyhjentää ne.
+
+### Viestin lähettäminen ja yhteydenoton merkitseminen
+
+1. Valitse rivin valikosta **Muistutus** tai **Perintä** ja sitten **Kopioi viesti**. Viesti tehdään [asetusten viestipohjasta](#maksuvalvonta-osio) henkilön nimellä ja tapauksen summalla. Valmiiksi valittuna on Muistutus, kunnes olet merkinnyt muistutuksen tai perinnän, ja sen jälkeen Perintä. MobilePay-linkki on mukana vain, kun tapahtumalla on yksi hinta ja tapauksen summa on sama.
+2. Lähetä viesti omasta sähköpostistasi. Sovellus ei lähetä mitään.
+3. Valitse **Merkitse yhteydenotto…**, tarkista päivä, valitse tapa ja **Tallenna**. Tapa on Muistutus, Perintä tai Muu, esimerkiksi puhelu.
+
+**Viestin kopioiminen ei merkitse yhteydenottoa,** koska sovellus ei tiedä, lähetitkö viestin.
+
+**Usealle kerralla:** valitse ihmiset rivien valintaruuduista tai kohdasta **Valitse kaikki**. Sivun yläosan **Kopioi sähköpostit (BCC)** kopioi heidän osoitteensa sähköpostin piilokopiokenttään, ja **Merkitse yhteydenotto…** merkitsee kaikille saman yhteydenoton. Valinnat unohtuvat, kun poistut sivulta.
+
+**Väärä yhteydenotto:** avaa rivin yhteydenotot niiden kohdalta ja valitse **Poista**.
+
+### Summan ja huomautuksen muuttaminen
+
+**Muokkaa** muuttaa tapauksen summaa ja huomautusta. Jos henkilö on maksanut osan, pienennä summaa, niin tapaus jää auki. Huomautukseen voit kirjoittaa esimerkiksi ”lupasi maksaa perjantaina” tai puuttuvan yhteystiedon.
+
+### Kun maksu on tullut
+
+Etsi maksu MobilePaysta tai OP:sta. Nimen, summan ja viitteen voi kopioida niiden vieressä olevasta painikkeesta. Sovellus ei etsi maksua eikä sulje tapausta puolestasi.
+
+- **Merkitse maksetuksi:** maksu on tullut.
+- **Luovu saatavasta:** et enää odota maksua.
+
+Molemmat kysyvät ensin vahvistuksen ja poistavat sitten tapauksen, sen yhteydenotot ja huomautuksen. **Poistoa ei voi perua.**
+
+Jos tapahtuma on vielä tarkistamatta, vahvistuksessa on valinta **Merkitse myös selvitetyksi Maksuvalvonnassa**:
+
+- **Valitse se,** kun maksu ei näy tiedostoissa, esimerkiksi kun henkilö maksoi käteisellä tai luovut saatavasta. Muuten hän on seuraavassa tarkistuksessa taas maksamattomien listalla. Kun luovut saatavasta, valinta on valmiiksi päällä.
+- **Jätä se pois,** kun maksu tuli MobilePaylla tai tilisiirrolla. Maksuvalvonta löytää sen yleensä seuraavista tiedostoista.
+
+Merkintä näkyy Maksuvalvonnan Selvitetyt-listassa, ja sen voi siellä kumota. Siinä säilyy henkilön tunniste, yleensä sähköposti, kunnes merkitset tapahtuman tarkistetuksi. Valintaa ei näytetä, jos tapahtuma on jo tarkistettu tai henkilö on jo merkitty selvitetyksi.
+
+### Kun rahastonhoitaja vaihtuu
+
+Perintätapaukset eivät siirry seuraavalle rahastonhoitajalle tiedostossa, jonka Vie tiedot tallentaa. Selvitä ne tai luovu niistä ennen vaihtoa.
 
 ## Viestit ja niiden korjaaminen
 
@@ -1136,6 +1187,23 @@ Maksuvalvonta ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, j
 | ”Ei tallennettuja pohjia.” | Mäppäyspohjia ei ole vielä tallennettu. | Ei mitään. Pohja tallennetaan Maksuvalvonnassa kohdassa **Tallenna pohjaksi**. |
 | ”Anna sarakkeen nimi.” | MobilePayn sarakkeen nimi on tyhjä. | Kirjoita nimi tai valitse Palauta oletukset. |
 | ”Tuntematon kenttä `<kenttä>` – se näkyy viestissä sellaisenaan.” (viestipohja) | Viestipohjassa on aaltosulkeissa nimi, jota sovellus ei tunne. Viestipohjissa käytössä ovat {tapahtuma}, {summa}, {erapaiva}, {viite}, {nimi}, {linkki}, {saaja}, {tilinumero} ja {bic}. | Korjaa kentän nimi tai lisää kenttä painikkeilla. Maksulinkkiä viestipohjassa ei tarvita. |
+
+### Perinnän viestit
+
+| Viesti | Mitä se tarkoittaa | Mitä teet |
+|---|---|---|
+| ”Ei avoimia perintätapauksia. Siirrä maksamaton ilmoittautunut perintään Maksuvalvonnan tuloksista.” | Kukaan ei ole perinnässä. | Ei vaadi toimia. |
+| ”Anna päivä.” | Yhteydenoton päivä puuttuu tai on kirjoitettu kesken. | Valitse päivä, jona otit yhteyttä. |
+| ”Päivä ei voi olla tulevaisuudessa.” | Yhteydenoton päivä on tämän päivän jälkeen. | Korjaa päivä. |
+| ”Anna summa, joka on yli 0 €. Jos kaikki on maksettu, valitse Merkitse maksetuksi.” | Tapauksen summa on tyhjä tai nolla. | Kirjoita summa, joka on vielä maksamatta. Jos mitään ei puutu, valitse Peruuta ja sitten **Merkitse maksetuksi**. |
+| ”`<määrä>` valitulla ei ole sähköpostia: `<nimet>`” | Näiden valittujen sähköposti puuttuu, joten he eivät ole kopioitavassa listassa. Nimet eivät näy tulosteessa. | Ota heihin yhteyttä muuta kautta. |
+| ”Merkitäänkö maksetuksi: `<nimi>`, `<tapahtuma>`, `<summa>`? Tapauksen tiedot poistetaan, eikä niitä saa takaisin.” | Vahvistus ennen kuin tapaus poistetaan maksettuna. | Vahvista, kun olet nähnyt maksun. |
+| ”Luovutaanko saatavasta: `<nimi>`, `<tapahtuma>`, `<summa>`? Tapauksen tiedot poistetaan, eikä niitä saa takaisin.” | Vahvistus ennen kuin tapaus poistetaan ilman maksua. | Vahvista, jos et enää odota maksua. |
+| ”Merkitse myös selvitetyksi Maksuvalvonnassa” | Valinta edellisissä vahvistuksissa. Sen alla lukee: ”Henkilö ei silloin palaa maksamattomiin. Maksuvalvonta säilyttää hänen tunnisteensa, yleensä sähköpostin, kunnes tapahtuma merkitään tarkistetuksi.” | Katso [Kun maksu on tullut](#kun-maksu-on-tullut). |
+| ”Merkitty maksetuksi. Tiedot poistettu.” tai ”Saatavasta luovuttu. Tiedot poistettu.” | Tapaus, sen yhteydenotot ja huomautus on poistettu. | Ei vaadi toimia. |
+| ”Poistetaanko yhteydenotto `<tapa ja päivä>`?” | Vahvistus ennen yhteydenoton poistamista. Tapaus jää auki. | Vahvista, jos yhteydenotto on merkitty väärin. |
+
+Viestit summan muodosta ovat kohdassa [Maksulinkkien viestit](#maksulinkkien-viestit) ja kopioinnin viestit kohdassa [Päätökset ja kopiointi](#päätökset-ja-kopiointi).
 
 ## Tammikuu: edellisen vuoden myynnit
 

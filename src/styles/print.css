@@ -27,6 +27,14 @@
   #taxman-view .tx-card { break-inside: auto; }
 }
 
+/* Perintä: sums, events and dates without buttons or personal data. A question on top can have a name. */
+@media print {
+  #debts-view .bk-noprint, #debts-view .btn, #debts-view .bk-private { display: none !important; }
+  #debts-view .panel { break-inside: auto; }
+  #debts-view .dt-row { break-inside: avoid; }
+  .dialog--confirm { display: none !important; }
+}
+
 /* User guide: the text only, no navigation. */
 @media print {
   #help-view .help__toc { display: none !important; }

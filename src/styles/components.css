@@ -195,6 +195,8 @@
 
 .dialog__manage { display: flex; gap: 8px; margin: 0 auto 0 -14px; }
 @media (max-width: 480px) { .dialog__manage { flex-basis: 100%; } }
+.dialog__tick { padding: 0 20px 20px; }
+@media (max-width: 600px) { .dialog__tick { padding: 0 16px 16px; } }
 
 /* ======================================================================
    Vakioviitteet
@@ -747,3 +749,49 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
   .tx-table td { min-width: 0; flex-wrap: wrap; overflow-wrap: anywhere; }
 }
 .tx-payments { list-style: none; padding-left: 0; }
+
+/* ======================================================================
+   Perintä
+   ====================================================================== */
+.page-head .dt-total { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dt-total:empty { display: none; }
+#dt-back { margin-left: 16px; }
+.dt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 20px; }
+.dt-tools__count { font-weight: 600; font-variant-numeric: tabular-nums; }
+.dt-tools .bk-hint { flex-basis: 100%; overflow-wrap: anywhere; }
+.dt-tools .bk-hint:empty { display: none; }
+#dt-list { display: grid; gap: 20px; }
+.dt-empty { padding: 20px; color: var(--ink-muted); }
+.dt-all { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.dt-all input, .dt-row__name input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+.dt-rows { list-style: none; margin: 0; padding: 0; }
+.dt-row { display: grid; gap: 6px; padding: 14px 20px; scroll-margin: calc(var(--topbar-h) + 12px) 0 12px; }
+.dt-row + .dt-row { border-top: 1px solid var(--line); }
+/* The row a link or a closed neighbour leads to, also for those who use a mouse. */
+.dt-row:focus { background: var(--surface-hover); outline: none; }
+.dt-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dt-row__head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; }
+.dt-row__name { display: flex; align-items: center; gap: 2px; min-width: 0; font-weight: 600; }
+.dt-row__name label { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+.dt-row__email { min-width: 0; color: var(--ink-muted); overflow-wrap: anywhere; }
+.dt-row__amount { margin-left: auto; font-weight: 600; }
+.dt-row__event { justify-self: start; min-width: 0; color: var(--ink-muted); overflow-wrap: anywhere; }
+.dt-row__note { overflow-wrap: anywhere; }
+.dt-history summary { width: fit-content; cursor: pointer; font-variant-numeric: tabular-nums; }
+.dt-history ul { list-style: none; margin: 4px 0 0; padding: 0 0 0 16px; }
+.dt-history li { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.dt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dt-row .dt-actions { margin-top: 4px; }
+.dt-message { display: flex; gap: 6px; }
+.dt-message .input { width: auto; height: 30px; font-size: 13px; }
+@media (pointer: coarse) { .dt-message .input { height: 36px; font-size: 16px; } }
+.dt-form { justify-content: flex-start; align-items: flex-start; gap: 10px; }
+/* A long error text must not widen its field. */
+.dt-form .field { width: 240px; }
+/* Level with the fields, below their labels. */
+.dt-form__buttons { display: flex; gap: 6px; padding-top: 28px; }
+@media (max-width: 600px) {
+  .dt-tools, .dt-row { padding-inline: 16px; }
+  .dt-form .field { width: 100%; }
+  .dt-form__buttons { padding-top: 0; }
+}

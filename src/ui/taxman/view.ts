@@ -1,6 +1,6 @@
 /**
  * Maksuvalvonta view: event selection, download instructions and file intake. File contents and selections live in
- * memory only; they are dropped when the route is left (except for the guide). Only the manual decisions, the
+ * memory only; they are dropped when the route is left (except for the guide and Perintä). Only the manual decisions, the
  * per-event mappings and the status of an event are saved, through the store. The page is drawn again on every change
  * of the store, whoever made it.
  */
@@ -13,13 +13,13 @@ import { markChecked, reopenEvent } from '../../domain/taxman/lifecycle';
 import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
 import { readRegistrationTable } from '../../domain/taxman/registrations';
 import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/settings';
-import { DEFAULT_COLLECTION, DEFAULT_REMINDER } from '../../domain/taxman/settings';
 import { addDecision, clearDecisions, decisionCount, removeDecision, setMapping, type Decision, type TaxmanState } from '../../domain/taxman/store';
 import { copyText } from '../../services/clipboard';
 import type { AppStore } from '../../services/store';
 import { askConfirm } from '../confirm';
 import { byId, el, icon, type IconName } from '../dom';
 import { toast } from '../toast';
+import { messageTemplates } from './copy';
 import { nextStep, type Cause } from './follow';
 import { callout, clearInvalidPrices, renderMapping } from './mapping';
 import { renderConflict, renderEventCard, renderUnmatched, type ResultHandlers } from './results';
@@ -27,6 +27,8 @@ import { renderConflict, renderEventCard, renderUnmatched, type ResultHandlers }
 export interface TaxmanView {
   open(): void;
   close(): void;
+  /** Whether leaving the page for good would forget files. */
+  hasFiles(): boolean;
 }
 
 interface RegistrationEntry extends RegistrationInput {
@@ -173,6 +175,8 @@ export function createTaxmanView(deps: {
     render();
   }
 
+  const hasFiles = () => paymentFiles.length > 0 || Object.keys(registrations).length > 0;
+
   function clearFiles(): void {
     generation++;
     paymentFiles = [];
@@ -235,7 +239,7 @@ export function createTaxmanView(deps: {
       }, 0);
     }
     focusResult();
-    clear.hidden = paymentFiles.length === 0 && Object.keys(registrations).length === 0;
+    clear.hidden = !hasFiles();
   }
 
   /** Makes the view's own change, which is shown at once: the form it came from is done. */
@@ -557,12 +561,7 @@ export function createTaxmanView(deps: {
       results.replaceChildren(run ? el('p', { className: 'panel__desc', text: PLACEHOLDER }) : '');
       return;
     }
-    const s = settings();
-    const templates = {
-      reminder: s.taxman.reminderTemplate ?? DEFAULT_REMINDER,
-      collection: s.taxman.collectionTemplate ?? DEFAULT_COLLECTION,
-      org: s.organisation,
-    };
+    const templates = messageTemplates(settings());
     const multiRef = new Set(match.multiRef.map((p) => p.id));
     const hasStatement = run.files.some((f) => f.kind === 'statement' && f.ok);
     results.replaceChildren(
@@ -598,5 +597,6 @@ export function createTaxmanView(deps: {
       render();
     },
     close: reset,
+    hasFiles,
   };
 }
