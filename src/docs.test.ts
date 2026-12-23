@@ -245,6 +245,18 @@ const MESSAGES: readonly string[] = [
   'Sähköpostit kopioitu',
   'Lista kopioitu',
   'Viesti kopioitu',
+  // Maksuvalvonta: moving to Perintä (src/domain/taxman/debts.ts, src/ui/taxman/results.ts, view.ts)
+  'Siirretäänkö silti perintään',
+  'MobilePaylla maksaneet ovat listalla',
+  'voi olla jo maksanut',
+  'Siirretty perintään',
+  'joten heitä ei siirretty',
+  'puuttuu nyt',
+  'Perintätapaus on yhä auki',
+  'Samalla sähköpostilla on avoin perintätapaus',
+  'on yhä avoin perintätapaus',
+  'ei löydy ilmoittautumisista',
+  'ei ole perinnässä',
   // Maksuvalvonta: settings (src/domain/taxman/settings.ts, src/ui/settings-view.ts)
   'Tapahtumamyynnin myyntipaikkaa ei enää löydy',
   'niin Maksuvalvonta tietää, mistä tapahtumamaksut tulevat',

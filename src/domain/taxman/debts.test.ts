@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Debt } from '../debts';
-import { amountDiffers, debtNote, leftOut, linkDebts, missingCents, newDebts, paidWithDebt, transferQuestion, type EventDebts } from './debts';
+import { amountDiffers, debtHints, debtNote, leftOut, leftOutNote, linkDebts, missingCents, newDebts, paidWithDebt, transferQuestion, type EventDebts } from './debts';
 import { both, registrant, taxEvent } from './fixtures';
 import type { EventResult, RegistrantResult, RegistrantStatus } from './match';
 
@@ -270,6 +270,37 @@ describe('counts of an event', () => {
   it('leftOut counts the unpaid and short without a case, the ambiguous too', () => {
     const r = eventResult([result('a'), result('b', 'short'), result('c'), result('d'), result('e', 'paid')]);
     expect(leftOut(r, links(['c'], ['d']))).toBe(3);
+  });
+});
+
+describe('debtHints', () => {
+  const r = (paid: readonly string[]) => eventResult([...paid.map((id) => result(id, 'paid', 1500)), result('x')]);
+
+  it('says nothing when nobody has paid and every case has its registrant', () => {
+    expect(debtHints(r([]), links(['x']))).toEqual([]);
+  });
+
+  it('tells how many have paid and still have a case', () => {
+    expect(debtHints(r(['a']), links(['a']))).toEqual(['1 maksaneella on yhä avoin perintätapaus.']);
+    expect(debtHints(r(['a', 'b']), links(['a', 'b']))).toEqual(['2 maksaneella on yhä avoin perintätapaus.']);
+  });
+
+  it('tells how many cases fit nobody in the file, after those who have paid', () => {
+    expect(debtHints(r([]), { ...links(), missing: 1 })).toEqual([
+      '1 perintätapaus ei löydy ilmoittautumisista. Tarkista se Perinnästä.',
+    ]);
+    expect(debtHints(r(['a']), { ...links(['a']), missing: 2 })).toEqual([
+      '1 maksaneella on yhä avoin perintätapaus.',
+      '2 perintätapausta ei löydy ilmoittautumisista. Tarkista ne Perinnästä.',
+    ]);
+  });
+});
+
+describe('leftOutNote', () => {
+  it('continues the question, or is empty', () => {
+    expect(leftOutNote(0)).toBe('');
+    expect(leftOutNote(1)).toBe(' 1 maksamaton tai vajaasti maksanut ei ole perinnässä. Hänen tietonsa eivät säily.');
+    expect(leftOutNote(3)).toBe(' 3 maksamatonta tai vajaasti maksanutta ei ole perinnässä. Heidän tietonsa eivät säily.');
   });
 });
 

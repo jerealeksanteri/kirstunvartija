@@ -125,6 +125,25 @@ export function leftOut(r: EventResult, links: EventDebts): number {
   return r.registrants.filter((p) => OWES.includes(p.status) && !links.byRegistrant.has(p.registrant.id)).length;
 }
 
+/** What the event's card tells about its cases besides the rows. */
+export function debtHints(r: EventResult, links: EventDebts): string[] {
+  const hints: string[] = [];
+  const paid = paidWithDebt(r, links);
+  if (paid > 0) hints.push(`${paid} maksaneella on yhä avoin perintätapaus.`);
+  if (links.missing > 0) {
+    const cases = plural(links.missing, 'perintätapaus', 'perintätapausta');
+    hints.push(`${cases} ei löydy ilmoittautumisista. Tarkista ${links.missing === 1 ? 'se' : 'ne'} Perinnästä.`);
+  }
+  return hints;
+}
+
+/** The end of the question that marks the event checked: `n` people would be forgotten. */
+export function leftOutNote(n: number): string {
+  if (n === 0) return '';
+  const people = plural(n, 'maksamaton tai vajaasti maksanut', 'maksamatonta tai vajaasti maksanutta');
+  return ` ${people} ei ole perinnässä. ${n === 1 ? 'Hänen' : 'Heidän'} tietonsa eivät säily.`;
+}
+
 /** The question before a transfer when someone on the list may have paid already, or null. */
 export function transferQuestion(c: { hasStatement: boolean; hasReport: boolean; suggestions: number }): string | null {
   const reasons: string[] = [];
