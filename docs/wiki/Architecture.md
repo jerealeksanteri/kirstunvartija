@@ -91,7 +91,7 @@ flowchart LR
   att --> res
 ```
 
-1. [`ui/bookkeeping/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/bookkeeping/view.ts) reads each dropped or picked file into a `Uint8Array` and keeps a list of entries (name, bytes, detected kind). The same file name again replaces the old entry. A second statement replaces the first only after a `confirm()`.
+1. [`ui/bookkeeping/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/bookkeeping/view.ts) reads each dropped or picked file into a `Uint8Array` and keeps a list of entries (name, bytes, detected kind). The same file name again replaces the old entry. A second statement replaces the first only after a question (`askConfirm` in `ui/confirm.ts`; the browser's own dialogs are never used, because the desktop app replaces them).
 2. On every add or remove, the view calls `runBookkeeping(entries, settings.bookkeeping, settings.salesPoints)` in [`domain/bookkeeping/index.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/index.ts) and re-renders everything from the result. Nothing is cached between runs.
 3. `runBookkeeping` reads every file with `readCsv`, detects its kind from the header ([Recognition rules](Recognition-Rules.md#file-kind)), parses the first statement and every report, and records a `FileStatus` per file. A file that throws becomes `Tiedostoa ei voitu lukea CSV-tiedostona.`
 4. Without a usable statement it returns `result: null` and the notice `Lisää OP:n tiliote.` Without reports it still reconciles (every MobilePay row is then "missing") and adds the notice `Lisää MobilePayn raportit.`

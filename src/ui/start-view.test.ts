@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StartFailure } from '../services/startup';
-import { describeFailure } from './start-view';
+import { createChooser, describeFailure } from './start-view';
 
 const PATH = '/Users/testi/kirstunvartija.db';
 const failure = (kind: StartFailure['kind'], over: Partial<StartFailure> = {}): StartFailure => ({
@@ -53,5 +53,48 @@ describe('describeFailure', () => {
     expect(describeFailure(failure('missing')).text).toContain('Jos sinulla on varmuuskopio, sulje sovellus');
     expect(describeFailure(failure('missing', { path: '' })).text).not.toContain('varmuuskopio');
     expect(describeFailure(failure('failed')).text).not.toContain('varmuuskopio');
+  });
+});
+
+describe('createChooser', () => {
+  function setup() {
+    const log: string[] = [];
+    const answers: ((ok: boolean) => void)[] = [];
+    const choose = createChooser({
+      ask: (q) => {
+        log.push(q);
+        return new Promise((resolve) => answers.push(resolve));
+      },
+      setBusy: (busy) => log.push(busy ? 'busy' : 'free'),
+      onChoice: (choice) => log.push(choice),
+    });
+    return { log, answers, choose };
+  }
+  const QUESTION = 'Aloitetaanko alusta? Sovellus luo uuden tyhjän tietokannan.';
+
+  it('starts at once when nothing needs to be asked, and only once', async () => {
+    const t = setup();
+    await Promise.all([t.choose('normal'), t.choose('normal'), t.choose('restore')]);
+    expect(t.log).toEqual(['busy', 'normal']);
+  });
+
+  it('a double click on a fresh start asks once and starts once', async () => {
+    const t = setup();
+    const clicks = [t.choose('fresh'), t.choose('fresh')];
+    expect(t.log).toEqual(['busy', QUESTION]);
+    t.answers[0]!(true);
+    await Promise.all(clicks);
+    await t.choose('fresh');
+    expect(t.log).toEqual(['busy', QUESTION, 'fresh']);
+  });
+
+  it('the choices work again after a refusal', async () => {
+    const t = setup();
+    const click = t.choose('fresh');
+    t.answers[0]!(false);
+    await click;
+    expect(t.log).toEqual(['busy', QUESTION, 'free']);
+    await t.choose('normal');
+    expect(t.log.slice(3)).toEqual(['busy', 'normal']);
   });
 });

@@ -189,6 +189,8 @@
 }
 .dialog::backdrop { background: rgb(12 15 21 / .5); }
 .dialog__new { padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-sunken); }
+.dialog--confirm { width: min(440px, calc(100vw - 24px)); }
+.dialog--confirm p { overflow-wrap: anywhere; }
 .dialog__foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
 
 /* ======================================================================

@@ -16,6 +16,7 @@ import { DEFAULT_COLLECTION, DEFAULT_REMINDER } from '../../domain/taxman/settin
 import { addDecision, clearDecisions, decisionCount, removeDecision, setMapping, type Decision, type TaxmanState } from '../../domain/taxman/store';
 import { copyText } from '../../services/clipboard';
 import type { AppStore } from '../../services/store';
+import { askConfirm } from '../confirm';
 import { byId, el, icon, type IconName } from '../dom';
 import { toast } from '../toast';
 import { callout, clearInvalidPrices, renderMapping } from './mapping';
@@ -103,6 +104,8 @@ export function createTaxmanView(deps: {
   /** Bumped by every reset so a file read that finishes after leaving the page is ignored. */
   let generation = 0;
   let active = false;
+  /** The latest render; every one makes a new run. */
+  let shownRun = {};
   let checkedOpen = false;
   /** Where focus goes after the next render, when it cannot be read from the focused control. `ref` is an event id. */
   let pendingFocus: { ref: string; action: string } | null = null;
@@ -186,6 +189,7 @@ export function createTaxmanView(deps: {
   /** Re-renders everything; recalculates whenever at least one event is selected. */
   function render(): void {
     if (!active) return;
+    shownRun = {};
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const explicit = pendingFocus !== null;
     const tabbed = tabTarget;
@@ -271,15 +275,20 @@ export function createTaxmanView(deps: {
     return parts.filter((p) => p !== '').join(' · ');
   }
 
+  /** Asks, and says whether the event is still there with the status it had: only then may it be changed. */
+  async function confirmFor(e: TaxEvent, question: string): Promise<boolean> {
+    return (await askConfirm(question)) && active && store.data.events.some((x) => x.id === e.id && x.status === e.status);
+  }
+
   /** For an event that is not going to be matched, for example one whose payments were checked elsewhere. */
   function closeButton(e: TaxEvent): HTMLElement {
     const close = el('button', {
       className: 'btn btn--ghost btn--sm', text: 'Sulje tarkistamatta', attrs: { type: 'button', 'aria-label': `Sulje tarkistamatta: ${e.title}` },
     });
-    close.addEventListener('click', () => {
+    close.addEventListener('click', async () => {
       const question = `Suljetaanko ${e.title} tarkistamatta? Tapahtuma merkitään tarkistetuksi, ja sen tallennetut päätökset ` +
         `(${decisionCount(state(), e.id)} kpl) poistetaan.`;
-      if (!window.confirm(question)) return;
+      if (!(await confirmFor(e, question))) return;
       store.update(markChecked(store.data, e.id, new Map()));
       resultFocus = '';
       render();
@@ -287,10 +296,10 @@ export function createTaxmanView(deps: {
     return close;
   }
 
-  function reopen(e: TaxEvent): void {
+  async function reopen(e: TaxEvent): Promise<void> {
     const used = store.data.used.filter((u) => u.eventId === e.id).length;
     const question = `Avataanko ${e.title} uudelleen? ${plural(used, 'muualta liitetty maksu', 'muualta liitettyä maksua')} on taas muiden tapahtumien käytettävissä.`;
-    if (used > 0 && !window.confirm(question)) return;
+    if (used > 0 && !(await confirmFor(e, question))) return;
     store.update(reopenEvent(store.data, e.id));
     pendingFocus = { ref: e.id, action: 'select' };
     render();
@@ -326,7 +335,7 @@ export function createTaxmanView(deps: {
     if (done.length > 0) {
       const rows = done.map((e) => {
         const again = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button', 'aria-label': `Avaa uudelleen: ${e.title}` }, dataset: { ref: e.id, action: 'reopen' } }, [icon('rotate'), 'Avaa uudelleen']);
-        again.addEventListener('click', () => reopen(e));
+        again.addEventListener('click', () => void reopen(e));
         const info = el('span', { className: 'check__title', text: e.label });
         return el('div', { className: 'tx-event tx-event--done' }, [info, again]);
       });
@@ -482,6 +491,14 @@ export function createTaxmanView(deps: {
         return;
       }
       void copyText(text).then((ok) => (ok ? toast(done) : toast('Kopiointi ei onnistunut.', { tone: 'error' })));
+    },
+    ifConfirmed(question, change) {
+      const run = shownRun;
+      const data = store.data;
+      void askConfirm(question).then((yes) => {
+        // The question told what would change in these results and this data.
+        if (yes && active && run === shownRun && data === store.data) change();
+      });
     },
   };
 

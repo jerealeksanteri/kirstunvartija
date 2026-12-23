@@ -1,6 +1,7 @@
 /** The page that is shown instead of the app when the database could not be opened. */
 
 import type { StartChoice, StartFailure } from '../services/startup';
+import { askConfirm } from './confirm';
 import { byId, el } from './dom';
 
 export interface FailureText {
@@ -39,35 +40,60 @@ export function describeFailure(f: StartFailure): FailureText {
   };
 }
 
+/** Takes one choice at a time: it stays busy from a choice on, and is free again only when a question was refused. */
+export function createChooser(deps: {
+  ask(question: string): Promise<boolean>;
+  setBusy(busy: boolean): void;
+  onChoice(choice: StartChoice): void;
+}): (choice: StartChoice) => Promise<void> {
+  let busy = false;
+  const setBusy = (next: boolean) => {
+    busy = next;
+    deps.setBusy(next);
+  };
+  return async (choice) => {
+    if (busy) return;
+    setBusy(true);
+    if (choice === 'fresh' && !(await deps.ask(FRESH_CONFIRM))) setBusy(false);
+    else deps.onChoice(choice);
+  };
+}
+
 export interface StartView {
   show(f: StartFailure): void;
   hide(): void;
 }
 
-/** Every button stays disabled from a choice until the next `show`: two starts must never run at the same time. */
+/** The buttons stay disabled from a choice until the next `show`: two starts must never run at the same time. */
 export function createStartView(onChoice: (choice: StartChoice) => void): StartView {
   const view = byId('start-view');
 
-  return {
-    show(f) {
-      const { title, text, actions } = describeFailure(f);
-      const buttons = actions.map(({ label, choice }, i) => {
-        const b = el('button', { className: `btn btn--${i === 0 ? 'primary' : 'secondary'}`, text: label, attrs: { type: 'button' } });
-        b.addEventListener('click', () => {
-          if (choice === 'fresh' && !window.confirm(FRESH_CONFIRM)) return;
-          for (const other of buttons) other.disabled = true;
-          onChoice(choice);
-        });
-        return b;
+  function render({ title, text, actions }: FailureText): void {
+    const choose = createChooser({
+      ask: askConfirm,
+      setBusy: (busy) => { for (const b of buttons) b.disabled = busy; },
+      onChoice,
+    });
+    const buttons = actions.map(({ label, choice }, i) => {
+      const b = el('button', { className: `btn btn--${i === 0 ? 'primary' : 'secondary'}`, text: label, attrs: { type: 'button' } });
+      b.addEventListener('click', async () => {
+        await choose(choice);
+        // Refused: a disabled button cannot take focus back from the question.
+        if (!b.disabled) b.focus();
       });
-      view.replaceChildren(
-        el('div', { className: 'page-head' }, [el('h1', { text: title, attrs: { id: 'start-title' } })]),
-        el('div', { className: 'start-text' }, text.split('\n').filter(Boolean).map((line) => el('p', { text: line }))),
-        el('div', { className: 'toolbar' }, buttons),
-      );
-      view.hidden = false;
-      view.focus();
-    },
+      return b;
+    });
+    view.replaceChildren(
+      el('div', { className: 'page-head' }, [el('h1', { text: title, attrs: { id: 'start-title' } })]),
+      el('div', { className: 'start-text' }, text.split('\n').filter(Boolean).map((line) => el('p', { text: line }))),
+      el('div', { className: 'toolbar' }, buttons),
+    );
+    view.hidden = false;
+    view.focus();
+  }
+
+  return {
+    show: (f) => render(describeFailure(f)),
     hide() {
       view.hidden = true;
       view.replaceChildren();

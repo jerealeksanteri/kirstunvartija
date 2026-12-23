@@ -20,6 +20,8 @@ export interface ResultHandlers {
   markChecked(r: EventResult): void;
   clearDecisions(eventId: string): void;
   copy(text: string, toastText: string): void;
+  /** Asks, and runs `change` on OK if the results are still the ones the question was about. */
+  ifConfirmed(question: string, change: () => void): void;
 }
 
 export interface CardContext {
@@ -269,7 +271,7 @@ export function renderConflict(
     const who = p ? p.payerName || `${euros(p.amountCents)}, ${formatDate(p.date)}` : c.paymentId;
     body.append(el('div', { className: 'tx-confirm' }, [
       button('Poista ylimääräinen päätös', 'secondary', () => {
-        if (window.confirm(question)) h.undoMany(extra, c.winner);
+        h.ifConfirmed(question, () => h.undoMany(extra, c.winner));
       }, `Poista ylimääräinen päätös: ${who}`, 'trash'),
     ]));
   }
@@ -398,8 +400,9 @@ function paymentsList(r: EventResult, rr: RegistrantResult, h: ResultHandlers): 
 
 function bccBlock(label: string, noun: string, text: string, missing: string[], h: ResultHandlers, ctx: CardContext, guard: boolean): HTMLElement {
   const b = button(label, 'secondary', () => {
-    if (text !== '' && guard && !ctx.hasStatement && !window.confirm(NO_EMAIL_CONFIRM)) return;
-    h.copy(text, 'Sähköpostit kopioitu');
+    const copy = () => h.copy(text, 'Sähköpostit kopioitu');
+    if (text !== '' && guard && !ctx.hasStatement) h.ifConfirmed(NO_EMAIL_CONFIRM, copy);
+    else copy();
   }, undefined, 'copy');
   const wrap = el('div', { className: 'tx-bcc' }, [b]);
   if (missing.length > 0) wrap.append(el('p', { className: 'bk-hint' }, [`${missing.length} ${noun} ei ole sähköpostia: `, priv(missing.join(', '))]));
@@ -564,11 +567,11 @@ export function renderEventCard(r: EventResult, h: ResultHandlers, ctx: CardCont
   const head = el('div', { className: 'panel__head' }, [title]);
   const actions = el('div', { className: 'tx-actions bk-noprint' });
   actions.append(button('Merkitse tarkistetuksi', 'primary', () => {
-    if (window.confirm(`Merkitäänkö ${name} tarkistetuksi? Tapahtuman tallennetut päätökset (${ctx.decisions} kpl) poistetaan.`)) h.markChecked(r);
+    h.ifConfirmed(`Merkitäänkö ${name} tarkistetuksi? Tapahtuman tallennetut päätökset (${ctx.decisions} kpl) poistetaan.`, () => h.markChecked(r));
   }, `Merkitse tarkistetuksi: ${name}`));
   if (ctx.decisions > 0) {
     actions.append(button('Poista tallennetut päätökset', 'ghost', () => {
-      if (window.confirm(`Poistetaanko tapahtuman ${name} tallennetut päätökset (${ctx.decisions} kpl)?`)) h.clearDecisions(id);
+      h.ifConfirmed(`Poistetaanko tapahtuman ${name} tallennetut päätökset (${ctx.decisions} kpl)?`, () => h.clearDecisions(id));
     }, `Poista tallennetut päätökset: ${name}`, 'trash'));
   }
   head.append(actions);
