@@ -15,7 +15,7 @@ import { buildEvents, catalogueInputs, downloadRange, otherSalesPoints, reportIn
 import { markChecked, reopenEvent } from '../../domain/taxman/lifecycle';
 import { completeMapping, suggestMapping, templateFrom, type FormMapping } from '../../domain/taxman/mapping';
 import type { EventResult } from '../../domain/taxman/match';
-import { readRegistrationTable } from '../../domain/taxman/registrations';
+import { buildRegistrants, readRegistrationTable, type Registrant } from '../../domain/taxman/registrations';
 import { effectiveSalesPoint, type MappingTemplate } from '../../domain/taxman/settings';
 import { addDecision, clearDecisions, decisionCount, removeDecision, setMapping, type Decision, type TaxmanState } from '../../domain/taxman/store';
 import { copyText } from '../../services/clipboard';
@@ -33,8 +33,8 @@ export interface TaxmanView {
   close(): void;
   /** Whether leaving the page for good would forget files. */
   hasFiles(): boolean;
-  /** The registrant of a collection case in the results of the open files, see registrantOf in domain/taxman/debts.ts. */
-  registrantOf(debt: Debt): string | null | undefined;
+  /** The registrant of a collection case in the event's open registration file, null when there is none. */
+  registrantOf(debt: Debt): string | null;
 }
 
 interface RegistrationEntry extends RegistrationInput {
@@ -494,6 +494,15 @@ export function createTaxmanView(deps: {
     }
   }
 
+  /** The event's registrants when its file is open and its columns and prices are in order. */
+  function openRegistrants(eventId: string): readonly Registrant[] | null {
+    const reg = registrations[eventId];
+    const event = buildEvents(store.data, today()).find((e) => e.id === eventId);
+    if (!reg?.table.ok || !event) return null;
+    const built = buildRegistrants(reg.table.sheet, reg.mapping, event);
+    return built.ready ? built.registrants : null;
+  }
+
   function changeMapping(event: TaxEvent, m: FormMapping): void {
     const reg = registrations[event.id];
     if (!reg) return;
@@ -654,6 +663,6 @@ export function createTaxmanView(deps: {
     },
     close: reset,
     hasFiles,
-    registrantOf: (debt) => registrantOf(debt, store.data.debts, shownResults),
+    registrantOf: (debt) => registrantOf(debt, store.data.debts, openRegistrants(debt.eventId)),
   };
 }

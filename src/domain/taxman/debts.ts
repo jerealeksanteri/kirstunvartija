@@ -80,13 +80,12 @@ export function linkDebts(debts: readonly Debt[], eventId: string, registrants: 
 }
 
 /**
- * The registrant the case is linked to in the event's results, or null when it is nobody. Undefined when the event
- * has no ready results: then only the id of the transfer is known.
+ * The registrant the case is linked to, or null when it is nobody. `registrants` are the event's in the open
+ * registration file, null without one: the id saved with the case is not enough, since it may have moved.
  */
-export function registrantOf(debt: Debt, debts: readonly Debt[], results: readonly EventResult[]): string | null | undefined {
-  const r = results.find((x) => x.event.id === debt.eventId);
-  if (!r?.ready) return undefined;
-  const { byRegistrant } = linkDebts(debts, debt.eventId, r.registrants.map((x) => x.registrant));
+export function registrantOf(debt: Debt, debts: readonly Debt[], registrants: readonly Registrant[] | null): string | null {
+  if (registrants === null) return null;
+  const { byRegistrant } = linkDebts(debts, debt.eventId, registrants);
   return [...byRegistrant].find(([, linked]) => linked.id === debt.id)?.[0] ?? null;
 }
 

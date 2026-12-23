@@ -729,16 +729,23 @@ Etsi maksu MobilePaysta tai OP:sta. Nimen, summan ja viitteen voi kopioida niide
 
 Molemmat kysyvät ensin vahvistuksen ja poistavat sitten tapauksen, sen yhteydenotot ja huomautuksen. **Poistoa ei voi perua.**
 
-Jos tapahtuma on vielä tarkistamatta, vahvistuksessa on valinta **Merkitse myös selvitetyksi Maksuvalvonnassa**:
+Jos tapahtuma on vielä tarkistamatta ja sen ilmoittautumistiedosto on auki Maksuvalvonnassa, vahvistuksessa on valinta **Merkitse myös selvitetyksi Maksuvalvonnassa**:
 
 - **Valitse se,** kun maksu ei näy tiedostoissa, esimerkiksi kun henkilö maksoi käteisellä tai luovut saatavasta. Muuten hän on seuraavassa tarkistuksessa taas maksamattomien listalla. Kun luovut saatavasta, valinta on valmiiksi päällä.
 - **Jätä se pois,** kun maksu tuli MobilePaylla tai tilisiirrolla. Maksuvalvonta löytää sen yleensä seuraavista tiedostoista.
 
-Merkintä näkyy Maksuvalvonnan Selvitetyt-listassa, ja sen voi siellä kumota. Siinä säilyy henkilön tunniste, kunnes merkitset tapahtuman tarkistetuksi. Tunniste on yleensä sähköposti. Jos sähköpostia ei ole, se on Formsin vastausnumero tai nimi. Valintaa ei näytetä, jos tapahtuma on jo tarkistettu tai henkilö on jo merkitty selvitetyksi.
+Merkintä näkyy Maksuvalvonnan Selvitetyt-listassa, ja sen voi siellä kumota. Siinä säilyy henkilön tunniste, kunnes merkitset tapahtuman tarkistetuksi. Tunniste on yleensä sähköposti. Jos sähköpostia ei ole, se on Formsin vastausnumero tai nimi.
 
-Jos tapahtuman tulokset ovat auki Maksuvalvonnassa, merkinnän saa se ilmoittautunut, jonka rivillä tapaus näkyy. Jos tapaus ei näy kenenkään rivillä, valintaa ei näytetä.
+**Milloin valintaa ei näytetä?** Merkinnän saa se ilmoittautunut, jolle tapaus kuuluu avoimessa tiedostossa. Siksi valinta puuttuu, jos
 
-Muuten sovellus käyttää siirron aikaista tunnistetta. Jos ilmoittautumistiedot ovat muuttuneet siirron jälkeen, merkintä ei aina osu häneen, ja silloin voit merkitä hänet itse Maksuvalvonnassa painikkeella **Merkitse selvitetyksi…**. Merkintä voi myös osua toiseen ihmiseen, jolla on sama sähköposti. Katso siksi seuraavassa tarkistuksessa Selvitetyt-listasta, että huomautus ”Maksettu (Perintä)” tai ”Luovuttu saatavasta” on oikean ihmisen rivillä. Jos se on väärän, valitse **Kumoa**. Jos samalla sähköpostilla on useampi ilmoittautunut, rivillä lukee myös ”Sama sähköposti on usealla – tarkista, että merkintä kuuluu hänelle.”
+- ilmoittautumistiedosto ei ole auki, tai sen sarakkeet tai hinnat ovat vielä kesken
+- tapaus ei kuulu varmasti kenellekään tiedoston ilmoittautuneista
+- tapahtuma on jo tarkistettu
+- henkilö on jo merkitty selvitetyksi.
+
+Jos tarvitset valinnan, lisää tapahtuman ilmoittautumistiedosto ja maksutiedostot ensin Maksuvalvontaan ja siirry sieltä tapaukseen linkillä **Avaa Perinnässä**. Tiedostot unohtuvat, jos kuljet aloitusvalikon kautta. Voit myös sulkea tapauksen ilman valintaa ja merkitä henkilön myöhemmin Maksuvalvonnassa painikkeella **Merkitse selvitetyksi…**.
+
+Jos ilmoittautumistiedoston rivejä poistetaan tai järjestetään uudelleen merkinnän jälkeen, merkintä voi siirtyä toiselle ihmiselle, jolla on sama sähköposti. Jos samalla sähköpostilla on useampi ilmoittautunut, Selvitetyt-listan rivillä lukee ”Sama sähköposti on usealla – tarkista, että merkintä kuuluu hänelle.” Katso silloin, että huomautus ”Maksettu (Perintä)” tai ”Luovuttu saatavasta” on oikean ihmisen rivillä. Jos se on väärän, valitse **Kumoa**.
 
 ### Kun rahastonhoitaja vaihtuu
 
@@ -1251,7 +1258,7 @@ Maksuvalvonta ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, j
 | ”`<määrä>` valitulla ei ole sähköpostia: `<nimet>`” | Näiden valittujen sähköposti puuttuu, joten he eivät ole kopioitavassa listassa. Nimet eivät näy tulosteessa. | Ota heihin yhteyttä muuta kautta. |
 | ”Merkitäänkö maksetuksi: `<nimi>`, `<tapahtuma>`, `<summa>`? Tapauksen tiedot poistetaan, eikä niitä saa takaisin.” | Vahvistus ennen kuin tapaus poistetaan maksettuna. | Vahvista, kun olet nähnyt maksun. |
 | ”Luovutaanko saatavasta: `<nimi>`, `<tapahtuma>`, `<summa>`? Tapauksen tiedot poistetaan, eikä niitä saa takaisin.” | Vahvistus ennen kuin tapaus poistetaan ilman maksua. | Vahvista, jos et enää odota maksua. |
-| ”Merkitse myös selvitetyksi Maksuvalvonnassa” | Valinta edellisissä vahvistuksissa. Sen alla lukee: ”Henkilö ei silloin palaa maksamattomiin. Maksuvalvonta säilyttää hänen tunnisteensa, yleensä sähköpostin, joskus nimen, kunnes tapahtuma merkitään tarkistetuksi.” | Katso [Kun maksu on tullut](#kun-maksu-on-tullut). |
+| ”Merkitse myös selvitetyksi Maksuvalvonnassa” | Valinta edellisissä vahvistuksissa, kun tapahtuman ilmoittautumistiedosto on auki Maksuvalvonnassa. Sen alla lukee: ”Henkilö ei silloin palaa maksamattomiin. Maksuvalvonta säilyttää hänen tunnisteensa, yleensä sähköpostin, joskus nimen, kunnes tapahtuma merkitään tarkistetuksi.” | Katso [Kun maksu on tullut](#kun-maksu-on-tullut). |
 | ”Merkitty maksetuksi. Tiedot poistettu.” tai ”Saatavasta luovuttu. Tiedot poistettu.” | Tapaus, sen yhteydenotot ja huomautus on poistettu. | Ei vaadi toimia. |
 | ”Poistetaanko yhteydenotto `<tapa ja päivä>`?” | Vahvistus ennen yhteydenoton poistamista. Tapaus jää auki. | Vahvista, jos yhteydenotto on merkitty väärin. |
 

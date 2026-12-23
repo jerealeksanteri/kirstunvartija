@@ -138,49 +138,38 @@ describe('closing', () => {
 
   it('removes the case and changes nothing else', () => {
     for (const reason of ['paid', 'waived'] as const) {
-      expect(closeDebt(d, 'a', reason, false)).toEqual({ ...d, debts: [debt('b')] });
+      expect(closeDebt(d, 'a', reason, null)).toEqual({ ...d, debts: [debt('b')] });
     }
   });
 
-  it('can mark the registrant resolved', () => {
+  it('marks the registrant who is given, not the one of the transfer', () => {
     const notes = { paid: 'Maksettu (Perintä)', waived: 'Luovuttu saatavasta' } as const;
     for (const reason of ['paid', 'waived'] as const) {
-      const next = closeDebt(d, 'a', reason, true);
+      const next = closeDebt(d, 'a', reason, 'a@example.com #2');
       expect(next.debts).toEqual([debt('b')]);
       expect(next.taxman.decisions).toEqual({
-        e1: [{ type: 'resolveRegistrant', registrantId: 'a@example.com', note: notes[reason] }],
+        e1: [{ type: 'resolveRegistrant', registrantId: 'a@example.com #2', note: notes[reason] }],
       });
     }
   });
 
-  it('can be resolved only in an unchecked event without an earlier mark', () => {
-    expect(canResolve(d, d.debts[0]!)).toBe(true);
+  it('can mark only in an unchecked event', () => {
+    expect(canResolve(d, 'e1', 'a@example.com')).toBe(true);
     const checked = data(d.debts, [event('e1', { status: 'checked' })]);
-    expect(canResolve(checked, checked.debts[0]!)).toBe(false);
-    expect(closeDebt(checked, 'a', 'paid', true).taxman).toEqual(emptyState());
+    expect(canResolve(checked, 'e1', 'a@example.com')).toBe(false);
+    expect(closeDebt(checked, 'a', 'paid', 'a@example.com').taxman).toEqual(emptyState());
+  });
+
+  it('keeps an earlier mark of the same registrant', () => {
     const marked = decided(d, { type: 'resolveRegistrant', registrantId: 'a@example.com', note: 'käteinen' });
-    expect(canResolve(marked, marked.debts[0]!)).toBe(false);
-    expect(closeDebt(marked, 'a', 'waived', true).taxman).toEqual(marked.taxman);
-  });
-
-  it('marks the registrant who is given instead of the one of the transfer', () => {
-    const next = closeDebt(d, 'a', 'paid', true, 'a@example.com #2');
-    expect(next.debts).toEqual([debt('b')]);
-    expect(next.taxman.decisions).toEqual({
-      e1: [{ type: 'resolveRegistrant', registrantId: 'a@example.com #2', note: 'Maksettu (Perintä)' }],
-    });
-  });
-
-  it('looks for the earlier mark of the registrant who is given', () => {
-    const marked = decided(d, { type: 'resolveRegistrant', registrantId: 'a@example.com #2', note: 'käteinen' });
-    expect(canResolve(marked, marked.debts[0]!, 'a@example.com #2')).toBe(false);
-    expect(closeDebt(marked, 'a', 'waived', true, 'a@example.com #2').taxman).toEqual(marked.taxman);
-    expect(canResolve(marked, marked.debts[0]!)).toBe(true);
+    expect(canResolve(marked, 'e1', 'a@example.com')).toBe(false);
+    expect(canResolve(marked, 'e1', 'a@example.com #2')).toBe(true);
+    expect(closeDebt(marked, 'a', 'waived', 'a@example.com').taxman).toEqual(marked.taxman);
   });
 
   it('keeps the earlier decisions of the event', () => {
     const assign: Decision = { type: 'assign', paymentId: 'p1', registrantId: 'a@example.com' };
-    const next = closeDebt(decided(d, assign), 'a', 'paid', true);
+    const next = closeDebt(decided(d, assign), 'a', 'paid', 'a@example.com');
     expect(next.taxman.decisions.e1).toContainEqual(assign);
     expect(next.taxman.decisions.e1).toHaveLength(2);
   });

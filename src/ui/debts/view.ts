@@ -106,8 +106,8 @@ function copyButton(what: string, text: string): HTMLButtonElement {
 export function createDebtsView(deps: {
   store: AppStore;
   hasTaxmanFiles(): boolean;
-  /** The case's registrant in Maksuvalvonta's results: null when nobody, undefined when there are no results. */
-  registrantOf(debt: Debt): string | null | undefined;
+  /** The case's registrant in the registration file open in Maksuvalvonta, or null. */
+  registrantOf(debt: Debt): string | null;
 }): DebtsView {
   const { store } = deps;
   const view = byId('debts-view');
@@ -210,18 +210,17 @@ export function createDebtsView(deps: {
   async function closeCase(id: string, reason: CloseReason): Promise<void> {
     const row = find(id);
     if (!row) return;
-    // The id of the transfer can belong to another person now, so the results are asked when there are any.
+    // The mark is offered only when the open registration file shows whose the case is.
     const registrant = deps.registrantOf(row.debt);
-    const tick: Tick | undefined = registrant !== null && canResolve(store.data, row.debt, registrant)
+    const tick: Tick | undefined = registrant !== null && canResolve(store.data, row.debt.eventId, registrant)
       ? { label: RESOLVE_LABEL, hint: RESOLVE_HINT, value: reason === 'waived' }
       : undefined;
     if (!(await askConfirm(closeQuestion(reason, row), tick)) || !active) return;
     const debt = store.data.debts.find((d) => d.id === id);
     if (!debt) return;
-    const now = deps.registrantOf(debt);
     const before = rows().map((r) => r.debt.id);
     const at = before.indexOf(id);
-    store.update(closeDebt(store.data, id, reason, now !== null && (tick?.value ?? false), now ?? undefined));
+    store.update(closeDebt(store.data, id, reason, tick?.value ? deps.registrantOf(debt) : null));
     toast(CLOSED[reason]);
     const next = [...before.slice(at + 1), ...before.slice(0, at).reverse()].find((other) => find(other));
     if (next === undefined) title.focus();

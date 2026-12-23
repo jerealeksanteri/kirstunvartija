@@ -98,26 +98,27 @@ export function setDebtAmount(d: AppData, id: string, amountCents: number): AppD
   return changeDebt(d, id, (debt) => ({ ...debt, amountCents }));
 }
 
-/**
- * Whether closing the case can also mark the registrant resolved: a checked event keeps no decisions. `registrantId`
- * is the case's registrant in the current results, whose id may have changed since the transfer.
- */
-export function canResolve(d: AppData, debt: Debt, registrantId = debt.registrantId): boolean {
-  if (d.events.find((e) => e.id === debt.eventId)?.status !== 'unchecked') return false;
-  const decisions = d.taxman.decisions[debt.eventId] ?? [];
+/** Whether closing a case can also mark its registrant resolved: a checked event keeps no decisions. */
+export function canResolve(d: AppData, eventId: string, registrantId: string): boolean {
+  if (d.events.find((e) => e.id === eventId)?.status !== 'unchecked') return false;
+  const decisions = d.taxman.decisions[eventId] ?? [];
   // An earlier mark keeps its note.
   return !decisions.some((x) => x.type === 'resolveRegistrant' && x.registrantId === registrantId);
 }
 
-export function closeDebt(d: AppData, id: string, reason: CloseReason, resolve: boolean, registrantId?: string): AppData {
+/**
+ * `resolveId` is the registrant to mark resolved too, or null. The caller finds it in the registration file: the id
+ * saved with the case may belong to another person by now.
+ */
+export function closeDebt(d: AppData, id: string, reason: CloseReason, resolveId: string | null): AppData {
   const closed = d.debts.find((debt) => debt.id === id);
   if (!closed) return d;
   const next = { ...d, debts: d.debts.filter((debt) => debt !== closed) };
-  if (!resolve || !canResolve(d, closed, registrantId)) return next;
+  if (resolveId === null || !canResolve(d, closed.eventId, resolveId)) return next;
   // Never the case's own note: it goes with the case.
   const taxman = addDecision(d.taxman, closed.eventId, {
     type: 'resolveRegistrant',
-    registrantId: registrantId ?? closed.registrantId,
+    registrantId: resolveId,
     note: RESOLVED_NOTE[reason],
   });
   return { ...next, taxman };
