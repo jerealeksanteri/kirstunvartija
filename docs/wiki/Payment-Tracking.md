@@ -406,11 +406,19 @@ A result card forgets its people when the files are closed. Those the treasurer 
 
 **Linking a case to a registrant.** The registrant id is not stable. It changes when another column gets the e-mail role, and the ` #2` of a shared e-mail depends on the row order, so it can move to another person when a row is deleted. A case shown on the wrong person's row could make the treasurer collect from someone who has paid. So `linkDebts` works within one event and never guesses:
 
-1. The same registrant id, and also the same name when the registrant has an e-mail.
+1. The same registrant id, and also the same name when the registrant has an e-mail. Without an e-mail the id is enough, because it comes from the response number or from the name itself.
 2. Of what is left: the same e-mail and the same name, when exactly one case and one registrant have that pair.
 3. If a case and a registrant with the same e-mail are still left, that registrant is `ambiguous`: the row says `Samalla sähköpostilla on avoin perintätapaus – tarkista Perinnästä.` So is a registrant without a case whose id another case uses.
 
-Names are compared as [word sets](#names-and-tiers), so order and case do not matter. A name corrected in the registration file after the move also gives an ambiguous row, although the case is the same person's: a needless "check this" is better than a case on the wrong row. Cases that fit nobody in the file are counted on the card (`N perintätapausta ei löydy ilmoittautumisista. Tarkista ne Perinnästä.`).
+Names are compared as [word sets](#names-and-tiers), so order and case do not matter. What happens when a name is corrected in the registration file after the move depends on the [registrant id](#column-mapping):
+
+| The registrant has | After the correction |
+|---|---|
+| An e-mail | The row is ambiguous, although the case is the same person's: a needless "check this" is better than a case on the wrong row |
+| No e-mail, but a response number | The case stays linked, whatever the name is |
+| Neither | The id is made of the name, so it changes. The case counts as not found and the row offers "Siirrä perintään" again, as does the list's button. Moving the person would make a second case for the same payment, so the treasurer has to look in Perintä first |
+
+Cases that fit nobody in the file are counted on the card (`N perintätapausta ei löydy ilmoittautumisista. Tarkista ne Perinnästä.`).
 
 **On the card.** A linked row shows `debtNote` and a link to the case, `#/perinta/<id>`:
 
@@ -422,9 +430,9 @@ Names are compared as [word sets](#names-and-tiers), so order and case do not ma
 
 The app never changes the amount or closes a case by itself: the treasurer may have lowered the amount after a cash payment. Because the list Maksettu is closed at first, the summary also has `N maksaneella on yhä avoin perintätapaus.` The BCC lists and messages still include those who have a case. `leftOut`, the count in the "Merkitse tarkistetuksi" question, includes the ambiguous ones.
 
-**Closing.** "Merkitse maksetuksi" and "Luovu saatavasta" delete the case, its contacts and its note in one save, after a question. There is no undo. For an unchecked event the question has the tick box "Merkitse myös selvitetyksi Maksuvalvonnassa" (on for a waived case, off for a paid one), because otherwise someone who paid in cash would be unpaid again in the next run. `closeDebt` then adds a `resolveRegistrant` decision with a fixed note, `Maksettu (Perintä)` or `Luovuttu saatavasta`, never the case's own note. It follows the [lifecycle](#lifecycle) of decisions: the registrant id, usually the e-mail, stays until the event is marked checked. The box is not shown when the registrant is already marked resolved (`canResolve`).
+**Closing.** "Merkitse maksetuksi" and "Luovu saatavasta" delete the case, its contacts and its note in one save, after a question. There is no undo. For an unchecked event the question has the tick box "Merkitse myös selvitetyksi Maksuvalvonnassa" (on for a waived case, off for a paid one), because otherwise someone who paid in cash would be unpaid again in the next run. `closeDebt` then adds a `resolveRegistrant` decision with a fixed note, `Maksettu (Perintä)` or `Luovuttu saatavasta`, never the case's own note. It follows the [lifecycle](#lifecycle) of decisions: the registrant id, usually the e-mail but the response number or the name when there is no e-mail, stays until the event is marked checked. The box is not shown when the registrant is already marked resolved (`canResolve`).
 
-The decision uses the case's stored registrant id. If the case was linked by e-mail and name because the id had changed, the decision does not reach the registrant of the current file, who is then listed as unpaid and is marked resolved by hand.
+The decision uses the case's stored registrant id. If the id has changed since the move (the case is then linked by e-mail and name, or not at all), the decision does not reach the registrant of the current file, who is then listed as unpaid and is marked resolved by hand.
 
 ### What is stored where
 

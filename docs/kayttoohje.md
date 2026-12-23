@@ -553,7 +553,9 @@ Yhteenvedon alla ovat listat:
 - **”Perinnässä 15,00 € · puuttuu nyt 10,00 €”:** puuttuva summa on eri kuin tapauksen summa, esimerkiksi koska osa on maksettu. **Päivitä perinnän summa** vaihtaa tapaukseen nyt puuttuvan summan. Sovellus ei vaihda sitä itse, koska olet voinut pienentää summaa esimerkiksi käteismaksun takia.
 - **”Perintätapaus on yhä auki.”:** henkilö on maksanut tai merkitty selvitetyksi, tai hänen maksunsa pitää muuten tarkistaa. Sulje tapaus Perinnässä, jos maksua ei enää odoteta.
 
-Sovellus yhdistää tapauksen ilmoittautuneeseen vain, kun myös nimi on sama. Jos se ei ole varma, rivillä lukee ”Samalla sähköpostilla on avoin perintätapaus – tarkista Perinnästä.” Näin voi käydä, kun kahdella ihmisellä on sama sähköposti tai kun nimeä on korjattu ilmoittautumistiedostossa siirron jälkeen. Katso [Tulokset ja summat](#tulokset-ja-summat).
+Jos ilmoittautuneella on sähköposti, sovellus yhdistää tapauksen häneen vain, kun myös nimi on sama. Jos se ei ole varma, rivillä lukee ”Samalla sähköpostilla on avoin perintätapaus – tarkista Perinnästä.” Näin voi käydä, kun kahdella ihmisellä on sama sähköposti tai kun nimeä on korjattu ilmoittautumistiedostossa siirron jälkeen. Katso [Tulokset ja summat](#tulokset-ja-summat).
+
+Jos ilmoittautuneella ei ole sähköpostia, tapaus yhdistetään Formsin vastausnumerolla, eikä nimen korjaaminen haittaa. Jos vastausnumeroakaan ei ole, sovellus tunnistaa hänet vain nimestä. Kun nimeä korjataan, sovellus ei enää löydä tapausta: kortissa lukee ”1 perintätapaus ei löydy ilmoittautumisista. Tarkista se Perinnästä.”, ja rivillä on taas **Siirrä perintään**. **Katso silloin Perinnästä, onko hänellä jo tapaus, ennen kuin siirrät hänet tai koko listan.** Muuten hänelle tulee toinen tapaus samasta maksusta.
 
 Korttien alla voi olla vielä lista **Viitteettömät maksut, joille ei löytynyt ilmoittautunutta**. Siinä ovat maksut, joissa ei ole mitään luettelosi vakioviitettä ja joille sovellus ei löytänyt ilmoittautunutta mistään valitusta tapahtumasta:
 
@@ -687,7 +689,7 @@ Merkitse tapahtuma tarkistetuksi vasta, kun et enää odota maksuja.
 
 ## Perintä
 
-Perintä on oma listasi ihmisistä, joiden maksua odotat. Siitä näet, keneen olet ollut yhteydessä ja milloin, ilman tiedostoja ja tapahtuman valintaa. Kun maksu on tullut, henkilön tiedot poistetaan.
+Perintä on oma listasi ihmisistä, joiden maksua odotat. Siitä näet, keneen olet ollut yhteydessä ja milloin, ilman tiedostoja ja tapahtuman valintaa. Kun maksu on tullut, suljet tapauksen, ja sen tiedot poistetaan. Maksuvalvontaan voi jäädä henkilön tunniste, jos valitset niin (ks. [Kun maksu on tullut](#kun-maksu-on-tullut)).
 
 Yksi **perintätapaus** on yksi ihminen, yksi tapahtuma ja yksi puuttuva summa. Jos sama ihminen on velkaa kahdesta tapahtumasta, tapauksia on kaksi. Listalle pääsevät vain ne, jotka siirrät sinne itse Maksuvalvonnan tuloksista. Tapaus säilyy, vaikka tapahtuma merkitään tarkistetuksi.
 
@@ -732,7 +734,9 @@ Jos tapahtuma on vielä tarkistamatta, vahvistuksessa on valinta **Merkitse myö
 - **Valitse se,** kun maksu ei näy tiedostoissa, esimerkiksi kun henkilö maksoi käteisellä tai luovut saatavasta. Muuten hän on seuraavassa tarkistuksessa taas maksamattomien listalla. Kun luovut saatavasta, valinta on valmiiksi päällä.
 - **Jätä se pois,** kun maksu tuli MobilePaylla tai tilisiirrolla. Maksuvalvonta löytää sen yleensä seuraavista tiedostoista.
 
-Merkintä näkyy Maksuvalvonnan Selvitetyt-listassa, ja sen voi siellä kumota. Siinä säilyy henkilön tunniste, yleensä sähköposti, kunnes merkitset tapahtuman tarkistetuksi. Valintaa ei näytetä, jos tapahtuma on jo tarkistettu tai henkilö on jo merkitty selvitetyksi.
+Merkintä näkyy Maksuvalvonnan Selvitetyt-listassa, ja sen voi siellä kumota. Siinä säilyy henkilön tunniste, kunnes merkitset tapahtuman tarkistetuksi. Tunniste on yleensä sähköposti. Jos sähköpostia ei ole, se on Formsin vastausnumero tai nimi. Valintaa ei näytetä, jos tapahtuma on jo tarkistettu tai henkilö on jo merkitty selvitetyksi.
+
+Jos henkilön ilmoittautumistiedot ovat muuttuneet siirron jälkeen, merkintä ei aina osu häneen, ja silloin voit merkitä hänet itse Maksuvalvonnassa painikkeella **Merkitse selvitetyksi…**.
 
 ### Kun rahastonhoitaja vaihtuu
 
@@ -1186,10 +1190,10 @@ Maksuvalvonta ei estä mitään. Sen viestit ovat huomautuksia ja varoituksia, j
 | ”`<määrä>` ilmoittautuneen summa jäi mäppäämättä, joten sitä ei tarkistettu.” | Joidenkin ilmoittautuneiden hintaluokalle ei ole summaa. He eivät ole mukana odotetussa summassa. | Anna summat mäppäyksessä. |
 | ”Selvitetyksi merkittyjä ilmoittautuneita `<määrä>` (ei mukana odotetussa summassa).” | Tieto yhteenvedossa. | Ei mitään. |
 | ”`<määrä>` maksaneella on yhä avoin perintätapaus.” | Joku on maksanut, mutta hänen tapauksensa on auki Perinnässä. Tapaus ei sulkeudu itse. | Avaa lista Maksettu (tai katso Summapoikkeamat), valitse rivin **Avaa Perinnässä** ja merkitse tapaus maksetuksi. |
-| ”`<määrä>` perintätapausta ei löydy ilmoittautumisista. Tarkista ne Perinnästä.” | Tapahtumalla on perintätapaus ihmisestä, jota ei ole lisätyssä ilmoittautumistiedostossa, esimerkiksi koska ilmoittautuminen on poistettu tai sähköposti on vaihtunut. | Tarkista tapaus Perinnässä. Tarkista myös, että lisäsit oikean tiedoston. |
+| ”`<määrä>` perintätapausta ei löydy ilmoittautumisista. Tarkista ne Perinnästä.” | Tapahtumalla on perintätapaus ihmisestä, jota ei ole lisätyssä ilmoittautumistiedostossa, esimerkiksi koska ilmoittautuminen on poistettu tai sähköposti on vaihtunut. Näin käy myös, jos nimeä on korjattu eikä ilmoittautuneella ole sähköpostia eikä vastausnumeroa. | Tarkista tapaus Perinnässä. Tarkista myös, että lisäsit oikean tiedoston. Jos tapauksen ihminen on listalla uusilla tiedoilla, älä siirrä häntä uudelleen: hänelle tulisi toinen tapaus. |
 | ”Perinnässä `<summa>` € · puuttuu nyt `<summa>` €” | Henkilö on perinnässä, mutta tapauksen summa on eri kuin nyt puuttuva summa. | Valitse **Päivitä perinnän summa**, jos nyt puuttuva summa on oikea. Jos pienensit summaa itse, esimerkiksi käteismaksun takia, jätä se ennalleen. |
 | ”Perintätapaus on yhä auki.” | Henkilöllä on perintätapaus, mutta hän ei ole enää maksamattomien eikä vajaasti maksaneiden joukossa. | Valitse **Avaa Perinnässä** ja sulje tapaus, jos et enää odota maksua. |
-| ”Samalla sähköpostilla on avoin perintätapaus – tarkista Perinnästä.” | Sovellus ei tiedä, onko avoin tapaus tämän ihmisen vai jonkun toisen, jolla on sama sähköposti. Näin käy myös, jos ilmoittautuneen nimeä on korjattu tiedostossa siirron jälkeen. Listan siirto ohittaa hänet. | Katso Perinnästä, kenen tapaus on. Jos se on hänen, jatka sen hoitamista Perinnässä. Jos se ei ole hänen, valitse rivin **Siirrä perintään**. Jos painiketta ei ole, toinen tapaus käyttää samaa tunnistetta. Sulje se ensin, jos se on turha. |
+| ”Samalla sähköpostilla on avoin perintätapaus – tarkista Perinnästä.” | Sovellus ei tiedä, onko avoin tapaus tämän ihmisen vai jonkun toisen, jolla on sama sähköposti. Näin käy myös, jos ilmoittautuneella on sähköposti ja hänen nimeään on korjattu tiedostossa siirron jälkeen. Listan siirto ohittaa hänet. | Katso Perinnästä, kenen tapaus on. Jos se on hänen, jatka sen hoitamista Perinnässä. Jos se ei ole hänen, valitse rivin **Siirrä perintään**. Jos painiketta ei ole, toinen tapaus käyttää samaa tunnistetta. Sulje se ensin, jos se on turha. |
 | ”Lisäksi usean tapahtuman viitteellä: `<määrä>` kpl, `<summa>` €” | Tapahtuman listassa Maksaneet ilman ilmoittautumista on maksuja, joissa on usean tapahtuman viite. Niitä ei lasketa saatuun summaan. | Selvitä, mitä maksu koskee, ja liitä se oikeaan ilmoittautuneeseen tai merkitse selvitetyksi. |
 | ”Lisäksi selvitetyiksi merkittyjä maksuja: `<määrä>` kpl, `<summa>` €” | Tapahtumassa on selvitetyiksi merkittyjä maksuja. Niitä ei lasketa saatuun summaan. | Ota ne huomioon, kun vertaat saatua summaa kirjanpitoon. |
 | ”Sama maksu on päätetty useammassa tapahtumassa (`<tapahtumat>`). Se lasketaan tapahtumaan `<tapahtuma>`. Poista ylimääräinen päätös.” | Samalla maksulla on liitos tai selvitys useammassa tapahtumassa. Maksu lasketaan vain yhteen tapahtumaan. | Valitse **Poista ylimääräinen päätös**, jos maksu kuuluu tapahtumaan, johon se lasketaan. Muuten valitse siinä tapahtumassa maksun kohdalla **Kumoa**. Katso [vaihe 6](#6-tee-päätökset). |
@@ -1308,7 +1312,7 @@ Kirjanpito-työkalu käyttää raportista vain summia, päivämääriä, rivityy
 - kun jonkin tapahtuman tarkistus on kesken: päätöksissä on ilmoittautuneiden sähköposteja tai nimiä sekä huomautuksesi
 - kun Perinnässä on avoimia tapauksia: niissä on nimiä, sähköposteja ja huomautuksia myös tapahtumista, jotka on jo tarkistettu.
 
-Tietokantaa ei ole salattu. Säilytä kopio yhtä huolellisesti kuin ilmoittautumislistat, äläkä lähetä sitä eteenpäin. Kun päätökset poistetaan tai perintätapaus suljetaan, tiedot häviävät myös tietokannasta, mutta aiemmin ottamassasi kopiossa ne ovat yhä. Poista siksi vanhat kopiot, joita et enää tarvitse.
+Tietokantaa ei ole salattu. Säilytä kopio yhtä huolellisesti kuin ilmoittautumislistat, äläkä lähetä sitä eteenpäin. Kun päätökset poistetaan tai perintätapaus suljetaan, ne häviävät myös tietokannasta, mutta aiemmin ottamassasi kopiossa ne ovat yhä. Poista siksi vanhat kopiot, joita et enää tarvitse.
 
 **Aiemman version tiedot:** kun päivität versioon 2.0.0, tiedot siirretään tietokantaan. Vanhat asetukset ja tallennetut linkit jäävät kopioksi vanhaan paikkaan sovelluksen sisäiseen muistiin. Sovellus ei enää päivitä niitä. Vanhat päätökset poistetaan sieltä siirron jälkeen, koska niissä on nimiä.
 
@@ -1316,7 +1320,7 @@ Tietokantaa ei ole salattu. Säilytä kopio yhtä huolellisesti kuin ilmoittautu
 
 - Päätökset säilyvät, kunnes merkitset tapahtuman tarkistetuksi, suljet sen tarkistamatta, poistat päätökset painikkeella Poista tallennetut päätökset tai poistat tapahtuman. Tyhjennä ei poista niitä, eikä myöskään linkin poistaminen.
 - Perintätapaus säilyy, kunnes valitset Perinnässä **Merkitse maksetuksi** tai **Luovu saatavasta** tai poistat sen tapahtuman. Silloin poistuvat myös yhteydenotot ja huomautus. Tapahtuman merkitseminen tarkistetuksi ei poista tapausta, eikä sovellus poista sitä itse ajan kuluessa.
-- Jos valitset tapausta sulkiessasi **Merkitse myös selvitetyksi Maksuvalvonnassa**, Maksuvalvontaan jää päätös, jossa on henkilön tunniste (yleensä sähköposti). Se poistuu, kun merkitset tapahtuman tarkistetuksi.
+- Jos valitset tapausta sulkiessasi **Merkitse myös selvitetyksi Maksuvalvonnassa**, Maksuvalvontaan jää päätös, jossa on henkilön tunniste: yleensä sähköposti, muuten Formsin vastausnumero tai nimi. Se säilyy kuten muutkin päätökset, yleensä siihen asti, kun merkitset tapahtuman tarkistetuksi.
 - Käytettyjen maksujen tunnisteet säilyvät, kunnes avaat tapahtuman uudelleen tai poistat sen.
 - Mäppäys säilyy myös tarkistuksen jälkeen, koska siinä ei ole henkilötietoja. Se poistuu, kun poistat tapahtuman.
 

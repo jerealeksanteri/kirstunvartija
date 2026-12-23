@@ -62,9 +62,9 @@ A list of the people whose payment you are still waiting for. Move an unpaid or 
 - copy a reminder or collection message, and e-mail addresses for several people at once;
 - change the amount after a part payment, and add a note.
 
-When the payment has come, or you give up on it, close the case. Its name, e-mail, contacts and note are then deleted for good.
+When the payment has come, or you give up on it, close the case. The case, its contacts and its note are then deleted, and this cannot be undone. If you also tick **Merkitse myös selvitetyksi Maksuvalvonnassa** (on by default when you give up on the payment), Maksuvalvonta keeps the person's identifier, usually the e-mail but sometimes the name, until the event is marked checked.
 
-**Privacy:** only the people you move there are stored, in the local database, until you close the case. They are never included in the exported file, so settle the open cases before the treasurer changes. A copy of the database contains them.
+**Privacy:** only the people you move there are stored, in the local database, until you close the case; the tick described above keeps the identifier longer. They are never included in the exported file, so settle the open cases before the treasurer changes. A copy of the database contains them.
 
 ## Download
 
