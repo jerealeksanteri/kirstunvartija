@@ -1,9 +1,11 @@
 /**
- * Keeps the user guide (docs/kayttoohje.md) and the wiki (docs/wiki/*.md) in step with the app: every user-facing
- * message is explained, internal links and images resolve, and no real-looking data slips into the public repo.
+ * Keeps the user guides (docs/kayttoohje.md, docs/user-guide.md) and the wiki (docs/wiki/*.md) in step with the app:
+ * every user-facing message is explained, internal links and images resolve, and no real-looking data slips into the
+ * public repo.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import guide from '../docs/kayttoohje.md?raw';
+import englishGuide from '../docs/user-guide.md?raw';
 import page from '../index.html?raw';
 import releaseNotes from '../.github/release-notes.md?raw';
 import releaseWorkflow from '../.github/workflows/release.yml?raw';
@@ -13,6 +15,7 @@ import { guideUrl } from './config';
 import { ENGLISH_BOOKKEEPING } from './domain/bookkeeping/fixtures';
 import { DEFAULT_BOOKKEEPING } from './domain/bookkeeping/settings';
 import { defaultTaxman } from './domain/taxman/settings';
+import { setLanguage, type Language } from './texts';
 import { en } from './texts/en';
 import { fi } from './texts/fi';
 import { renderAll } from './texts/render';
@@ -21,7 +24,7 @@ import { pageText } from './ui/page-texts';
 
 const appSources = import.meta.glob<string>(['./**/*.ts', '!./**/*.test.ts', '!./domain/bookkeeping/**'], { query: '?raw', import: 'default', eager: true });
 const wiki = import.meta.glob<string>('../docs/wiki/*.md', { query: '?raw', import: 'default', eager: true });
-const images = new Set(Object.keys(import.meta.glob('../public/ohje/*.png')));
+const images = new Set(Object.keys(import.meta.glob('../public/ohje/**/*.png')));
 const wikiImages = new Set(Object.keys(import.meta.glob('../docs/wiki/images/*')));
 /** Files the wiki may link to on GitHub (keys like '/src/main.ts'); nothing is loaded. */
 const repoFiles = Object.keys(
@@ -294,10 +297,50 @@ const MESSAGES: readonly (readonly [fi: string, en: string])[] = [
   ['perintätapausta ei siirry tiedoston mukana', 'collection cases are not included in the file'],
 ];
 
+interface Guide {
+  readonly language: Language;
+  readonly text: string;
+  /** The folder of its pictures, as the guide links to them. */
+  readonly images: string;
+  readonly firstSections: readonly [string, string];
+  readonly privacy: string;
+  /** The only section that may mention the old app name: how to update from it. */
+  readonly updateHeading: string;
+}
+
+const GUIDES: readonly Guide[] = [
+  {
+    language: 'fi',
+    text: guide,
+    images: '../public/ohje/',
+    firstSections: ['Miksi tämä sovellus on olemassa?', 'Käytä omalla harkinnalla'],
+    privacy: 'Tietosuoja',
+    updateHeading: '### Päivitys MobilePay Helperistä',
+  },
+  {
+    language: 'en',
+    text: englishGuide,
+    images: '../public/ohje/en/',
+    firstSections: ['Why does this app exist?', 'Use your own judgement'],
+    privacy: 'Privacy',
+    updateHeading: '### Updating from MobilePay Helper',
+  },
+];
+
 /** Text outside fenced code blocks. */
 const prose = (md: string) => md.replace(/^```[\s\S]*?^```/gm, '');
 
 const headings = (md: string) => [...prose(md).matchAll(/^#{1,6}[ \t]+(.+?)[ \t]*#*$/gm)].map((m) => m[1]!);
+
+const headingLevels = (md: string) => [...prose(md).matchAll(/^(#{1,6})[ \t]/gm)].map((m) => m[1]!.length);
+
+/** The ids that the headings get, both in the app and on GitHub. */
+function headingIds(md: string): Set<string> {
+  const seen = new Map<string, number>();
+  return new Set(headings(md).map((h) => headingSlug(h, seen)));
+}
+
+const pictures = (md: string) => [...prose(md).matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((m) => m[1]!);
 
 /** The text of each `##` section, keyed by its title. */
 function sections(md: string): { title: string; body: string }[] {
@@ -311,10 +354,8 @@ function sections(md: string): { title: string; body: string }[] {
 /** Code names such as `taxman` and TaxmanRun stay; the Glossary explains them. */
 const OLD_NAMES_IN_CODE = /MobilePay Helper|Link Generator|Bookkeeper['’]s Helper|The Taxman/;
 const OLD_NAMES = /MobilePay Helper|Link Generator|Bookkeeper['’]s Helper|Taxman/;
-/** The only section that may mention the old app name: how to update from it. */
-const UPGRADE_HEADING = '### Päivitys MobilePay Helperistä';
-const withoutUpgrade = (md: string): string => {
-  const at = md.indexOf(UPGRADE_HEADING);
+const withoutUpgrade = ({ text: md, updateHeading }: Guide): string => {
+  const at = md.indexOf(updateHeading);
   if (at < 0) return md;
   const next = md.slice(at + 4).search(/^#{2,3} /m);
   return md.slice(0, at) + (next < 0 ? '' : md.slice(at + 4 + next));
@@ -340,9 +381,98 @@ describe('the messages', () => {
   });
 });
 
+describe('both guides', () => {
+  it('have the same sections in the same order', () => {
+    const [finnish, english] = GUIDES.map((g) => headingLevels(g.text));
+    expect(english).toEqual(finnish);
+  });
+
+  it('have the same pictures in the same order, each in its own language', () => {
+    const [finnish, english] = GUIDES.map((g) => pictures(g.text).map((src) => src.replace(g.images, '')));
+    expect(english).toEqual(finnish);
+    expect(finnish!.filter((name) => name.includes('/'))).toEqual([]);
+  });
+
+  it('link to each other at the top', () => {
+    const top = (md: string) => md.slice(0, md.indexOf('\n## '));
+    expect(top(guide)).toContain(`[In English](${REPO_URL}blob/main/docs/user-guide.md)`);
+    expect(top(englishGuide)).toContain(`[Suomeksi](${REPO_URL}blob/main/docs/kayttoohje.md)`);
+  });
+
+  it.each([
+    [guide, '### Englanninkieliset tiedostot'],
+    [englishGuide, '### Files in English'],
+  ])('give the names of an English report and the default ones they replace (%#)', (text, heading) => {
+    const section = sectionFrom(text, heading);
+    const rows = [...section.matchAll(/^\|(.+)\|$/gm)].map((m) => m[1]!.split('|').map((cell) => cell.trim()));
+    const { customerNameColumn, paymentIdColumn } = defaultTaxman([]);
+    const named = (o: object) => Object.values(o) as string[];
+    const finnish = [...named(DEFAULT_BOOKKEEPING.types), ...named(DEFAULT_BOOKKEEPING.mpColumns), customerNameColumn, paymentIdColumn];
+    const english = [...named(ENGLISH_BOOKKEEPING.types), ...named(ENGLISH_BOOKKEEPING.mpColumns), 'Customer name', 'PSP reference'];
+    const wrong = finnish.filter((name, i) => !rows.some((r) => r[1] === `\`${name}\`` && r[2] === `\`${english[i]}\``));
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe.each(GUIDES)('the user guide in $language', (g) => {
+  afterEach(() => setLanguage('fi'));
+
+  it('uses the present names of the app and its tools', () => {
+    expect(withoutUpgrade(g).split('\n').filter((l) => OLD_NAMES.test(l))).toEqual([]);
+  });
+
+  it('has a section for every guide link in the app', () => {
+    setLanguage(g.language);
+    const targets = [...page.matchAll(/data-t-href="([^"]+)"/g)].map((m) => pageText(m[1]!).replace('#/ohje/', ''));
+    const tools = (g.language === 'fi' ? fi : en).common.tools;
+    expect(targets).toEqual([tools.links, tools.references, tools.bookkeeping, tools.taxman, tools.debts].map((name) => headingSlug(name)));
+    const ids = headingIds(g.text);
+    expect(targets.filter((id) => !ids.has(id))).toEqual([]);
+  });
+
+  it('opens with why the app exists and the use-at-your-own-judgement notice', () => {
+    const [first, second] = sections(g.text);
+    expect([first?.title, second?.title]).toEqual(g.firstSections);
+    expect(second?.body).toMatch(/^>/m);
+    expect(second?.body).toContain(`${REPO_URL}issues`);
+    expect(second?.body).toContain(`${REPO_URL}blob/main/LICENSE`);
+  });
+
+  it('links only to web pages that the desktop app may open', () => {
+    const permission = JSON.parse(capabilities).permissions.find((p: { identifier?: string }) => p.identifier === 'opener:allow-open-url');
+    const allowed = (permission.allow as { url: string }[]).map((a) => a.url.replace(/\*$/, ''));
+    const urls = [...prose(g.text).matchAll(/\]\((https?:[^)\s]+)\)/g)].map((m) => m[1]!);
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.filter((url) => !allowed.some((a) => url.startsWith(a)))).toEqual([]);
+    expect(allowed).toContain(REPO_URL);
+  });
+
+  it('has working internal links and images', () => {
+    const ids = headingIds(g.text);
+    const targets = [...prose(g.text).matchAll(/\]\(#([^)\s]+)\)/g)].map((m) => m[1]!);
+    expect(targets.length).toBeGreaterThan(0);
+    expect(targets.filter((id) => !ids.has(id))).toEqual([]);
+
+    const srcs = pictures(g.text);
+    expect(srcs.length).toBeGreaterThan(0);
+    expect(srcs.filter((src) => !src.startsWith(g.images) || !images.has(src))).toEqual([]);
+  });
+});
+
+describe('docs/user-guide.md', () => {
+  it('tells the Finnish name of each tool in the first paragraph of its chapter', () => {
+    const keys = Object.keys(en.common.tools) as (keyof typeof en.common.tools)[];
+    expect(keys).toHaveLength(5);
+    const missing = keys.filter((key) => {
+      const chapter = sections(englishGuide).find((s) => s.title === en.common.tools[key]);
+      return !chapter?.body.trim().split('\n\n')[0]!.includes(fi.common.tools[key]);
+    });
+    expect(missing).toEqual([]);
+  });
+});
+
 describe('docs/kayttoohje.md', () => {
   it('uses the Finnish names, as the app does', () => {
-    expect(withoutUpgrade(guide).split('\n').filter((l) => OLD_NAMES.test(l))).toEqual([]);
     expect(page.split('\n').filter((l) => OLD_NAMES.test(l))).toEqual([]);
   });
 
@@ -351,14 +481,6 @@ describe('docs/kayttoohje.md', () => {
     const old = Object.entries(appSources).flatMap(([name, code]) =>
       code.split('\n').filter((l) => OLD_NAMES_IN_CODE.test(l)).map((l) => `${name}: ${l.trim()}`));
     expect(old).toEqual([]);
-  });
-
-  it('has a section for every Ohje link in the app', () => {
-    const seen = new Map<string, number>();
-    const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
-    const targets = [...page.matchAll(/data-t-href="([^"]+)"/g)].map((m) => pageText(m[1]!).replace('#/ohje/', ''));
-    expect(targets).toEqual(['maksulinkit', 'vakioviitteet', 'kirjanpito', 'maksuvalvonta', 'perintä']);
-    expect(targets.filter((id) => !ids.has(id))).toEqual([]);
   });
 
   it('covers every user-facing message', () => {
@@ -371,32 +493,8 @@ describe('docs/kayttoohje.md', () => {
     expect(guide).toContain('”ehdotus”');
   });
 
-  it('gives the names of an English report and the default ones they replace', () => {
-    const section = sectionFrom(guide, '### Englanninkieliset tiedostot');
-    const rows = [...section.matchAll(/^\|(.+)\|$/gm)].map((m) => m[1]!.split('|').map((cell) => cell.trim()));
-    const { customerNameColumn, paymentIdColumn } = defaultTaxman([]);
-    const named = (o: object) => Object.values(o) as string[];
-    const finnish = [...named(DEFAULT_BOOKKEEPING.types), ...named(DEFAULT_BOOKKEEPING.mpColumns), customerNameColumn, paymentIdColumn];
-    const english = [...named(ENGLISH_BOOKKEEPING.types), ...named(ENGLISH_BOOKKEEPING.mpColumns), 'Customer name', 'PSP reference'];
-    const wrong = finnish.filter((name, i) => !rows.some((r) => r[1] === `\`${name}\`` && r[2] === `\`${english[i]}\``));
-    expect(wrong).toEqual([]);
-  });
-
-  it('links to the English guide at the top', () => {
-    expect(guide.slice(0, guide.indexOf('\n## '))).toContain(`[In English](${REPO_URL}blob/main/docs/user-guide.md)`);
-  });
-
-  it('opens with why the app exists and the use-at-your-own-judgement notice', () => {
-    const [first, second] = sections(guide);
-    expect(first?.title).toBe('Miksi tämä sovellus on olemassa?');
-    expect(second?.title).toBe('Käytä omalla harkinnalla');
-    expect(second?.body).toMatch(/^>/m);
-    expect(second?.body).toContain('https://github.com/jerealeksanteri/kirstunvartija/issues');
-    expect(second?.body).toContain('https://github.com/jerealeksanteri/kirstunvartija/blob/main/LICENSE');
-  });
-
   it('tells where the database is on every system and that it can contain names', () => {
-    const s = sections(guide).find((x) => x.title === 'Tietosuoja')!.body;
+    const s = sections(guide).find((x) => x.title === GUIDES[0]!.privacy)!.body;
     for (const p of [
       '%LOCALAPPDATA%\\io.github.jerealeksanteri.mobilepay-helper',
       '~/Library/Application Support/io.github.jerealeksanteri.mobilepay-helper',
@@ -407,36 +505,10 @@ describe('docs/kayttoohje.md', () => {
     expect(guide).not.toMatch(/[Ss]elainversio/);
   });
 
-  it('links only to web pages that the desktop app may open', () => {
-    const permission = JSON.parse(capabilities).permissions.find((p: { identifier?: string }) => p.identifier === 'opener:allow-open-url');
-    const allowed = (permission.allow as { url: string }[]).map((a) => a.url.replace(/\*$/, ''));
-    const urls = [...prose(guide).matchAll(/\]\((https?:[^)\s]+)\)/g)].map((m) => m[1]!);
-    expect(urls.length).toBeGreaterThan(0);
-    expect(urls.filter((url) => !allowed.some((a) => url.startsWith(a)))).toEqual([]);
-    expect(allowed).toContain(REPO_URL);
-  });
-
   it('is where the start-up error page opens it, at the section on a damaged or missing database', () => {
     const [address, id] = guideUrl().split('#');
     expect(address).toBe(`${REPO_URL}blob/main/docs/kayttoohje.md`);
     expect(headings(guide).map((h) => headingSlug(h)).filter((slug) => slug === id)).toEqual(['tietokanta-on-vioittunut-tai-kadonnut']);
-  });
-
-  it('has working internal links and images', () => {
-    const seen = new Map<string, number>();
-    const ids = new Set(headings(guide).map((h) => headingSlug(h, seen)));
-    expect(ids).toContain('maksulinkit');
-    expect(ids).toContain('vakioviitteet');
-    expect(ids).toContain('kirjanpito');
-    expect(ids).toContain('maksuvalvonta');
-
-    const links = [...prose(guide).matchAll(/\]\(#([^)\s]+)\)/g)].map((m) => m[1]!);
-    expect(links.length).toBeGreaterThan(0);
-    expect(links.filter((id) => !ids.has(id))).toEqual([]);
-
-    const srcs = [...prose(guide).matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((m) => m[1]!);
-    expect(srcs.length).toBeGreaterThan(0);
-    expect(srcs.filter((src) => !src.startsWith('../public/ohje/') || !images.has(src))).toEqual([]);
   });
 });
 
@@ -475,11 +547,6 @@ function links(md: string): Link[] {
     return { text: m[1]!, href: m[2]!, textStart, textEnd: textStart + m[1]!.length, end: m.index + m[0].length, index: m.index };
   });
 }
-
-const slugsOf = (md: string) => {
-  const seen = new Map<string, number>();
-  return new Set(headings(md).map((h) => headingSlug(h, seen)));
-};
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -524,7 +591,7 @@ describe('docs/wiki', () => {
         const m = /^(?:([A-Za-z0-9_-]+)\.md)?(?:#(.+))?$/.exec(href);
         const target = m?.[1] ?? (m?.[2] ? name : undefined);
         const page = target === undefined ? undefined : wikiPages.get(target);
-        if (page === undefined || (m?.[2] !== undefined && !slugsOf(page).has(m[2]))) broken.push(where);
+        if (page === undefined || (m?.[2] !== undefined && !headingIds(page).has(m[2]))) broken.push(where);
       }
     }
     expect(broken).toEqual([]);
@@ -591,7 +658,7 @@ const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g;
 const TEST_IBAN = 'FI2112345600000785';
 
 describe('no real-looking data in the docs', () => {
-  const docs: Record<string, string> = { 'docs/kayttoohje.md': guide, ...wiki };
+  const docs: Record<string, string> = { 'docs/kayttoohje.md': guide, 'docs/user-guide.md': englishGuide, ...wiki };
 
   it('uses patterns that catch what they should', () => {
     expect('myyntipaikka 54321, 1234, 1234567, 123456'.match(SALES_POINT)).toEqual(['54321', '123456']);
