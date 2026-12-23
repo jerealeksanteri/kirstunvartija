@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import guide from '../docs/kayttoohje.md?raw';
 import page from '../index.html?raw';
+import releaseNotes from '../.github/release-notes.md?raw';
 import releaseWorkflow from '../.github/workflows/release.yml?raw';
 import capabilities from '../src-tauri/capabilities/default.json?raw';
 import tauriConf from '../src-tauri/tauri.conf.json?raw';
@@ -555,7 +556,7 @@ describe('updating from MobilePay Helper', () => {
     return next < 0 ? rest : rest.slice(0, next + 3);
   };
 
-  it.each([['the guide', guide], ['the release notes', releaseWorkflow]])(
+  it.each([['the guide', guide], ['the release notes', releaseNotes]])(
     'warns in %s about deleting the shared data before telling to remove the old app',
     (_, text) => {
       const section = updateSection(text);
@@ -571,7 +572,18 @@ describe('updating from MobilePay Helper', () => {
   );
 
   it('builds a manual test run into its own draft, never into a published release', () => {
-    // tauri-action adds the files to any release that already has the tag.
-    expect(releaseWorkflow).toContain("tagName: ${{ github.ref_type == 'tag' && 'v__VERSION__' || 'test-v__VERSION__' }}");
+    expect(releaseWorkflow).toContain("PREFIX: ${{ github.ref_type == 'tag' && 'v' || 'test-v' }}");
+  });
+
+  it('collects the files of all three builds in one draft and publishes that one', () => {
+    /** The text of one job, from its key to the next job. */
+    const job = (name: string) => new RegExp(`^  ${name}:\\n(?:(?:    .*)?\\n)*`, 'm').exec(releaseWorkflow)?.[0] ?? '';
+    // Builds that finish at the same moment would each create a draft of their own.
+    expect(job('draft')).toContain('scripts/draft-release.sh');
+    expect(job('build')).toContain('needs: draft');
+    expect(job('build')).toContain('releaseId: ${{ needs.draft.outputs.id }}');
+    expect(job('build')).not.toMatch(/tagName|releaseDraft/);
+    expect(job('publish')).toContain('needs: [draft, build]');
+    expect(job('publish')).toContain('releases/${{ needs.draft.outputs.id }}');
   });
 });
