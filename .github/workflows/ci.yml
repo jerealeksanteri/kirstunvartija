@@ -26,3 +26,14 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  bridge:
+    name: Database bridge tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - run: cargo test --manifest-path src-tauri/Cargo.toml -p kirstunvartija-db --locked
