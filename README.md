@@ -1,8 +1,8 @@
 # Kirstunvartija
 
-Kirstunvartija ("keeper of the chest") bundles four tools for associations (yhdistykset): a payment-link tool (MobilePay payment links, QR codes and e-mail-ready payment instructions), a list of standard references (vakioviitteet) and their events, a bookkeeping aid that turns MobilePay reports and a bank statement into settlement summaries, and a payment tracker that checks which event registrants have paid. Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
+Kirstunvartija ("keeper of the chest") bundles five tools for associations (yhdistykset): a payment-link tool (MobilePay payment links, QR codes and e-mail-ready payment instructions), a list of standard references (vakioviitteet) and their events, a bookkeeping aid that turns MobilePay reports and a bank statement into settlement summaries, a payment tracker that checks which event registrants have paid, and a list of the people whose payment is still expected. Works for any organisation: on first launch it asks for the association's details and MobilePay sales points.
 
-Everything (settings, vakioviitteet, events, saved links and Maksuvalvonta's manual decisions) is stored in a local database on your computer only. Nothing is sent anywhere. Files dropped into Kirjanpito and Maksuvalvonta are handled only in memory (see below).
+Everything (settings, vakioviitteet, events, saved links, Maksuvalvonta's manual decisions and Perintä's cases) is stored in a local database on your computer only. Nothing is sent anywhere. Files dropped into Kirjanpito and Maksuvalvonta are handled only in memory (see below).
 
 ## Features
 
@@ -14,7 +14,8 @@ Everything (settings, vakioviitteet, events, saved links and Maksuvalvonta's man
 - **Themes:** seven accent colour packs, plus light/dark mode (top bar).
 - **Kirjanpito:** cleans the monthly bank statement and settles MobilePay reports (see below).
 - **Maksuvalvonta:** checks which of an event's registrants have paid (see below).
-- **Hand-over:** export/import settings, vakioviitteet, events and links as one JSON file, e.g. for the next treasurer. A full backup is a copy of the database file ([where it is, in Finnish](docs/kayttoohje.md#tietosuoja)).
+- **Perintä:** remembers whose payment you are waiting for and when you contacted them (see below).
+- **Hand-over:** export/import settings, vakioviitteet, events and links as one JSON file, e.g. for the next treasurer. Open collection cases are not in it. A full backup is a copy of the database file ([where it is, in Finnish](docs/kayttoohje.md#tietosuoja)).
 
 ## Kirjanpito
 
@@ -52,9 +53,24 @@ It gives copyable BCC lists and reminder and collection messages from editable t
 
 See the user guide (*Ohje → Maksuvalvonta*) and the wiki page [Payment tracking](https://github.com/jerealeksanteri/kirstunvartija/wiki/Payment-Tracking).
 
+## Perintä
+
+A list of the people whose payment you are still waiting for. Move an unpaid or partly paid registrant there from Maksuvalvonta, one at a time or the whole list. A case stays when the event is marked checked. For each case you can:
+
+- see the person, the event, the reference and the missing amount without any files, and copy them to look for the payment;
+- record contacts (reminder, collection or other), and see who has been silent the longest;
+- copy a reminder or collection message, and e-mail addresses for several people at once;
+- change the amount after a part payment, and add a note.
+
+When the payment has come, or you give up on it, close the case. Its name, e-mail, contacts and note are then deleted for good.
+
+**Privacy:** only the people you move there are stored, in the local database, until you close the case. They are never included in the exported file, so settle the open cases before the treasurer changes. A copy of the database contains them.
+
 ## Download
 
 Installers for macOS (Apple Silicon and Intel), Windows and Linux are on the [Releases page](https://github.com/jerealeksanteri/kirstunvartija/releases/latest).
+
+Updating from 2.0.0? After you open 2.1.0, an older version can no longer open the data.
 
 Updating from 1.x? The data moves into the database when you open the new version for the first time. Do not use the old version after that: changes made there do not move ([instructions, in Finnish](docs/kayttoohje.md#päivitys-versioon-200)).
 
