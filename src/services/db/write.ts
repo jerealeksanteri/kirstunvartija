@@ -67,6 +67,16 @@ const insertDecision = (eventId: string, d: Decision, position: number): Stateme
   ],
 });
 
+/**
+ * JSON.parse accepts half of a surrogate pair, but the Rust bridge refuses it, and with it the whole batch. Every
+ * statement made here goes through this.
+ */
+const wellFormed = (statements: readonly Statement[]): Statement[] =>
+  statements.map(({ sql, params }) => ({
+    sql,
+    ...(params && { params: params.map((p) => (typeof p === 'string' ? p.replace(/\p{Surrogate}/gu, '\ufffd') : p)) }),
+  }));
+
 /** The statements that turn the stored `prev` into `next`, for one batch. */
 export function diffStatements(prev: AppData, next: AppData): Statement[] {
   const refs = compare(keyed(prev.refs, (r) => r.reference), keyed(next.refs, (r) => r.reference));
@@ -82,7 +92,7 @@ export function diffStatements(prev: AppData, next: AppData): Statement[] {
     .filter((id) => Object.hasOwn(prev.taxman.decisions, id));
   const settingsChanged = JSON.stringify(prev.settings) !== JSON.stringify(next.settings);
 
-  return [
+  return wellFormed([
     // Deletes, children first.
     ...prev.used.filter((u) => removedUsed.has(usedKey(u))).map((u): Statement => ({
       sql: 'DELETE FROM used_payments WHERE payment_id = ? AND event_id = ?',
@@ -107,7 +117,7 @@ export function diffStatements(prev: AppData, next: AppData): Statement[] {
     })),
     // References last: until the updates above, links and events may still point to a removed one.
     ...remove('standard_refs', 'reference', refs.removed),
-  ];
+  ]);
 }
 
 /** Empties every table. */
@@ -117,5 +127,8 @@ export function clearStatements(): Statement[] {
 
 /** Stores a meta value; null deletes it. */
 export function metaStatement(key: string, value: string | null): Statement {
-  return value === null ? { sql: 'DELETE FROM meta WHERE key = ?', params: [key] } : upsert('meta', 'key', { key, value });
+  const statement: Statement = value === null
+    ? { sql: 'DELETE FROM meta WHERE key = ?', params: [key] }
+    : upsert('meta', 'key', { key, value });
+  return wellFormed([statement])[0]!;
 }

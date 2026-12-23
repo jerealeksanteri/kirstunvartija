@@ -224,6 +224,61 @@ describe('migrated data', () => {
   });
 });
 
+/** JSON.parse accepts half of an emoji, but the Rust bridge refuses it, and with it the whole batch. */
+describe('text with an unpaired surrogate', () => {
+  const half = 'A\ud83c';
+  const fixed = 'A\ufffd';
+  const damaged: AppData = {
+    ...emptyData(),
+    refs: [{ reference: '1834', name: 'Sitsit 🎉', archived: false }],
+    events: [{ id: half, reference: '1834', name: half, start: '', due: '2026-11-30', status: 'unchecked' }],
+    links: [link(half, { eventId: half, url: half })],
+    taxman: { version: 1, decisions: { [half]: [{ type: 'resolvePayment', paymentId: 'p1', note: half }] }, mappings: {} },
+  };
+  const strings = (statements: readonly Statement[]) =>
+    statements.flatMap((s) => s.params ?? []).filter((p): p is string => typeof p === 'string');
+
+  it('is written well formed, and other text as it is', async () => {
+    const statements = diffStatements(emptyData(), damaged);
+    expect(strings(statements).filter((p) => /\p{Surrogate}/u.test(p))).toEqual([]);
+    await db.batch(statements);
+    const d = await loadAll(db);
+    expect(d.refs[0]!.name).toBe('Sitsit 🎉');
+    expect([d.events[0]!.id, d.events[0]!.name, d.links[0]!.id, d.links[0]!.url]).toEqual([fixed, fixed, fixed, fixed]);
+    expect(d.taxman.decisions[fixed]).toEqual([{ type: 'resolvePayment', paymentId: 'p1', note: fixed }]);
+  });
+
+  it('is deleted by the same key, and well formed in meta', async () => {
+    expect(strings(diffStatements(damaged, emptyData()))).toContain(fixed);
+    expect(strings(diffStatements(damaged, emptyData())).filter((p) => /\p{Surrogate}/u.test(p))).toEqual([]);
+    expect(strings([metaStatement(half, half)])).toEqual([fixed, fixed]);
+    expect(strings([metaStatement(half, null)])).toEqual([fixed]);
+  });
+
+  it('in the old data can be moved and loaded', async () => {
+    const { data } = migrateLegacy(
+      {
+        settings: undefined,
+        links: [{ id: half, url: half, phone: '12345', amount: 15, reference: '1834', event: half, due: '2026-11-30' }],
+        taxman: { version: 1, decisions: { '1834': [{ type: 'resolvePayment', paymentId: 'p1', note: half }] }, mappings: {} },
+      },
+      () => 'new',
+    );
+    const statements = diffStatements(emptyData(), data);
+    expect(strings(statements).filter((p) => /\p{Surrogate}/u.test(p))).toEqual([]);
+    await db.batch(statements);
+    const d = await loadAll(db);
+    expect([d.events[0]!.name, d.links[0]!.url, d.links[0]!.id]).toEqual([fixed, fixed, fixed]);
+  });
+});
+
+describe('a mapping with any answer as a key', () => {
+  it('loads prices for two columns when an answer is called toString', async () => {
+    const mappings = { e27: { ...full.taxman.mappings.e27!, prices: { A: { toString: 1500 }, B: { Muu: 2000 } }, suggested: {} } };
+    await changeTo({ ...full, taxman: { ...full.taxman, mappings } });
+  });
+});
+
 describe('rows that cannot be read', () => {
   it.each(['{', '{}'])('stored settings that cannot be read are an error, not a first launch', async (json) => {
     await db.batch([{ sql: 'INSERT INTO settings (id, json) VALUES (1, ?)', params: [json] }]);

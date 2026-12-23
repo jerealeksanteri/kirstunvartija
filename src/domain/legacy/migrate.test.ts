@@ -150,9 +150,50 @@ describe('migrateLegacy: links', () => {
   });
 
   it('leaves a start that is not a date empty', () => {
-    const { data } = migrate({ links: [old({ start: undefined, savedAt: 1e16, due: '2026-11-30' })] });
-    expect(data.events[0]!.start).not.toContain('NaN');
+    // A save time outside the calendar, and no due date to fall back on.
+    const odd = old({ id: 'a', start: undefined, savedAt: 1e16, due: '' });
+    const start = (other: string) => migrate({ links: [odd, old({ id: 'b', start: other })] }).data.events[0]!.start;
+    expect(start('2026-11-01')).toBe('2026-11-01');
+    expect(start('')).toBe('');
     expect(migrate({ links: [old({ start: '2026-99-99' })] }).data.events[0]!.start).toBe('');
+  });
+});
+
+/** The events are those the old version showed, also when a link of theirs cannot be moved. */
+describe('migrateLegacy: events of rows that cannot all be moved', () => {
+  const tooBig = { id: 'big', amount: 1e300 };
+
+  it('an unchecked link that is left out keeps the event unchecked', () => {
+    const { data } = migrate({ links: [old({ ...tooBig }), old({ status: 'checked' })] });
+    expect(data.events[0]!.status).toBe('unchecked');
+  });
+
+  it('the event and its decisions survive when only a left-out link had a due date', () => {
+    const { data, report } = migrate({
+      links: [old({ ...tooBig }), old({ due: '' })],
+      taxman: state({ '1834': [assign] }),
+    });
+    expect(data.events).toHaveLength(1);
+    const id = data.events[0]!.id;
+    expect(data.links.map((l) => l.eventId)).toEqual([id]);
+    expect(data.taxman.decisions).toEqual({ [id]: [assign] });
+    expect(report).toMatchObject({ skipped: 1, skippedRefs: ['1834'] });
+  });
+
+  it('keeps an event whose links are all left out', () => {
+    const { data, report } = migrate({ links: [old({ ...tooBig })], taxman: state({ '1834': [assign] }) });
+    expect(report).toMatchObject({ refs: 1, events: 1, links: 0, skipped: 1 });
+    expect(Object.keys(data.taxman.decisions)).toEqual([data.events[0]!.id]);
+  });
+
+  it.each([
+    [1e300, 5],
+    [5.9, 5.1],
+  ])('takes the name from the newest link by the save time as it was: %d over %d', (newer, older) => {
+    const { data } = migrate({
+      links: [old({ id: 'a', event: 'Uudempi', savedAt: newer }), old({ id: 'b', event: 'Vanhempi', savedAt: older })],
+    });
+    expect(data.events[0]!.name).toBe('Uudempi');
   });
 });
 
@@ -198,6 +239,18 @@ describe('migrateLegacy: decisions and mappings', () => {
   it('counts the decisions of a reference that only a damaged link has', () => {
     const { report } = migrate({ links: [old({ url: 5 })], taxman: state({ '1834': [assign] }) });
     expect(report).toMatchObject({ skipped: 2, skippedRefs: ['1834'], skippedUnnamed: 0 });
+  });
+
+  it('leaves damaged decisions and mappings of an unused reference uncounted', () => {
+    const taxman = state({ '1847': [{ type: 'nope' }], '1850': 'x' }, { '1847': 7 });
+    expect(migrate({ links: [old()], taxman }).report).toMatchObject({ skipped: 0, skippedRefs: [] });
+    expect(migrate({ links: [null], taxman }).report)
+      .toMatchObject({ skipped: 4, skippedRefs: ['1847', '1850'], skippedUnnamed: 1 });
+  });
+
+  it('leaves decisions under a key without digits uncounted when every link row was readable', () => {
+    const { report } = migrate({ links: [old({ reference: '' })], taxman: state({ abc: [assign] }, { abc: mapping }) });
+    expect(report).toMatchObject({ skipped: 0, skippedUnnamed: 0 });
   });
 
   it('names a vakioviite once, in number order', () => {

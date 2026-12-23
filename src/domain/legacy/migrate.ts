@@ -60,6 +60,9 @@ class Skipped {
 }
 
 interface OldLinks {
+  /** Every row the old version showed, as it showed it. */
+  readonly shown: readonly SavedLink[];
+  /** Those of `shown` that can be stored. */
   readonly links: readonly SavedLink[];
   /** The references of all the rows, damaged ones included. */
   readonly known: ReadonlySet<string>;
@@ -68,31 +71,25 @@ interface OldLinks {
 }
 
 function readLinks(raw: unknown, newId: () => string, skipped: Skipped): OldLinks {
+  const shown: SavedLink[] = [];
   const links: SavedLink[] = [];
   const known = new Set<string>();
-  if (raw === undefined) return { links, known, allNamed: true };
+  if (raw === undefined) return { shown, links, known, allNamed: true };
   if (!Array.isArray(raw)) {
     skipped.add('');
-    return { links, known, allNamed: false };
+    return { shown, links, known, allNamed: false };
   }
   const unnamedBefore = skipped.unnamed;
   for (const item of raw as unknown[]) {
     const reference = isObj(item) ? item.reference : undefined;
-    if (typeof reference === 'string') known.add(normaliseRef(reference));
+    const ref = typeof reference === 'string' ? normaliseRef(reference) : '';
+    if (ref) known.add(ref);
     const link = normaliseSavedLink(item, newId)?.link;
-    if (!link || !Number.isSafeInteger(Math.round(link.amount * 100))) {
-      skipped.add(reference);
-      continue;
-    }
-    const savedAt = Math.trunc(link.savedAt);
-    links.push({
-      ...link,
-      savedAt: Number.isSafeInteger(savedAt) ? savedAt : 0,
-      // A save time outside the calendar gives a start that is no date.
-      start: isIsoDate(link.start) ? link.start : '',
-    });
+    if (link) shown.push(link);
+    if (link && Number.isSafeInteger(Math.round(link.amount * 100))) links.push(link);
+    else skipped.add(reference);
   }
-  return { links, known, allNamed: skipped.unnamed === unnamedBefore };
+  return { shown, links, known, allNamed: skipped.unnamed === unnamedBefore };
 }
 
 /** A new id that is not among `used`, and now is. */
@@ -105,26 +102,30 @@ function freshId(used: Set<string>, newId: () => string, wanted = ''): string {
 
 /**
  * A reference whose links have a due date becomes one event; the links of the others stay directly under it. The names,
- * dates and statuses are those the old version showed.
+ * dates and statuses are those the old version showed, so they come from all its rows, left out ones included.
  */
-function buildCatalogue(old: readonly SavedLink[], newId: () => string) {
+function buildCatalogue({ shown, links: movable }: OldLinks, newId: () => string) {
   const refs: StandardRef[] = [];
   const events: EventItem[] = [];
   const eventOfRef = new Map<string, EventItem>();
   const eventIds = new Set<string>();
   // `today` only decides what can be checked, which is not used here.
-  for (const group of groupEvents(old, '').events) {
+  for (const group of groupEvents(shown, '').events) {
     const { reference, name, start, due, status } = group;
     refs.push({ reference, name, archived: false });
     if (due === '') continue;
-    const event: EventItem = { id: freshId(eventIds, newId), reference, name, start, due, status };
+    // A save time or a typed value outside the calendar gives a start that is no date.
+    const event: EventItem = {
+      id: freshId(eventIds, newId), reference, name, start: isIsoDate(start) ? start : '', due, status,
+    };
     events.push(event);
     eventOfRef.set(reference, event);
   }
   refs.sort((a, b) => compareRefs(a.reference, b.reference));
 
   const linkIds = new Set<string>();
-  const links = old.map((l): LinkItem => {
+  const links = movable.map((l): LinkItem => {
+    const savedAt = Math.trunc(l.savedAt);
     const reference = normaliseRef(l.reference);
     const event = eventOfRef.get(reference);
     const ownName = l.event.trim();
@@ -139,7 +140,7 @@ function buildCatalogue(old: readonly SavedLink[], newId: () => string) {
       phone: l.phone,
       amountCents: Math.round(l.amount * 100),
       lock: l.lock,
-      savedAt: l.savedAt,
+      savedAt: Number.isSafeInteger(savedAt) ? savedAt : 0,
     };
   });
   links.sort((a, b) => b.savedAt - a.savedAt);
@@ -169,18 +170,21 @@ function readTaxman(
     if (record !== undefined) skipped.add('');
     return [];
   };
-  /** The event of the key's reference. Without one the rows are lost, except those today's app would remove too. */
+  /** Rows of a reference that no old link has are not counted as lost: today's app removes them too. */
+  const lose = (key: string, rows = 1): void => {
+    if (old.known.has(normaliseRef(key)) || !old.allNamed) skipped.add(key, rows);
+  };
+  /** The event of the key's reference; without one the rows are lost. */
   const eventFor = (key: string, rows: number): EventItem | undefined => {
-    const reference = normaliseRef(key);
-    const event = eventOfRef.get(reference);
-    if (!event && (old.known.has(reference) || !old.allNamed)) skipped.add(key, rows);
+    const event = eventOfRef.get(normaliseRef(key));
+    if (!event) lose(key, rows);
     return event;
   };
 
   for (const [key, list] of entries(raw.decisions)) {
     const kept = (Object.hasOwn(parsed.decisions, key) && parsed.decisions[key]) || [];
     // parseState drops what it cannot read without a word.
-    skipped.add(key, Array.isArray(list) ? list.length - kept.length : 1);
+    lose(key, Array.isArray(list) ? list.length - kept.length : 1);
     if (kept.length === 0) continue;
     const event = eventFor(key, kept.length);
     if (event) (decisions[event.id] ??= []).push(...kept);
@@ -188,7 +192,7 @@ function readTaxman(
   for (const [key] of entries(raw.mappings)) {
     const mapping = Object.hasOwn(parsed.mappings, key) ? parsed.mappings[key] : undefined;
     if (!mapping) {
-      skipped.add(key);
+      lose(key);
       continue;
     }
     const event = eventFor(key, 1);
@@ -208,7 +212,7 @@ export function migrateLegacy(raw: LegacyRaw, newId: () => string): { data: AppD
   const skipped = new Skipped();
   const settings = raw.settings === undefined ? null : readSettings(raw.settings);
   const old = readLinks(raw.links, newId, skipped);
-  const { refs, events, links, eventOfRef } = buildCatalogue(old.links, newId);
+  const { refs, events, links, eventOfRef } = buildCatalogue(old, newId);
   const taxman = readTaxman(raw.taxman, old, eventOfRef, skipped);
   return {
     data: { settings, refs, events, links, taxman, used: [] },

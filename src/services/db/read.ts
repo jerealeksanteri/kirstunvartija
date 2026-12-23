@@ -19,10 +19,11 @@ async function loadSettings(db: Db): Promise<Settings | null> {
   return settings;
 }
 
-/** The same JSON value, whatever the order of the keys. */
+/** The same JSON value, whatever the order of the keys. Only keys are compared: a value may not turn into a string. */
 const canonical = (value: unknown): string =>
   JSON.stringify(value, (_, v: unknown) =>
-    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
 
 function toDecision(row: Row): object {
   const raw = { type: row.type, paymentId: row.payment_id, registrantId: row.registrant_id, note: row.note };
