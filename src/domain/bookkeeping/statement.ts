@@ -1,4 +1,5 @@
 /** Parses an OP statement and recognises the MobilePay settlements on it. */
+import { texts } from '../../texts';
 import { matchColumns, type CsvTable } from './csv';
 import { referenceKey, salesPointFromReference, settlementDateFromReference, type BookkeepingSettings } from './settings';
 import { parseCents, parseDate } from './values';
@@ -46,7 +47,7 @@ export function parseStatement(fileName: string, table: CsvTable, s: Bookkeeping
     payer: cols.payer,
     reference: cols.reference,
   });
-  if (!match.ok) return { ok: false, error: `Tiliotteesta puuttuu sarake: ${match.missing.join(', ')}.` };
+  if (!match.ok) return { ok: false, error: texts.bookkeeping.errors.statementColumns(match.missing.join(', ')) };
   const { index } = match;
 
   const names = s.payerNames.map(normalisePayer).filter(Boolean);
@@ -58,12 +59,12 @@ export function parseStatement(fileName: string, table: CsvTable, s: Bookkeeping
     const rawDate = field(index.bookingDate);
     const bookingDate = parseDate(rawDate);
     if (!bookingDate) {
-      return { ok: false, error: `Tiliotteen sarakkeen "${cols.bookingDate}" arvoa "${rawDate}" ei voi lukea päivämääräksi (rivi ${rec.line}).` };
+      return { ok: false, error: texts.bookkeeping.errors.statementDate(cols.bookingDate, rawDate, rec.line) };
     }
     const rawAmount = field(index.amount);
     const amountCents = parseCents(rawAmount);
     if (amountCents === null) {
-      return { ok: false, error: `Tiliotteen sarakkeen "${cols.amount}" arvoa "${rawAmount}" ei voi lukea summaksi (rivi ${rec.line}).` };
+      return { ok: false, error: texts.bookkeeping.errors.statementAmount(cols.amount, rawAmount, rec.line) };
     }
 
     const reference = field(index.reference);

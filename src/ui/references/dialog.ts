@@ -1,6 +1,7 @@
 /** The window for adding a vakioviite, and for changing, archiving and deleting one. */
 import { deleteRef, saveRef, setArchived, type StandardRef } from '../../domain/catalogue';
 import type { AppStore } from '../../services/store';
+import { texts } from '../../texts';
 import { askConfirm } from '../confirm';
 import { byId, setFieldError } from '../dom';
 import { toast } from '../toast';
@@ -44,7 +45,10 @@ export function createReferenceDialog(store: AppStore): ReferenceDialog {
     if (!out.ok) return;
     const reference = out.reference ?? '';
     store.update(out.data);
-    if (archived !== null) toast(`${archived ? 'Arkistoitu' : 'Palautettu'}: ${reference} ${name.value.trim()}`, { tone: 'info' });
+    if (archived !== null) {
+      const { wasArchived, wasUnarchived } = texts.references.dialog;
+      toast((archived ? wasArchived : wasUnarchived)(`${reference} ${name.value.trim()}`), { tone: 'info' });
+    }
     finish(reference);
   }
 
@@ -58,11 +62,11 @@ export function createReferenceDialog(store: AppStore): ReferenceDialog {
       deleteError.textContent = refused.errors.reference ?? '';
       return;
     }
-    if (!(await askConfirm(`Poistetaanko vakioviite ${reference} ${oldName}? Tätä ei voi perua.`))) return;
+    if (!(await askConfirm(texts.references.dialog.deleteQuestion(`${reference} ${oldName}`)))) return;
     const out = deleteRef(store.data, reference);
     if (!out.ok || !store.data.refs.some((r) => r.reference === reference)) return;
     store.update(out.data);
-    toast(`Poistettu: ${reference} ${oldName}`, { tone: 'info' });
+    toast(texts.references.deleted(`${reference} ${oldName}`), { tone: 'info' });
     finish(reference);
   }
 
@@ -77,13 +81,14 @@ export function createReferenceDialog(store: AppStore): ReferenceDialog {
 
   return {
     open(o) {
+      const words = texts.references.dialog;
       editing = store.data.refs.find((r) => r.reference === o.reference) ?? null;
       onDone = o.onDone;
-      title.textContent = editing ? 'Muokkaa vakioviitettä' : 'Uusi vakioviite';
+      title.textContent = editing ? words.editTitle : words.newTitle;
       number.value = editing?.reference ?? '';
       name.value = editing?.name ?? '';
       manage.hidden = !editing;
-      archive.textContent = editing?.archived ? 'Palauta' : 'Arkistoi';
+      archive.textContent = editing?.archived ? words.unarchive : words.archive;
       showErrors({});
       dialog.showModal();
     },

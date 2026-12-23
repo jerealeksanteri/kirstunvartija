@@ -3,6 +3,7 @@ import { formatDate, formatEuro } from '../domain/format';
 import type { DraftValidation, PaymentDraft } from '../domain/payment';
 import { normaliseReference } from '../domain/reference';
 import { qrSvg } from '../services/qr';
+import { texts } from '../texts';
 import { byId, setEnabled } from './dom';
 
 export interface SummaryView {
@@ -34,10 +35,11 @@ export function createSummary(): SummaryView {
 
   return {
     render(draft, v) {
+      const words = texts.links.summary;
       const p = v.payment;
       const hasErrors = Object.keys(v.errors).length > 0;
 
-      status.textContent = hasErrors ? 'Tarkista tiedot' : p ? 'Valmis' : 'Keskeneräinen';
+      status.textContent = hasErrors ? words.check : p ? words.ready : words.incomplete;
       status.dataset.tone = hasErrors ? 'danger' : p ? 'success' : 'neutral';
 
       const parsed = parseAmount(draft.amount);
@@ -47,7 +49,7 @@ export function createSummary(): SummaryView {
       setValue(reference, ref);
       setValue(dueEl, formatDate(draft.due));
       setValue(number, draft.phone.trim());
-      setValue(lockEl, ref ? (draft.lock ? 'Lukittu' : 'Ei lukittu') : '');
+      setValue(lockEl, ref ? (draft.lock ? words.locked : words.notLocked) : '');
 
       for (const a of actions) setEnabled(a, p !== null);
       testLink.href = p ? p.url : '#';
@@ -56,7 +58,7 @@ export function createSummary(): SummaryView {
         link.textContent = p.url;
         link.dataset.empty = 'false';
       } else {
-        link.textContent = hasErrors ? 'Korjaa punaisella merkityt kentät.' : 'Valitse myyntipaikka ja maksun kohde ja syötä summa.';
+        link.textContent = hasErrors ? words.fixFields : words.fillIn;
         link.dataset.empty = 'true';
       }
 
@@ -66,7 +68,7 @@ export function createSummary(): SummaryView {
       lastQrUrl = url;
       if (!p) {
         qr.dataset.empty = 'true';
-        qr.innerHTML = '<span class="qr__placeholder">QR-koodi syntyy, kun tiedot ovat valmiit.</span>';
+        qr.innerHTML = `<span class="qr__placeholder">${words.qrEmpty}</span>`;
         return;
       }
       try {
@@ -74,10 +76,10 @@ export function createSummary(): SummaryView {
         qr.dataset.empty = 'false';
         const svg = qr.querySelector('svg');
         svg?.setAttribute('role', 'img');
-        svg?.setAttribute('aria-label', 'QR-koodi maksulinkkiin');
+        svg?.setAttribute('aria-label', words.qrLabel);
       } catch {
         qr.dataset.empty = 'true';
-        qr.innerHTML = '<span class="qr__placeholder">QR-koodia ei voitu luoda.</span>';
+        qr.innerHTML = `<span class="qr__placeholder">${words.qrFailed}</span>`;
       }
     },
   };

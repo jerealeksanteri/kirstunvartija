@@ -2,6 +2,7 @@
  * Maksuvalvonta: reads the payment files, builds the registrants of each selected event and matches the payments to
  * them. File contents stay in memory.
  */
+import { texts } from '../../texts';
 import type { InputFile } from '../bookkeeping';
 import type { BookkeepingSettings } from '../bookkeeping/settings';
 import { eventTitle, type EventItem } from '../catalogue';
@@ -53,24 +54,19 @@ export interface TaxmanRun {
   readonly match: MatchResult | null;
 }
 
-const NO_FILE = 'Lisää MobilePayn raportti tai OP:n tiliote.';
-const NO_STATEMENT =
-  'Tilisiirtoja ei tarkistettu, koska OP:n tiliotetta ei ole lisätty. Tilisiirrolla maksaneet näkyvät maksamattomina.';
-const NO_REPORT = 'MobilePay-maksuja ei tarkistettu, koska MobilePayn raporttia ei ole lisätty.';
-const NO_REGISTRATIONS = 'Lisää tapahtuman ilmoittautumiset.';
-
 export function runTaxman(input: TaxmanInput): TaxmanRun {
+  const words = texts.taxman.notices;
   const range = downloadRange(input.selected, input.today);
   const read = readPaymentFiles(input.paymentFiles, input.bookkeeping, input.taxman, range);
   const base = { range, files: read.files, duplicates: read.duplicates };
 
   if (!read.hasStatement && !read.hasReport) {
-    return { ...base, notices: [NO_FILE], match: null };
+    return { ...base, notices: [words.noFile], match: null };
   }
 
   const events = input.selected.map((event) => {
     const reg = input.registrations[event.id];
-    if (!reg) return { event, registrants: null, notReadyReason: NO_REGISTRATIONS };
+    if (!reg) return { event, registrants: null, notReadyReason: texts.taxman.registrations.missing };
     if (!reg.table.ok) return { event, registrants: null, notReadyReason: reg.table.error };
     const built = buildRegistrants(reg.table.sheet, reg.mapping, event);
     if (!built.ready) return { event, registrants: null, notReadyReason: built.reason };
@@ -94,18 +90,14 @@ export function runTaxman(input: TaxmanInput): TaxmanRun {
         });
 
   const notices: string[] = [];
-  if (!read.hasStatement) notices.push(NO_STATEMENT);
-  if (!read.hasReport) notices.push(NO_REPORT);
-  if (read.unknownTypeRows > 0) notices.push(`Raportissa on ${read.unknownTypeRows} riviä tuntematonta tyyppiä, joita ei tarkistettu.`);
-  if (match && match.otherEventPayments > 0) {
-    notices.push(`${match.otherEventPayments} maksua kuuluu tapahtumiin tai vakioviitteisiin, joita ei valittu.`);
-  }
-  if (match && match.notReadyPayments > 0) {
-    notices.push(`${match.notReadyPayments} maksua kuuluu valittuihin tapahtumiin, joiden ilmoittautumiset puuttuvat tai ovat kesken.`);
-  }
+  if (!read.hasStatement) notices.push(words.noStatement);
+  if (!read.hasReport) notices.push(words.noReport);
+  if (read.unknownTypeRows > 0) notices.push(words.unknownTypes(read.unknownTypeRows));
+  if (match && match.otherEventPayments > 0) notices.push(words.otherEvents(match.otherEventPayments));
+  if (match && match.notReadyPayments > 0) notices.push(words.notReady(match.notReadyPayments));
   if (match && match.used.count > 0) {
     const names = match.used.eventIds.flatMap((id) => input.allEvents.filter((e) => e.id === id)).map((e) => eventTitle(e, input.allEvents));
-    notices.push(`${match.used.count} maksua on jo käytetty tarkistetuissa tapahtumissa: ${names.join(', ')}.`);
+    notices.push(words.used(match.used.count, names.join(', ')));
   }
 
   return { ...base, notices, match };

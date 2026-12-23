@@ -4,6 +4,8 @@
  * e.g. 1821, 1834, 1847. 4–20 digits in total; spaces are ignored.
  */
 
+import { texts } from '../texts';
+
 /** Removes grouping spaces: "18 34" → "1834". */
 export function normaliseReference(raw: string): string {
   return raw.replace(/\s/g, '');
@@ -34,16 +36,14 @@ export type ReferenceCheck =
  * reference with the same running number and the correct check digit.
  */
 export function checkReference(raw: string): ReferenceCheck {
+  const words = texts.references.errors;
   const v = normaliseReference(raw);
   if (!v) return { ok: true, value: '' };
-  if (!/^\d+$/.test(v)) return { ok: false, error: 'Vakioviite on numero, esim. 1834.' };
-  if (v.length < 4 || v.length > 20) return { ok: false, error: 'Viitenumerossa on 4–20 numeroa.' };
+  if (!/^\d+$/.test(v)) return { ok: false, error: words.notNumber };
+  if (v.length < 4 || v.length > 20) return { ok: false, error: words.length };
   if (!isReference(v)) {
     const body = v.slice(0, -1);
-    return {
-      ok: false,
-      error: `Tarkistenumero ei täsmää – tarkista viite kirjanpidosta. Tarkoititko ${body}${checkDigit(body)}?`,
-    };
+    return { ok: false, error: words.checkDigit(`${body}${checkDigit(body)}`) };
   }
   return { ok: true, value: v };
 }

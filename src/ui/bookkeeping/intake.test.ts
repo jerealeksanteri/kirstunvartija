@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createIntake, type Entry } from './intake';
 
 const entry = (name: string, kind: Entry['kind'] = 'report'): Entry => ({ name, kind, bytes: new Uint8Array() });
@@ -97,5 +97,60 @@ describe('createIntake', () => {
     await Promise.all([none, next]);
     expect(t.names()).toEqual(['a']);
     expect(t.updates).toEqual([['a']]);
+  });
+
+  describe('hasFiles', () => {
+    /** Adds a batch that is read until `end` or `fail` is called. */
+    function slow(t: ReturnType<typeof setup>) {
+      let end!: (batch: readonly Entry[]) => void;
+      let fail!: (error: Error) => void;
+      const read = new Promise<readonly Entry[]>((resolve, reject) => {
+        end = resolve;
+        fail = reject;
+      });
+      return { done: t.intake.add(() => read), end, fail };
+    }
+
+    it('counts files that are still being read or waiting for their turn', async () => {
+      const t = setup();
+      expect(t.intake.hasFiles()).toBe(false);
+      const first = slow(t);
+      const second = slow(t);
+      expect(t.intake.hasFiles()).toBe(true);
+      first.end([]);
+      await first.done;
+      expect(t.intake.hasFiles()).toBe(true);
+      second.end([entry('a')]);
+      await second.done;
+      expect(t.intake.hasFiles()).toBe(true);
+      t.intake.remove('a');
+      expect(t.intake.hasFiles()).toBe(false);
+    });
+
+    it('does not count files that could not be read', async () => {
+      const t = setup();
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const files = slow(t);
+      files.fail(new Error('gone'));
+      await files.done;
+      expect(logged).toHaveBeenCalledOnce();
+      logged.mockRestore();
+      expect(t.intake.hasFiles()).toBe(false);
+    });
+
+    it('does not count files whose reading was dropped, and their end does not hide newer ones', async () => {
+      const t = setup();
+      const old = slow(t);
+      await settle();
+      t.intake.clear();
+      expect(t.intake.hasFiles()).toBe(false);
+      const newer = slow(t);
+      old.end([entry('old')]);
+      await old.done;
+      expect(t.intake.hasFiles()).toBe(true);
+      newer.end([]);
+      await newer.done;
+      expect(t.intake.hasFiles()).toBe(false);
+    });
   });
 });

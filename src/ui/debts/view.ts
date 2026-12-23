@@ -11,12 +11,13 @@ import { toIsoDate } from '../../domain/format';
 import { bccLine } from '../../domain/taxman/messages';
 import { copyText } from '../../services/clipboard';
 import type { AppStore } from '../../services/store';
+import { texts } from '../../texts';
 import { askConfirm, type Tick } from '../confirm';
 import { byId, el, icon, setEnabled, setFieldError } from '../dom';
 import { openInline } from '../inline';
 import { messageTemplates } from '../taxman/copy';
 import { toast } from '../toast';
-import { closeQuestion, CONTACT_LABELS, contactText, debtMessage, euros, historyLine, shownName, stillOpen, totalLine } from './rows';
+import { closeQuestion, contactText, debtMessage, euros, historyLine, shownName, stillOpen, totalLine } from './rows';
 
 export interface DebtsView {
   /** Goes to the case `debtId`; an unknown one is ignored. */
@@ -26,16 +27,7 @@ export interface DebtsView {
 
 type MessageType = 'reminder' | 'collection';
 
-const EMPTY = 'Ei avoimia perintätapauksia. Siirrä maksamaton ilmoittautunut perintään Maksuvalvonnan tuloksista.';
-const RESOLVE_LABEL = 'Merkitse myös selvitetyksi Maksuvalvonnassa';
-const RESOLVE_HINT =
-  'Henkilö ei silloin palaa maksamattomiin. Maksuvalvonta säilyttää hänen tunnisteensa, yleensä sähköpostin, joskus nimen, ' +
-  'kunnes tapahtuma merkitään tarkistetuksi.';
-const CLOSED: Record<CloseReason, string> = {
-  paid: 'Merkitty maksetuksi. Tiedot poistettu.',
-  waived: 'Saatavasta luovuttu. Tiedot poistettu.',
-};
-const GROUPS = [{ key: 'waiting', title: 'Odottaa maksua' }, { key: 'none', title: 'Ei yhteyttä' }] as const;
+const GROUPS = ['waiting', 'none'] as const;
 
 const today = () => toIsoDate(new Date());
 const priv = (text: string, className = '') => el('span', { className: `bk-private ${className}`.trim(), text });
@@ -47,7 +39,7 @@ function button(label: string, kind: 'primary' | 'secondary' | 'ghost', action: 
 }
 
 function select(options: readonly ContactType[], value: ContactType): { node: HTMLElement; input: HTMLSelectElement } {
-  const input = el('select', { className: 'input' }, options.map((o) => el('option', { text: CONTACT_LABELS[o], attrs: { value: o } })));
+  const input = el('select', { className: 'input' }, options.map((o) => el('option', { text: texts.debts.contactTypes[o], attrs: { value: o } })));
   input.value = value;
   return { node: el('div', { className: 'select' }, [input, icon('chevron', 'icon select__chevron')]), input };
 }
@@ -71,8 +63,8 @@ function inlineForm(label: string, fields: HTMLElement[], close: () => void, onS
   const form = el('form', { className: 'tx-inline dt-form', attrs: { novalidate: '', 'aria-label': label } }, [
     ...fields,
     el('div', { className: 'dt-form__buttons' }, [
-      el('button', { className: 'btn btn--primary btn--sm', text: 'Tallenna', attrs: { type: 'submit' } }),
-      button('Peruuta', 'ghost', 'cancel', close),
+      el('button', { className: 'btn btn--primary btn--sm', text: texts.common.save, attrs: { type: 'submit' } }),
+      button(texts.common.cancel, 'ghost', 'cancel', close),
     ]),
   ]);
   form.addEventListener('submit', (e) => {
@@ -87,19 +79,20 @@ function inlineForm(label: string, fields: HTMLElement[], close: () => void, onS
 
 function copy(text: string, done: string): void {
   if (text === '') {
-    toast('Ei kopioitavaa.', { tone: 'info' });
+    toast(texts.common.nothingToCopy, { tone: 'info' });
     return;
   }
-  void copyText(text).then((ok) => (ok ? toast(done) : toast('Kopiointi ei onnistunut.', { tone: 'error' })));
+  void copyText(text).then((ok) => (ok ? toast(done) : toast(texts.common.copyFailed, { tone: 'error' })));
 }
 
-function copyButton(what: string, text: string): HTMLButtonElement {
+/** `key` tells the button apart within the row; `label` is for screen readers. */
+function copyButton(key: 'name' | 'amount' | 'reference', label: string, text: string): HTMLButtonElement {
   const b = el('button', {
     className: 'btn btn--ghost btn--icon bk-copy',
-    attrs: { type: 'button', 'aria-label': `Kopioi ${what}: ${text}`, title: 'Kopioi' },
-    dataset: { action: `copy-${what}` },
+    attrs: { type: 'button', 'aria-label': label, title: texts.common.copy },
+    dataset: { action: `copy-${key}` },
   }, [icon('copy')]);
-  b.addEventListener('click', () => copy(text, 'Kopioitu'));
+  b.addEventListener('click', () => copy(text, texts.common.copied));
   return b;
 }
 
@@ -172,7 +165,7 @@ export function createDebtsView(deps: {
     const error = errorOf(date, `dt-date-${key}`);
     const way = select(['reminder', 'collection', 'other'], type);
     way.input.id = `dt-type-${key}`;
-    const node = inlineForm(label, [field('Päivä', date, error), field('Tapa', way.input)], close, () => {
+    const node = inlineForm(label, [field(texts.debts.form.date, date, error), field(texts.debts.form.type, way.input)], close, () => {
       const problem = checkContactDate(date.value, today());
       setFieldError(date, error, problem ?? undefined);
       if (problem) {
@@ -192,8 +185,8 @@ export function createDebtsView(deps: {
     const error = errorOf(amount, `dt-amount-${debt.id}`);
     const note = el('input', { className: 'input bk-private', attrs: { type: 'text', autocomplete: 'off', id: `dt-note-${debt.id}` } });
     note.value = debt.note;
-    const fields = [field('Summa (€)', amount, error), field('Huomautus', note)];
-    const node = inlineForm(`Muokkaa: ${shownName(debt)}`, fields, close, () => {
+    const fields = [field(texts.debts.form.amount, amount, error), field(texts.debts.form.note, note)];
+    const node = inlineForm(texts.debts.row.editOf(shownName(debt)), fields, close, () => {
       const out = editDebt(store.data, debt.id, { amount: amount.value, note: note.value });
       setFieldError(amount, error, out.ok ? undefined : out.errors.amount);
       if (!out.ok) {
@@ -210,10 +203,11 @@ export function createDebtsView(deps: {
   async function closeCase(id: string, reason: CloseReason): Promise<void> {
     const row = find(id);
     if (!row) return;
+    const words = texts.debts.close;
     // The mark is offered only when the open registration file shows whose the case is.
     const registrant = deps.registrantOf(row.debt);
     const tick: Tick | undefined = registrant !== null && canResolve(store.data, row.debt.eventId, registrant)
-      ? { label: RESOLVE_LABEL, hint: RESOLVE_HINT, value: reason === 'waived' }
+      ? { label: words.resolve, hint: words.resolveHint, value: reason === 'waived' }
       : undefined;
     if (!(await askConfirm(closeQuestion(reason, row), tick)) || !active) return;
     const debt = store.data.debts.find((d) => d.id === id);
@@ -221,7 +215,7 @@ export function createDebtsView(deps: {
     const before = rows().map((r) => r.debt.id);
     const at = before.indexOf(id);
     store.update(closeDebt(store.data, id, reason, tick?.value ? deps.registrantOf(debt) : null));
-    toast(CLOSED[reason]);
+    toast(reason === 'paid' ? words.paidDone : words.waivedDone);
     const next = [...before.slice(at + 1), ...before.slice(0, at).reverse()].find((other) => find(other));
     if (next === undefined) title.focus();
     else focusRow(next, null);
@@ -231,7 +225,7 @@ export function createDebtsView(deps: {
   async function deleteContact(id: string, index: number): Promise<void> {
     const contact = find(id)?.debt.contacts[index];
     if (!contact) return;
-    if (!(await askConfirm(`Poistetaanko yhteydenotto ${contactText(contact)}?`)) || !active) return;
+    if (!(await askConfirm(texts.debts.contact.removeQuestion(contactText(contact)))) || !active) return;
     if (find(id)?.debt.contacts[index] !== contact) return;
     store.update(removeContact(store.data, id, index));
     // The next one on the page is the one before it in time.
@@ -241,12 +235,12 @@ export function createDebtsView(deps: {
   /* ---------- Selection ---------- */
   const count = el('p', { className: 'dt-tools__count' });
   const missing = el('p', { className: 'bk-hint' });
-  const bcc = button('Kopioi sähköpostit (BCC)', 'secondary', 'bcc', () =>
-    copy(bccLine(chosen().map((d) => d.email)), 'Sähköpostit kopioitu'));
-  const contact = button('Merkitse yhteydenotto…', 'secondary', 'contact', () =>
+  const bcc = button(texts.taxman.messages.copyEmails, 'secondary', 'bcc', () =>
+    copy(bccLine(chosen().map((d) => d.email)), texts.taxman.messages.emailsCopied));
+  const contact = button(texts.debts.contact.record, 'secondary', 'contact', () =>
     openInline(toolBox, contact, (close) =>
-      contactForm('selected', 'Merkitse yhteydenotto valituille', 'reminder', () => [...selected], close), render),
-  'Merkitse yhteydenotto valituille');
+      contactForm('selected', texts.debts.contact.recordSelected, 'reminder', () => [...selected], close), render),
+  texts.debts.contact.recordSelected);
   const toolBox = el('div', { className: 'dt-actions' });
   tools.append(count, toolBox, missing);
 
@@ -254,9 +248,9 @@ export function createDebtsView(deps: {
     const people = chosen();
     const without = people.filter((d) => d.email === '');
     tools.hidden = rows().length === 0;
-    count.textContent = `Valitut (${people.length})`;
+    count.textContent = texts.debts.selected(people.length);
     missing.replaceChildren(...(without.length > 0
-      ? [`${without.length} valitulla ei ole sähköpostia: `, priv(without.map(shownName).join(', '))]
+      ? [`${texts.debts.selectedWithoutEmail(without.length)} `, priv(without.map(shownName).join(', '))]
       : []));
     // A form for the selected ones has nobody left to be about.
     if (people.length === 0) toolBox.replaceChildren(bcc, contact);
@@ -267,7 +261,7 @@ export function createDebtsView(deps: {
     for (const box of list.querySelectorAll<HTMLInputElement>('input[data-action="select"]')) {
       box.checked = selected.has(box.closest<HTMLElement>('[data-debt]')!.dataset.debt!);
     }
-    for (const { key } of GROUPS) {
+    for (const key of GROUPS) {
       const all = list.querySelector<HTMLInputElement>(`input[data-action="all-${key}"]`);
       if (!all) continue;
       const ticked = groups[key].filter((r) => selected.has(r.debt.id)).length;
@@ -293,31 +287,32 @@ export function createDebtsView(deps: {
   function messageButtons(debt: Debt): HTMLElement {
     const { id } = debt;
     const way = select(['reminder', 'collection'], messageOf(debt));
-    way.input.setAttribute('aria-label', `Viesti: ${shownName(debt)}`);
+    way.input.setAttribute('aria-label', texts.debts.row.messageOf(shownName(debt)));
     way.input.dataset.action = 'message';
     way.input.addEventListener('change', () => messages.set(id, way.input.value as MessageType));
-    const copyMessage = button('Kopioi viesti', 'secondary', 'copy-message', () => {
+    const copyMessage = button(texts.taxman.messages.copy, 'secondary', 'copy-message', () => {
       const row = find(id);
-      if (row) copy(debtMessage(row, messageTemplates(store.data.settings!), way.input.value as MessageType), 'Viesti kopioitu');
-    }, `Kopioi viesti: ${shownName(debt)}`);
+      if (row) copy(debtMessage(row, messageTemplates(store.data.settings!), way.input.value as MessageType), texts.taxman.messages.copied);
+    }, texts.taxman.messages.copyOf(shownName(debt)));
     return el('div', { className: 'dt-message' }, [way.node, copyMessage]);
   }
 
   function actions(debt: Debt): HTMLElement {
     const { id } = debt;
     const who = shownName(debt);
+    const words = texts.debts;
     const box = el('div', { className: 'dt-actions bk-noprint' });
-    const contacted = button('Merkitse yhteydenotto…', 'secondary', 'contact', () =>
-      openInline(box, contacted, (close) => contactForm(id, `Merkitse yhteydenotto: ${who}`, messageOf(debt), () => [id], close), render),
-    `Merkitse yhteydenotto: ${who}`);
-    const edit = button('Muokkaa', 'ghost', 'edit', () =>
-      openInline(box, edit, (close) => editForm(debt, close), render), `Muokkaa: ${who}`);
+    const contacted = button(words.contact.record, 'secondary', 'contact', () =>
+      openInline(box, contacted, (close) => contactForm(id, words.contact.recordOf(who), messageOf(debt), () => [id], close), render),
+    words.contact.recordOf(who));
+    const edit = button(texts.common.edit, 'ghost', 'edit', () =>
+      openInline(box, edit, (close) => editForm(debt, close), render), words.row.editOf(who));
     box.append(
-      button('Merkitse maksetuksi', 'secondary', 'paid', () => void closeCase(id, 'paid'), `Merkitse maksetuksi: ${who}`),
+      button(words.close.paid, 'secondary', 'paid', () => void closeCase(id, 'paid'), words.close.paidOf(who)),
       contacted,
       messageButtons(debt),
       edit,
-      button('Luovu saatavasta', 'ghost', 'waived', () => void closeCase(id, 'waived'), `Luovu saatavasta: ${who}`),
+      button(words.close.waived, 'ghost', 'waived', () => void closeCase(id, 'waived'), words.close.waivedOf(who)),
     );
     return box;
   }
@@ -325,7 +320,7 @@ export function createDebtsView(deps: {
   function history(debt: Debt): HTMLElement | null {
     if (debt.contacts.length === 0) return null;
     const items = debt.contacts.map((c, i) =>
-      el('li', {}, [contactText(c), button('Poista', 'ghost', `contact-${i}`, () => void deleteContact(debt.id, i), `Poista yhteydenotto: ${contactText(c)}`)]));
+      el('li', {}, [contactText(c), button(texts.common.remove, 'ghost', `contact-${i}`, () => void deleteContact(debt.id, i), texts.debts.contact.removeOf(contactText(c)))]));
     const details = el('details', { className: 'dt-history' }, [
       el('summary', { text: historyLine(debt), dataset: { action: 'history' } }),
       el('ul', {}, items.reverse()),
@@ -339,24 +334,30 @@ export function createDebtsView(deps: {
   }
 
   function rowItem({ debt, event, others }: DebtRow, form: HTMLElement | undefined): HTMLElement {
+    const words = texts.debts.row;
+    const amount = centsForClipboard(debt.amountCents);
     return el('li', { className: 'dt-row', dataset: { debt: debt.id } }, [
       el('div', { className: 'dt-row__head' }, [
         el('div', { className: 'dt-row__name' }, [
           el('label', {}, [tickBox('select', () => [debt.id]), priv(shownName(debt))]),
-          debt.name !== '' && copyButton('nimi', debt.name),
+          debt.name !== '' && copyButton('name', words.copyName(debt.name), debt.name),
         ]),
-        priv(debt.email || 'Ei sähköpostia', 'dt-row__email'),
-        el('span', { className: 'bk-amount dt-row__amount' }, [euros(debt.amountCents), copyButton('summa', centsForClipboard(debt.amountCents))]),
+        priv(debt.email || words.noEmail, 'dt-row__email'),
+        el('span', { className: 'bk-amount dt-row__amount' }, [euros(debt.amountCents), copyButton('amount', words.copyAmount(amount), amount)]),
       ]),
-      el('p', { className: 'bk-amount dt-row__event' }, [`${event.title} · viite ${event.reference}`, copyButton('viite', event.reference)]),
+      el('p', { className: 'bk-amount dt-row__event' }, [
+        words.event(event.title, event.reference),
+        copyButton('reference', words.copyReference(event.reference), event.reference),
+      ]),
       history(debt),
-      debt.note !== '' && el('p', { className: 'dt-row__note bk-private', text: `”${debt.note}”` }),
-      others.length > 0 && el('p', { className: 'bk-hint', text: `Toinen avoin tapaus: ${others.join(', ')}` }),
+      debt.note !== '' && el('p', { className: 'dt-row__note bk-private', text: texts.common.quoted(debt.note) }),
+      others.length > 0 && el('p', { className: 'bk-hint', text: words.others(others.join(', ')) }),
       form ?? actions(debt),
     ]);
   }
 
-  function groupPanel(key: 'waiting' | 'none', heading: string, forms: ReadonlyMap<string, HTMLElement>): HTMLElement | false {
+  function groupPanel(key: 'waiting' | 'none', forms: ReadonlyMap<string, HTMLElement>): HTMLElement | false {
+    const heading = texts.debts.groups[key];
     const people = groups[key];
     if (people.length === 0) return false;
     const id = `dt-${key}-title`;
@@ -364,8 +365,8 @@ export function createDebtsView(deps: {
       el('div', { className: 'panel__head' }, [
         el('h2', { text: `${heading} (${people.length})`, attrs: { id } }),
         el('label', { className: 'dt-all bk-noprint' }, [
-          tickBox(`all-${key}`, () => groups[key].map((r) => r.debt.id), `Valitse kaikki: ${heading}`),
-          'Valitse kaikki',
+          tickBox(`all-${key}`, () => groups[key].map((r) => r.debt.id), texts.debts.selectAllOf(heading)),
+          texts.debts.selectAll,
         ]),
       ]),
       el('ul', { className: 'dt-rows' }, people.map((r) => rowItem(r, forms.get(r.debt.id)))),
@@ -381,8 +382,8 @@ export function createDebtsView(deps: {
     const forms = new Map([...list.querySelectorAll('.dt-form')].map((form) =>
       [form.closest<HTMLElement>('[data-debt]')!.dataset.debt!, form.closest<HTMLElement>('.dt-actions')!]));
     keepFocus(() => {
-      const panels = GROUPS.map(({ key, title: heading }) => groupPanel(key, heading, forms)).filter((p) => p !== false);
-      list.replaceChildren(...(panels.length > 0 ? panels : [el('p', { className: 'panel dt-empty', text: EMPTY })]));
+      const panels = GROUPS.map((key) => groupPanel(key, forms)).filter((p) => p !== false);
+      list.replaceChildren(...(panels.length > 0 ? panels : [el('p', { className: 'panel dt-empty', text: texts.debts.empty })]));
       showSelection();
     });
   }

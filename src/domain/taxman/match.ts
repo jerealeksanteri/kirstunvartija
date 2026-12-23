@@ -1,4 +1,5 @@
 /** Decides which registrant each payment belongs to, and checks the amounts. Spec §4 "Täsmäytys". */
+import { texts } from '../../texts';
 import { formatCents } from '../bookkeeping/values';
 import { compareEvents, eventTitle, type EventItem } from '../catalogue';
 import type { UsedPayment } from '../data';
@@ -17,7 +18,7 @@ export interface RegistrantResult {
   readonly payments: readonly { readonly payment: TaxPayment; readonly how: 'auto' | 'decision' }[];
   readonly paidCents: number;
   readonly status: RegistrantStatus;
-  /** The Finnish amount message from §4 "Summan tarkistus". */
+  /** The amount message from §4 "Summan tarkistus". */
   readonly message: string | null;
   /** resolveRegistrant note */
   readonly note: string | null;
@@ -135,8 +136,6 @@ export interface DecisionConflict {
   readonly winner: string;
 }
 
-const TIE = 'Kaksi yhtä hyvää vaihtoehtoa.';
-
 const euros = (cents: number) => `${formatCents(cents)} €`;
 
 export function amountStatus(
@@ -144,6 +143,7 @@ export function amountStatus(
   payments: readonly number[],
   prices: readonly number[],
 ): { status: RegistrantStatus; message: string | null } {
+  const words = texts.taxman.amounts;
   const sum = payments.reduce((a, b) => a + b, 0);
   // Nothing expected and nothing (net) paid: there is nothing to chase.
   if (expected === 0 && sum === 0) return { status: 'paid', message: null };
@@ -151,18 +151,18 @@ export function amountStatus(
   if (expected === null) return { status: 'unchecked', message: null };
   if (sum === expected) return { status: 'paid', message: null };
   if (sum > 0 && sum < expected) {
-    return { status: 'short', message: `Maksettu ${euros(sum)} / odotettu ${euros(expected)} – puuttuu ${euros(expected - sum)}.` };
+    return { status: 'short', message: words.short(euros(sum), euros(expected), euros(expected - sum)) };
   }
   if (sum <= 0) return { status: 'unpaid', message: null };
   const positive = payments.filter((c) => c > 0);
   if (positive.length >= 2 && expected > 0 && sum % expected === 0) {
-    return { status: 'double', message: 'Maksettu kahdesti – palauta ylimääräinen maksu.' };
+    return { status: 'double', message: words.double };
   }
   const single = positive.length === 1 ? positive[0]! : null;
   if (single !== null && prices.some((p) => p > 0 && single % p === 0 && single / p >= 2)) {
-    return { status: 'multiple', message: `Maksu on ${euros(single)} – maksoiko useammasta lipusta?` };
+    return { status: 'multiple', message: words.multiple(euros(single)) };
   }
-  return { status: 'over', message: `Maksettu ${euros(sum)}, odotettu ${euros(expected)}.` };
+  return { status: 'over', message: words.over(euros(sum), euros(expected)) };
 }
 
 const cmpStr = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -298,7 +298,7 @@ function assign(work: EventWork, candidates: readonly Candidate[], gateOf: (p: T
     const linked = work.linkedElsewhere.get(c.payment.id) ?? null;
     if (pick === null) {
       work.suggestions.push({
-        payment: c.payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: linked ?? c.cross?.reason ?? TIE, crossFrom: c.cross?.from ?? null,
+        payment: c.payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: linked ?? c.cross?.reason ?? texts.taxman.reasons.tie, crossFrom: c.cross?.from ?? null,
       });
     } else if (
       best === 'certain' && unique && c.cross === null && gate === null && linked === null &&
@@ -327,7 +327,7 @@ function suggestToUnpaid(work: EventWork, payment: TaxPayment, cross: Cross | nu
   const reason = work.linkedElsewhere.get(payment.id) ?? cross?.reason ?? null;
   work.suggestions.push(
     pick === null
-      ? { payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: reason ?? TIE, crossFrom: cross?.from ?? null }
+      ? { payment, tier: best, candidates: pool.map((r) => r.id).sort(cmpStr), reason: reason ?? texts.taxman.reasons.tie, crossFrom: cross?.from ?? null }
       : { payment, tier: best, candidates: [pick.id], reason, crossFrom: cross?.from ?? null },
   );
   return true;
@@ -342,7 +342,7 @@ function crossTargets(own: EventWork, works: readonly EventWork[], payment: TaxP
 }
 
 /** The reason to show for a payment that came during `own` but is suggested to another event of the same reference. */
-const duringReason = (own: EventItem, all: readonly EventItem[]) => `Maksu tuli tapahtuman ${eventTitle(own, all)} aikana.`;
+const duringReason = (own: EventItem, all: readonly EventItem[]) => texts.taxman.reasons.during(eventTitle(own, all));
 
 /**
  * The ready events of the same reference as `own` where the payer matches at least likely, for a payment whose own
@@ -431,7 +431,7 @@ function linkedElsewhere(
   const out = new Map<string, string>();
   for (const [paymentId, ids] of decided) {
     const other = others.find((e) => ids.has(e.id));
-    if (other) out.set(paymentId, `Maksu on jo liitetty tapahtumaan ${eventTitle(other, all)}.`);
+    if (other) out.set(paymentId, texts.taxman.reasons.linked(eventTitle(other, all)));
   }
   return out;
 }
@@ -638,7 +638,7 @@ export function matchEvents(input: MatchInput): MatchResult {
       for (const y of targets) {
         const reason = y.event.reference === own.event.reference
           ? duringReason(own.event, input.allEvents)
-          : `Maksussa on tapahtuman ${eventTitle(own.event, input.allEvents)} viite.`;
+          : texts.taxman.reasons.otherReference(eventTitle(own.event, input.allEvents));
         candidates.get(y)!.push({ payment, cross: { from: own.event.id, reason } });
       }
     }

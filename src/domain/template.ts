@@ -18,22 +18,30 @@
  * A line whose placeholder has no value (e.g. no due date) is left out.
  */
 
+import { texts } from '../texts';
+
 export const PLACEHOLDER_KEYS = ['tapahtuma', 'summa', 'erapaiva', 'viite', 'linkki', 'saaja', 'tilinumero', 'bic'] as const;
 export type PlaceholderKey = (typeof PLACEHOLDER_KEYS)[number];
 export type TemplateValues = Readonly<Record<PlaceholderKey, string>>;
 
-/** Insertable placeholders for the editor's quick-insert chips. */
-export const PLACEHOLDER_CHIPS: readonly { readonly insert: string; readonly label: string }[] = [
-  { insert: '{tapahtuma}', label: 'Tapahtuma' },
-  { insert: '{summa}', label: 'Summa' },
-  { insert: '{erapaiva}', label: 'Eräpäivä' },
-  { insert: '{viite}', label: 'Viite' },
-  { insert: '{painike: Maksa MobilePaylla}', label: 'Maksupainike' },
-  { insert: '{linkki}', label: 'Maksulinkki' },
-  { insert: '{saaja}', label: 'Saaja' },
-  { insert: '{tilinumero}', label: 'Tilinumero' },
-  { insert: '{bic}', label: 'BIC' },
-];
+/** What the editor's quick-insert chips put in the template, by the name of the chip's label. The same in every language. */
+const CHIPS = {
+  tapahtuma: '{tapahtuma}',
+  summa: '{summa}',
+  erapaiva: '{erapaiva}',
+  viite: '{viite}',
+  painike: '{painike: Maksa MobilePaylla}',
+  linkki: '{linkki}',
+  saaja: '{saaja}',
+  tilinumero: '{tilinumero}',
+  bic: '{bic}',
+} as const;
+
+/** The chips with their labels in the chosen language. */
+export function placeholderChips(): readonly { readonly insert: string; readonly label: string }[] {
+  const labels = texts.settings.template.fields;
+  return (Object.keys(CHIPS) as (keyof typeof CHIPS)[]).map((key) => ({ insert: CHIPS[key], label: labels[key] }));
+}
 
 export const DEFAULT_TEMPLATE = `# Maksuohje[: {tapahtuma}]
 Maksa **{summa}**[ viimeistään **{erapaiva}**].
@@ -260,6 +268,7 @@ export function renderHtml(template: string, v: TemplateValues, { accent }: Html
 
 /** Problems worth showing in the editor. None of them block saving. */
 export function findTemplateIssues(template: string, keys: readonly string[] = PLACEHOLDER_KEYS, requireLink = true): string[] {
+  const words = texts.settings.template;
   const issues: string[] = [];
   const unknown = new Set<string>();
   let hasLink = false;
@@ -268,7 +277,7 @@ export function findTemplateIssues(template: string, keys: readonly string[] = P
     if (k === 'painike' || k === 'linkki') hasLink = true;
     else if (!isKey(k, keys)) unknown.add(m[0]);
   }
-  for (const u of unknown) issues.push(`Tuntematon kenttä ${u} – se näkyy viestissä sellaisenaan.`);
-  if (requireLink && !hasLink) issues.push('Pohjassa ei ole maksulinkkiä: lisää {painike: …} tai {linkki}.');
+  for (const u of unknown) issues.push(words.unknownField(u));
+  if (requireLink && !hasLink) issues.push(words.noLink);
   return issues;
 }

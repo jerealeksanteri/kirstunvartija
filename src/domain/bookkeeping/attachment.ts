@@ -2,6 +2,7 @@
  * Builds the voucher attachment: the original report header and the byte-identical original rows of a sales
  * point's settlements. Rows are copied from the source bytes, never re-serialised from the model.
  */
+import { texts } from '../../texts';
 import type { CsvTable } from './csv';
 import type { ReportRow } from './report';
 import type { Period } from './settlements';
@@ -15,9 +16,6 @@ export interface ReportSource {
 export type Attachment =
   | { readonly ok: true; readonly salesPoint: string; readonly fileName: string; readonly bytes: Uint8Array }
   | { readonly ok: false; readonly salesPoint: string; readonly error: string };
-
-export const ATTACHMENT_FORMAT_ERROR =
-  'Raportit ovat eri muodossa. Lataa myyntipaikan raportti yhtenä tiedostona, niin liite voidaan muodostaa.';
 
 export function attachmentFileName(salesPoint: string, from: string, to: string): string {
   return `MobilePay_${salesPoint}_${from}_${to}.csv`;
@@ -75,7 +73,7 @@ export function buildAttachment(
   const first = used[0]!;
   const head = headerBytes(first);
   if (used.some((s) => !same(headerBytes(s), head))) {
-    return { ok: false, salesPoint, error: ATTACHMENT_FORMAT_ERROR };
+    return { ok: false, salesPoint, error: texts.bookkeeping.errors.attachmentFormat };
   }
 
   const record = first.table.headerRecord;

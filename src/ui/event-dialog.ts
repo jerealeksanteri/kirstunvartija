@@ -4,6 +4,7 @@ import { toIsoDate } from '../domain/format';
 import { newId } from '../domain/settings';
 import { compareRefs } from '../domain/taxman/references';
 import type { AppStore } from '../services/store';
+import { texts } from '../texts';
 import { byId, setFieldError } from './dom';
 
 export interface EventDialog {
@@ -39,13 +40,17 @@ export function createEventDialog(store: AppStore): EventDialog {
   let onSaved: ((eventId: string) => void) | undefined;
 
   function renderReferences(selected: string): void {
+    const words = texts.references;
     const refs = store.data.refs
       .filter((r) => !r.archived || r.reference === selected)
       .sort((a, b) => compareRefs(a.reference, b.reference));
     reference.replaceChildren(
-      new Option('Valitse vakioviite…', ''),
-      ...refs.map((r) => new Option(`${r.reference} · ${r.name}${r.archived ? ' (arkistoitu)' : ''}`, r.reference)),
-      new Option('Uusi vakioviite…', NEW_REF),
+      new Option(words.eventDialog.chooseReference, ''),
+      ...refs.map((r) => {
+        const label = `${r.reference} · ${r.name}`;
+        return new Option(r.archived ? words.archived(label) : label, r.reference);
+      }),
+      new Option(words.eventDialog.newReference, NEW_REF),
     );
     reference.value = selected || (refs.length > 0 ? '' : NEW_REF);
   }
@@ -55,7 +60,7 @@ export function createEventDialog(store: AppStore): EventDialog {
     const count = editing ? 0 : attachableLinks(store.data, reference.value);
     attachField.hidden = count === 0;
     attach.checked = false;
-    attachTitle.textContent = `Liitä viitteen ${count} ${count === 1 ? 'linkki' : 'linkkiä'} tähän tapahtumaan`;
+    attachTitle.textContent = texts.references.eventDialog.attach(count);
   }
 
   function showErrors(errors: Readonly<Record<string, string>>): void {
@@ -92,7 +97,7 @@ export function createEventDialog(store: AppStore): EventDialog {
     open(o) {
       editing = store.data.events.find((e) => e.id === o.eventId) ?? null;
       onSaved = o.onSaved;
-      title.textContent = editing ? 'Muokkaa tapahtumaa' : 'Uusi tapahtuma';
+      title.textContent = editing ? texts.references.eventDialog.editTitle : texts.references.eventDialog.newTitle;
       renderReferences(editing?.reference ?? o.reference ?? '');
       number.value = '';
       refName.value = '';

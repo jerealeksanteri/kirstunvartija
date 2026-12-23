@@ -1,4 +1,5 @@
 import { MOBILEPAY_LINK_BASE } from '../config';
+import { texts } from '../texts';
 import { amountParam, parseAmount } from './amount';
 import { checkReference } from './reference';
 
@@ -56,7 +57,7 @@ export function validateDraft(d: PaymentDraft): DraftValidation {
 
   const errors: { amount?: string; phone?: string; reference?: string } = {};
   if (!amount.ok && amount.error) errors.amount = amount.error;
-  if (d.customPhone && phone && !isValidPhone(phone)) errors.phone = 'MobilePay-numerossa on 5–6 numeroa.';
+  if (d.customPhone && phone && !isValidPhone(phone)) errors.phone = texts.links.errors.number;
   if (!reference.ok) errors.reference = reference.error;
 
   if (!amount.ok || !reference.ok || !isValidPhone(phone)) return { payment: null, errors };

@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { findTemplateIssues, MESSAGE_KEYS, PLACEHOLDER_KEYS, renderHtml, renderPlain, renderPlainWith, type TemplateValues } from './template';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLanguage } from '../texts';
+import { DEFAULT_TEMPLATE, findTemplateIssues, MESSAGE_KEYS, PLACEHOLDER_KEYS, placeholderChips, renderHtml, renderPlain, renderPlainWith, type TemplateValues } from './template';
+
+afterEach(() => setLanguage('fi'));
 
 const values: TemplateValues = {
   tapahtuma: 'Sitsit',
@@ -106,5 +109,28 @@ describe('message templates', () => {
     const issues = findTemplateIssues('Hei {nimi} {foo}', MESSAGE_KEYS, false);
     expect(issues).toHaveLength(1);
     expect(issues[0]).toContain('{foo}');
+  });
+});
+
+describe('the language of the app', () => {
+  it('does not change what the payers get', () => {
+    const render = () => [renderPlain(DEFAULT_TEMPLATE, values), renderHtml(DEFAULT_TEMPLATE, values, opts), renderPlain('{painike}', values)];
+    const finnish = render();
+    setLanguage('en');
+    expect(render()).toEqual(finnish);
+  });
+
+  it('changes the labels of the chips but not what they add', () => {
+    const finnish = placeholderChips();
+    setLanguage('en');
+    const english = placeholderChips();
+    expect(finnish[0]).toEqual({ insert: '{tapahtuma}', label: 'Tapahtuma' });
+    expect(english.map((c) => c.insert)).toEqual(finnish.map((c) => c.insert));
+    // BIC has the same name everywhere.
+    expect(english.filter((c, i) => c.label === finnish[i]!.label).map((c) => c.label)).toEqual(['BIC']);
+    // Every field that a chip adds is one that the template knows, and none is missing.
+    expect(findTemplateIssues(english.map((c) => c.insert).join(' '))).toEqual([]);
+    const added = english.map((c) => /^\{(\w+)/.exec(c.insert)![1]!);
+    expect(added.filter((key) => key !== 'painike')).toEqual([...PLACEHOLDER_KEYS]);
   });
 });

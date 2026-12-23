@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLanguage, type Language } from '../texts';
 import { DEFAULT_BOOKKEEPING } from './bookkeeping/settings';
 import { emptyData } from './data';
 import { parseSettings, toSettingsFile, validateSettings, type SettingsDraft } from './settings';
 import { defaultTaxman } from './taxman/settings';
 import { DEFAULT_TEMPLATE } from './template';
+
+afterEach(() => setLanguage('fi'));
 
 const draft = (over: Partial<SettingsDraft> = {}): SettingsDraft => ({
   organisation: { name: ' Testi ry ', iban: 'fi2112345600000785', bic: 'okoyfihh' },
@@ -179,5 +182,41 @@ describe('settings file', () => {
   it('the settings file has no decisions', () => {
     const { settings } = validateSettings(draft());
     expect(JSON.stringify(toSettingsFile(settings!, emptyData()))).not.toContain('decisions');
+  });
+});
+
+describe('the language of the app', () => {
+  const written = (language: Language): string => {
+    setLanguage(language);
+    const { settings } = validateSettings(draft({
+      template: 'Oma {summa} {linkki}',
+      taxman: { ...defaultTaxman([{ id: 'a', label: 'Tapahtumat', number: '12345' }]), reminderTemplate: 'Muista {summa}' },
+    }));
+    return JSON.stringify(toSettingsFile(settings!, emptyData()));
+  };
+
+  it('is not in the settings file, and changes nothing in it', () => {
+    expect(written('en')).toBe(written('fi'));
+    expect(JSON.parse(written('en'))).toMatchObject({
+      bookkeeping: { opColumns: { bookingDate: 'Kirjauspäivä' } },
+      taxman: { customerNameColumn: 'Asiakkaan nimi' },
+    });
+  });
+
+  it.each(['fi', 'en'] as const)('gives the same settings back from the file in %s', (language) => {
+    const { settings } = validateSettings(draft({ template: 'Oma {summa} {linkki}' }));
+    setLanguage(language);
+    const back = parseSettings(JSON.parse(JSON.stringify(toSettingsFile(settings!, emptyData()))))!;
+    // The file has no ids of the sales points.
+    expect({ ...back, salesPoints: back.salesPoints.map((sp) => ({ ...sp, id: 'a' })) }).toEqual(settings);
+  });
+
+  it('changes the words of the errors, not the fields they are for', () => {
+    const wrong = draft({ organisation: { name: '', iban: 'x', bic: 'x' }, salesPoints: [{ id: 'a', label: '', number: '1' }] });
+    const finnish = validateSettings(wrong).errors;
+    setLanguage('en');
+    const english = validateSettings(wrong).errors;
+    expect(Object.keys(english)).toEqual(Object.keys(finnish));
+    expect(Object.keys(english).filter((key) => english[key] === finnish[key])).toEqual([]);
   });
 });

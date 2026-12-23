@@ -1,4 +1,5 @@
 /** Parses a MobilePay report. Customer name, phone, Palkkio and Nettosumma are never read into the model. */
+import { texts } from '../../texts';
 import { matchColumns, type CsvTable } from './csv';
 import type { BookkeepingSettings, MpTypes } from './settings';
 import type { ParseResult } from './statement';
@@ -30,19 +31,16 @@ export interface ReportRow {
   readonly key: string;
 }
 
-const MISSING_MESSAGE =
-  'Raportista puuttuu Viesti-sarake, joten maksuja ei voi jakaa vakioviitteille. Lataa raportti uudelleen MobilePayn portaalista ja valitse latauksessa Henkilökohtaiset tiedot.';
-
-/** Customer name and phone columns (lower-case), left out of `ReportRow.key`. */
-const PERSONAL_COLUMNS: readonly string[] = ['asiakkaan nimi', 'asiakkaan puhelinnumero'];
+/** Customer name and phone columns (lower-case) in Finnish and in English, left out of `ReportRow.key`. */
+const PERSONAL_COLUMNS: readonly string[] = ['asiakkaan nimi', 'asiakkaan puhelinnumero', 'customer name', 'customer phone number'];
 
 export function parseReport(fileName: string, table: CsvTable, s: BookkeepingSettings, source = 0): ParseResult<readonly ReportRow[]> {
   const cols = s.mpColumns;
   const { message: messageColumn, ...others } = cols;
   const match = matchColumns(table.header, others);
-  if (!match.ok) return { ok: false, error: `Raportista puuttuu sarake: ${match.missing.join(', ')}.` };
+  if (!match.ok) return { ok: false, error: texts.bookkeeping.errors.reportColumns(match.missing.join(', ')) };
   const msg = matchColumns(table.header, { message: messageColumn });
-  if (!msg.ok) return { ok: false, error: MISSING_MESSAGE };
+  if (!msg.ok) return { ok: false, error: texts.bookkeeping.errors.reportMessage(messageColumn) };
   const ix = { ...match.index, message: msg.index.message };
 
   // Customer name and phone stay out of the de-duplication key; without those columns every field is used.
@@ -58,18 +56,15 @@ export function parseReport(fileName: string, table: CsvTable, s: BookkeepingSet
     const cell = (i: number) => (rec.fields[i] ?? '').trim();
     const amount = parseCents(cell(ix.amount));
     if (amount === null) {
-      return { ok: false, error: `Raportin sarakkeen "${cols.amount}" arvoa "${cell(ix.amount)}" ei voi lukea summaksi (rivi ${rec.line}).` };
+      return { ok: false, error: texts.bookkeeping.errors.reportAmount(cols.amount, cell(ix.amount), rec.line) };
     }
     const balance = parseCents(cell(ix.balance));
     if (balance === null) {
-      return { ok: false, error: `Raportin sarakkeen "${cols.balance}" arvoa "${cell(ix.balance)}" ei voi lukea summaksi (rivi ${rec.line}).` };
+      return { ok: false, error: texts.bookkeeping.errors.reportAmount(cols.balance, cell(ix.balance), rec.line) };
     }
     const bookingDate = parseDate(cell(ix.bookingDate));
     if (bookingDate === null) {
-      return {
-        ok: false,
-        error: `Raportin sarakkeen "${cols.bookingDate}" arvoa "${cell(ix.bookingDate)}" ei voi lukea päivämääräksi (rivi ${rec.line}).`,
-      };
+      return { ok: false, error: texts.bookkeeping.errors.reportDate(cols.bookingDate, cell(ix.bookingDate), rec.line) };
     }
     const rawType = cell(ix.type);
     rows.push({

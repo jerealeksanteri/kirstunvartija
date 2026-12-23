@@ -1,6 +1,7 @@
 /** Turns the OP statement and the MobilePay report into one list of payments for Maksuvalvonta. */
+import { texts } from '../../texts';
 import { readCsv, matchColumns } from '../bookkeeping/csv';
-import { detectKind, unknownError, UNREADABLE, type InputFile } from '../bookkeeping/index';
+import { detectKind, unknownError, type InputFile } from '../bookkeeping/index';
 import { parseReport } from '../bookkeeping/report';
 import type { BookkeepingSettings } from '../bookkeeping/settings';
 import { parseStatement } from '../bookkeeping/statement';
@@ -54,7 +55,7 @@ const dayNumber = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 function coverageNote(from: string | null, to: string | null, range: { from: string; to: string }): string | null {
   if (!from || !to) return null;
   if (dayNumber(from) - dayNumber(range.from) <= 7 && dayNumber(range.to) - dayNumber(to) <= 7) return null;
-  return `Tiedoston rivit kattavat vain ajan ${formatDate(from)}–${formatDate(to)} – tarkista, että latasit koko aikavälin.`;
+  return texts.taxman.files.coverage(`${formatDate(from)}–${formatDate(to)}`);
 }
 
 const minMax = (dates: readonly string[]) => {
@@ -91,7 +92,7 @@ export function readPaymentFiles(
           payer: bk.opColumns.payer, message: bk.opColumns.message, archiveId: bk.opColumns.archiveId,
         });
         if (!extra.ok) {
-          statuses.push(status(f.name, kind, { rows, error: `Tiliotteesta puuttuu sarake: ${extra.missing.join(', ')}.` }));
+          statuses.push(status(f.name, kind, { rows, error: texts.bookkeeping.errors.statementColumns(extra.missing.join(', ')) }));
           continue;
         }
         hasStatement = true;
@@ -125,7 +126,7 @@ export function readPaymentFiles(
           statuses.push(
             status(f.name, kind, {
               rows,
-              error: `Raportista puuttuu sarake ${extra.missing[0]}, jota Maksuvalvonta tarvitsee. Lataa raportti uudelleen ja valitse latauksessa Henkilökohtaiset tiedot.`,
+              error: texts.taxman.files.missingColumn(extra.missing[0]!),
             }),
           );
           continue;
@@ -148,7 +149,7 @@ export function readPaymentFiles(
         statuses.push(status(f.name, kind, { ok: true, rows, from, to, coverageNote: coverageNote(from, to, range) }));
       }
     } catch {
-      statuses.push(status(f.name, 'unknown', { error: UNREADABLE }));
+      statuses.push(status(f.name, 'unknown', { error: texts.bookkeeping.errors.unreadable }));
     }
   }
 

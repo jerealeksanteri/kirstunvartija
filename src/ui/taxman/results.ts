@@ -8,6 +8,7 @@ import type { TaxEvent } from '../../domain/taxman/events';
 import type { DecisionConflict, EventResult, RegistrantResult, RegistrantStatus, Suggestion } from '../../domain/taxman/match';
 import type { TaxPayment } from '../../domain/taxman/payments';
 import type { Decision } from '../../domain/taxman/store';
+import { texts } from '../../texts';
 import { el, icon, type IconName } from '../dom';
 import { openInline } from '../inline';
 import {
@@ -57,29 +58,24 @@ export interface CardContext {
 type Tone = 'ok' | 'warn' | 'error' | 'neutral';
 
 const euros = (cents: number) => `${formatCents(cents)} €`;
-const CHANNEL = { mobilepay: 'MobilePay', transfer: 'Tilisiirto' } as const;
-const MULTI_NOTE = 'Maksussa on useamman tapahtuman viite.';
-const NO_EMAIL_CONFIRM = 'OP:n tiliotetta ei ole lisätty, joten tilisiirrolla maksaneet ovat listalla. Kopioidaanko silti?';
-const AMBIGUOUS_DEBT = 'Samalla sähköpostilla on avoin perintätapaus – tarkista Perinnästä.';
-const SHARED_EMAIL = 'Sama sähköposti on usealla – tarkista, että merkintä kuuluu hänelle.';
-const DATA_NOTE = 'Kirjanpidon viitejaossa MobilePay-maksut, joiden viestissä on muutakin kuin viite, ovat ilman viitettä -rivillä.';
+const channelName = (channel: TaxPayment['channel']): string => (channel === 'mobilepay' ? 'MobilePay' : texts.taxman.transfer);
 
 const TIERS = {
-  certain: { label: 'Varma', tone: 'ok', icon: 'check' },
-  likely: { label: 'Todennäköinen', tone: 'warn', icon: 'info' },
-  weak: { label: 'Heikko', tone: 'warn', icon: 'alert' },
-  none: { label: 'Ei osumaa', tone: 'neutral', icon: 'info' },
+  certain: { tone: 'ok', icon: 'check' },
+  likely: { tone: 'warn', icon: 'info' },
+  weak: { tone: 'warn', icon: 'alert' },
+  none: { tone: 'neutral', icon: 'info' },
 } as const;
 
-const STATUSES: Record<RegistrantStatus, { label: string; tone: Tone; icon: IconName }> = {
-  paid: { label: 'Maksettu', tone: 'ok', icon: 'check' },
-  short: { label: 'Vajaa', tone: 'error', icon: 'alert' },
-  double: { label: 'Tuplamaksu', tone: 'warn', icon: 'alert' },
-  multiple: { label: 'Useampi lippu?', tone: 'warn', icon: 'info' },
-  over: { label: 'Liian suuri', tone: 'warn', icon: 'alert' },
-  unchecked: { label: 'Summa tarkistamatta', tone: 'neutral', icon: 'info' },
-  resolved: { label: 'Selvitetty', tone: 'neutral', icon: 'check' },
-  unpaid: { label: 'Maksamatta', tone: 'error', icon: 'x' },
+const STATUSES: Record<RegistrantStatus, { tone: Tone; icon: IconName }> = {
+  paid: { tone: 'ok', icon: 'check' },
+  short: { tone: 'error', icon: 'alert' },
+  double: { tone: 'warn', icon: 'alert' },
+  multiple: { tone: 'warn', icon: 'info' },
+  over: { tone: 'warn', icon: 'alert' },
+  unchecked: { tone: 'neutral', icon: 'info' },
+  resolved: { tone: 'neutral', icon: 'check' },
+  unpaid: { tone: 'error', icon: 'x' },
 };
 
 const DEVIATIONS: readonly RegistrantStatus[] = ['short', 'double', 'multiple', 'over', 'unchecked'];
@@ -90,12 +86,12 @@ function rejectsOf(stored: CardContext['stored'], ids: readonly string[], paymen
     (stored[eventId] ?? []).filter((d) => d.type === 'reject' && d.paymentId === paymentId).map((d) => ({ eventId, d })));
 }
 
-/** The "Hylätty ehdotus" note with its undo button; null when the payment has no rejections. */
+/** The note about a rejected suggestion with its undo button; null when the payment has no rejections. */
 function rejectedNote(items: readonly { eventId: string; d: Decision }[], h: ResultHandlers, who: string): HTMLElement | null {
   if (items.length === 0) return null;
   return el('div', { className: 'tx-rejected' }, [
-    el('span', { className: 'bk-hint', text: 'Hylätty ehdotus' }),
-    button('Kumoa', 'ghost', () => h.undoMany(items), `Kumoa hylkäys: ${who}`),
+    el('span', { className: 'bk-hint', text: texts.taxman.decisions.rejected }),
+    button(texts.common.undo, 'ghost', () => h.undoMany(items), texts.taxman.decisions.undoRejectOf(who)),
   ]);
 }
 
@@ -136,14 +132,15 @@ function heading(iconName: IconName, text: string, count?: number): HTMLElement 
 function amount(cents: number, what: string, h: ResultHandlers): HTMLElement {
   const b = el('button', {
     className: 'btn btn--ghost btn--icon bk-copy',
-    attrs: { type: 'button', 'aria-label': `Kopioi ${what}: ${centsForClipboard(cents)}`, title: 'Kopioi' },
+    attrs: { type: 'button', 'aria-label': texts.bookkeeping.card.copyFigure(what, centsForClipboard(cents)), title: texts.common.copy },
   }, [icon('copy')]);
-  b.addEventListener('click', () => h.copy(centsForClipboard(cents), 'Kopioitu'));
+  b.addEventListener('click', () => h.copy(centsForClipboard(cents), texts.common.copied));
   return el('span', { className: 'bk-amount' }, [el('span', { text: euros(cents) }), b]);
 }
 
 function noteForm(close: () => void, onSave: (note: string) => void, what: string): { node: HTMLElement; focus: HTMLElement } {
-  const input = el('input', { className: 'input bk-private', attrs: { type: 'text', autocomplete: 'off', 'aria-label': `Huomautus: ${what}`, placeholder: 'Huomautus' } });
+  const words = texts.taxman.decisions;
+  const input = el('input', { className: 'input bk-private', attrs: { type: 'text', autocomplete: 'off', 'aria-label': words.noteOf(what), placeholder: words.note } });
   const save = () => onSave(input.value.trim());
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -151,7 +148,7 @@ function noteForm(close: () => void, onSave: (note: string) => void, what: strin
       save();
     } else if (e.key === 'Escape') close();
   });
-  const node = el('div', { className: 'tx-inline' }, [input, button('Tallenna', 'primary', save), button('Peruuta', 'ghost', close)]);
+  const node = el('div', { className: 'tx-inline' }, [input, button(texts.common.save, 'primary', save), button(texts.common.cancel, 'ghost', close)]);
   return { node, focus: input };
 }
 
@@ -162,13 +159,14 @@ export interface LinkGroup {
 }
 
 function linkForm(groups: readonly LinkGroup[], close: () => void, onSave: (eventId: string, registrantId: string) => void): { node: HTMLElement; focus: HTMLElement } {
-  const select = el('select', { className: 'input bk-private', attrs: { 'aria-label': 'Ilmoittautunut' } }, [el('option', { text: 'Valitse ilmoittautunut', attrs: { value: '' } })]);
+  const words = texts.taxman.decisions;
+  const select = el('select', { className: 'input bk-private', attrs: { 'aria-label': words.registrant } }, [el('option', { text: words.chooseRegistrant, attrs: { value: '' } })]);
   for (const g of groups) {
     const host = groups.length > 1 ? el('optgroup', { attrs: { label: g.name } }) : select;
     for (const r of g.registrants) host.append(el('option', { text: r.label, attrs: { value: `${g.eventId}\u0000${r.id}` } }));
     if (host !== select) select.append(host);
   }
-  const save = button('Liitä', 'primary', () => {
+  const save = button(words.link, 'primary', () => {
     if (select.value === '') {
       select.focus();
       return;
@@ -179,7 +177,7 @@ function linkForm(groups: readonly LinkGroup[], close: () => void, onSave: (even
   select.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') close();
   });
-  const node = el('div', { className: 'tx-inline' }, [el('div', { className: 'select' }, [select, icon('chevron', 'icon select__chevron')]), save, button('Peruuta', 'ghost', close)]);
+  const node = el('div', { className: 'tx-inline' }, [el('div', { className: 'select' }, [select, icon('chevron', 'icon select__chevron')]), save, button(texts.common.cancel, 'ghost', close)]);
   return { node, focus: select };
 }
 
@@ -189,7 +187,7 @@ const registrantGroup = (r: EventResult): LinkGroup => ({
   registrants: r.registrants.map((x) => ({ id: x.registrant.id, label: x.registrant.email ? `${x.registrant.displayName} · ${x.registrant.email}` : x.registrant.displayName })),
 });
 
-/** The registrants of every ready event, grouped by event, for "Liitä ilmoittautuneeseen…". */
+/** The registrants of every ready event, grouped by event, for linking a payment to one of them. */
 const linkGroups = (events: readonly EventResult[]): LinkGroup[] => events.filter((e) => e.ready).map(registrantGroup);
 
 /* ------------------------------------------------- Payment rows (❓) */
@@ -199,30 +197,34 @@ function paymentRow(
   p: TaxPayment, groups: readonly LinkGroup[], resolveId: string, h: ResultHandlers, multi: boolean,
   rejects: readonly { eventId: string; d: Decision }[],
 ): HTMLElement {
+  const { columns, decisions, reasons } = texts.taxman;
   const actions = el('div', { className: 'tx-actions' });
   if (groups.length > 0) {
-    const link = button('Liitä ilmoittautuneeseen…', 'secondary', () =>
+    const link = button(decisions.linkTo, 'secondary', () =>
       openInline(actions, link, (close) => linkForm(groups, close, (eventId, registrantId) => h.decide(eventId, { type: 'assign', paymentId: p.id, registrantId })), () => h.formClosed()));
     actions.append(link);
   }
-  const resolve = button('Merkitse selvitetyksi…', 'secondary', () =>
+  const resolve = button(decisions.resolve, 'secondary', () =>
     openInline(actions, resolve, (close) => noteForm(close, (note) => h.decide(resolveId, { type: 'resolvePayment', paymentId: p.id, note }), p.payerName), () => h.formClosed()));
   actions.append(resolve);
-  const message = el('td', { attrs: { 'data-label': 'Viesti' } }, [priv(p.texts.join(' ').trim() || '—')]);
-  if (multi) message.append(el('span', { className: 'bk-hint', text: MULTI_NOTE }));
+  const message = el('td', { attrs: { 'data-label': columns.message } }, [priv(p.texts.join(' ').trim() || '—')]);
+  if (multi) message.append(el('span', { className: 'bk-hint', text: reasons.severalReferences }));
   const rejected = rejectedNote(rejects, h, p.payerName);
   if (rejected) message.append(rejected);
   return el('tr', {}, [
-    td('Nimi', priv(p.payerName || '—'), 'is-strong'),
-    td('Summa', euros(p.amountCents), 'is-num'),
-    td('Päivä', formatDate(p.date), 'is-tabular'),
-    td('Kanava', CHANNEL[p.channel]),
+    td(columns.name, priv(p.payerName || '—'), 'is-strong'),
+    td(columns.amount, euros(p.amountCents), 'is-num'),
+    td(columns.date, formatDate(p.date), 'is-tabular'),
+    td(columns.channel, channelName(p.channel)),
     message,
-    td('Toiminnot', actions, 'is-actions'),
+    td(columns.actions, actions, 'is-actions'),
   ]);
 }
 
-const PAYMENT_HEAD = [{ text: 'Nimi' }, { text: 'Summa', num: true }, { text: 'Päivä' }, { text: 'Kanava' }, { text: 'Viesti' }, { text: 'Toiminnot' }];
+function paymentHead(): { text: string; num?: boolean }[] {
+  const { name, amount: sum, date, channel, message, actions } = texts.taxman.columns;
+  return [{ text: name }, { text: sum, num: true }, { text: date }, { text: channel }, { text: message }, { text: actions }];
+}
 
 export function renderUnmatched(
   list: readonly TaxPayment[], events: readonly EventResult[], h: ResultHandlers, stored: CardContext['stored'] = {},
@@ -230,11 +232,11 @@ export function renderUnmatched(
   const groups = linkGroups(events);
   const resolveId = (events.find((e) => e.ready) ?? events[0])?.event.id ?? '';
   const ids = events.map((e) => e.event.id);
-  const title = el('h2', { text: 'Viitteettömät maksut, joille ei löytynyt ilmoittautunutta', attrs: { id: 'tx-unmatched-title' } });
+  const title = el('h2', { text: texts.taxman.unmatched.title, attrs: { id: 'tx-unmatched-title' } });
   return el('section', { className: 'panel tx-card', attrs: { 'aria-labelledby': 'tx-unmatched-title' } }, [
     el('div', { className: 'panel__head' }, [title]),
     el('div', { className: 'panel__body panel__body--flush' }, [
-      table('Viitteettömät maksut', PAYMENT_HEAD, list.map((p) => paymentRow(p, groups, resolveId, h, false, rejectsOf(stored, ids, p.id)))),
+      table(texts.taxman.unmatched.table, paymentHead(), list.map((p) => paymentRow(p, groups, resolveId, h, false, rejectsOf(stored, ids, p.id)))),
     ]),
   ]);
 }
@@ -251,19 +253,19 @@ function conflictPayment(c: DecisionConflict, events: readonly EventResult[]): T
 
 /**
  * R12: a payment decided in several events. Says where it counts; the button removes the other events' decisions
- * (Kumoa in the event it counts in moves it to the other event instead).
+ * (undoing the one in the event it counts in moves it to the other event instead).
  */
 export function renderConflict(
   c: DecisionConflict, events: readonly EventResult[], known: readonly TaxEvent[], h: ResultHandlers, stored: CardContext['stored'],
 ): HTMLElement {
+  const words = texts.taxman.conflict;
   // An event that is not selected has no result, so the titles come from `known`, every event.
   const name = (id: string) => known.find((e) => e.id === id)?.title ?? id;
-  const title = `Sama maksu on päätetty useammassa tapahtumassa (${c.eventIds.map(name).join(', ')}). ` +
-    `Se lasketaan tapahtumaan ${name(c.winner)}. Poista ylimääräinen päätös.`;
+  const title = words.title(c.eventIds.map(name).join(', '), name(c.winner));
   const body = el('div', { className: 'callout__body' }, [el('p', { className: 'callout__title', text: title })]);
   const p = conflictPayment(c, events);
   if (p) {
-    body.append(el('p', { className: 'callout__text' }, [priv(p.payerName || '—'), ` · ${euros(p.amountCents)} · ${formatDate(p.date)} · ${CHANNEL[p.channel]}`]));
+    body.append(el('p', { className: 'callout__text' }, [priv(p.payerName || '—'), ` · ${euros(p.amountCents)} · ${formatDate(p.date)} · ${channelName(p.channel)}`]));
   }
   const extra = c.eventIds.filter((id) => id !== c.winner).flatMap((eventId) =>
     (stored[eventId] ?? []).filter((d) => (d.type === 'assign' || d.type === 'resolvePayment') && d.paymentId === c.paymentId).map((d) => ({ eventId, d })));
@@ -271,13 +273,15 @@ export function renderConflict(
     const losers = [...new Set(extra.map((x) => x.eventId))];
     const selected = (id: string) => events.some((e) => e.event.id === id);
     // A decision in an event that is not selected is invisible now (and would win if that event were selected).
-    const question = `Poistetaanko maksun päätös tapahtumista ${losers.map(name).join(', ')}? Maksu lasketaan sen jälkeen vain tapahtumaan ${name(c.winner)}.` +
-      losers.filter((id) => !selected(id)).map((id) => ` Tapahtumaa ${name(id)} ei ole valittu, joten et näe sen päätöstä nyt.`).join('');
+    const question = [
+      words.question(losers.map(name).join(', '), name(c.winner)),
+      ...losers.filter((id) => !selected(id)).map((id) => words.notChosen(name(id))),
+    ].join(' ');
     const who = p ? p.payerName || `${euros(p.amountCents)}, ${formatDate(p.date)}` : c.paymentId;
     body.append(el('div', { className: 'tx-confirm' }, [
-      button('Poista ylimääräinen päätös', 'secondary', () => {
+      button(words.remove, 'secondary', () => {
         h.ifConfirmed(question, () => h.undoMany(extra, c.winner));
-      }, `Poista ylimääräinen päätös: ${who}`, 'trash'),
+      }, words.removeOf(who), 'trash'),
     ]));
   }
   return el('div', { className: 'callout callout--warn callout--note' }, [icon('alert'), body]);
@@ -290,90 +294,100 @@ function candidateName(r: EventResult, id: string): string {
 }
 
 function suggestionRow(r: EventResult, s: Suggestion, h: ResultHandlers, stored: CardContext['stored']): HTMLElement {
+  const { columns, decisions, tiers } = texts.taxman;
   const id = r.event.id;
   const tier = TIERS[s.tier];
   const p = s.payment;
   const accept = s.candidates.map((c) =>
     button(
-      s.candidates.length > 1 ? `Hyväksy: ${candidateName(r, c)}` : 'Hyväksy',
+      s.candidates.length > 1 ? decisions.acceptOne(candidateName(r, c)) : decisions.accept,
       'primary',
       () => h.decide(id, { type: 'assign', paymentId: p.id, registrantId: c }),
-      `Hyväksy: ${candidateName(r, c)}, maksaja ${p.payerName}`,
+      decisions.acceptOf(candidateName(r, c), p.payerName),
     ),
   );
-  const reject = button('Hylkää', 'ghost', () => h.decideAll(id, s.candidates.map((c): Decision => ({ type: 'reject', paymentId: p.id, registrantId: c }))), `Hylkää ehdotus, maksaja ${p.payerName}`);
+  const reject = button(decisions.reject, 'ghost', () => h.decideAll(id, s.candidates.map((c): Decision => ({ type: 'reject', paymentId: p.id, registrantId: c }))), decisions.rejectOf(p.payerName));
   const names = s.candidates.map((c) => candidateName(r, c));
-  const who = el('td', { attrs: { 'data-label': 'Ehdotus' } }, [priv(names.join(' / '))]);
-  const reasonCell = td('Syy', s.reason ?? '—');
+  const who = el('td', { attrs: { 'data-label': columns.suggestion } }, [priv(names.join(' / '))]);
+  const reasonCell = td(columns.reason, s.reason ?? '—');
   const rejected = rejectedNote(rejectsOf(stored, [id], p.id), h, p.payerName);
   if (rejected) reasonCell.append(rejected);
   return el('tr', {}, [
-    td('Taso', pill(tier.tone, tier.icon, tier.label)),
-    td('Maksaja', priv(p.payerName || '—'), 'is-strong'),
+    td(columns.tier, pill(tier.tone, tier.icon, tiers[s.tier])),
+    td(columns.payer, priv(p.payerName || '—'), 'is-strong'),
     who,
-    td('Viesti', priv(p.texts.join(' ').trim() || '—')),
-    td('Summa', euros(p.amountCents), 'is-num'),
-    td('Päivä', formatDate(p.date), 'is-tabular'),
-    td('Kanava', CHANNEL[p.channel]),
+    td(columns.message, priv(p.texts.join(' ').trim() || '—')),
+    td(columns.amount, euros(p.amountCents), 'is-num'),
+    td(columns.date, formatDate(p.date), 'is-tabular'),
+    td(columns.channel, channelName(p.channel)),
     reasonCell,
-    td('Toiminnot', el('div', { className: 'tx-actions' }, [...accept, reject]), 'is-actions'),
+    td(columns.actions, el('div', { className: 'tx-actions' }, [...accept, reject]), 'is-actions'),
   ]);
 }
 
-const SUGGESTION_HEAD = [
-  { text: 'Taso' }, { text: 'Maksaja' }, { text: 'Ehdotus' }, { text: 'Viesti' }, { text: 'Summa', num: true },
-  { text: 'Päivä' }, { text: 'Kanava' }, { text: 'Syy' }, { text: 'Toiminnot' },
-];
+function suggestionHead(): { text: string; num?: boolean }[] {
+  const { tier, payer, suggestion, message, amount: sum, date, channel, reason, actions } = texts.taxman.columns;
+  return [
+    { text: tier }, { text: payer }, { text: suggestion }, { text: message }, { text: sum, num: true },
+    { text: date }, { text: channel }, { text: reason }, { text: actions },
+  ];
+}
 
 function suggestionsSection(r: EventResult, h: ResultHandlers, stored: CardContext['stored']): HTMLElement | null {
   if (r.suggestions.length === 0) return null;
+  const { lists } = texts.taxman;
   const strong = r.suggestions.filter((s) => s.tier !== 'weak');
   const weak = r.suggestions.filter((s) => s.tier === 'weak');
-  const out = el('section', { className: 'tx-list' }, [heading('alert', 'Kuitattavat ehdotukset', r.suggestions.length)]);
-  if (strong.length > 0) out.append(table('Kuitattavat ehdotukset', SUGGESTION_HEAD, strong.map((s) => suggestionRow(r, s, h, stored))));
+  const out = el('section', { className: 'tx-list' }, [heading('alert', lists.suggestions, r.suggestions.length)]);
+  if (strong.length > 0) out.append(table(lists.suggestions, suggestionHead(), strong.map((s) => suggestionRow(r, s, h, stored))));
   if (weak.length > 0) {
-    out.append(el('h5', { className: 'tx-subgroup', text: 'Heikot ehdotukset' }), table('Heikot ehdotukset', SUGGESTION_HEAD, weak.map((s) => suggestionRow(r, s, h, stored))));
+    out.append(el('h5', { className: 'tx-subgroup', text: lists.weak }), table(lists.weak, suggestionHead(), weak.map((s) => suggestionRow(r, s, h, stored))));
   }
   return out;
 }
 
-/** Payments whose suggestion was rejected and that are in no other list; Kumoa brings them back. */
+/** Payments whose suggestion was rejected and that are in no other list; undoing the rejection brings them back. */
 function rejectedSection(r: EventResult, h: ResultHandlers, stored: CardContext['stored']): HTMLElement | null {
   if (r.rejected.length === 0) return null;
+  const { columns, lists } = texts.taxman;
   const id = r.event.id;
   const rows = r.rejected.map((p) => {
     const note = rejectedNote(rejectsOf(stored, [id], p.id), h, p.payerName);
     return el('tr', {}, [
-      td('Päivä', formatDate(p.date), 'is-tabular'),
-      td('Summa', euros(p.amountCents), 'is-num'),
-      td('Kanava', CHANNEL[p.channel]),
-      td('Maksaja', priv(p.payerName || '—'), 'is-strong'),
-      td('Viesti', priv(p.texts.join(' ').trim() || '—')),
-      td('Toiminnot', note ?? '—', 'is-actions'),
+      td(columns.date, formatDate(p.date), 'is-tabular'),
+      td(columns.amount, euros(p.amountCents), 'is-num'),
+      td(columns.channel, channelName(p.channel)),
+      td(columns.payer, priv(p.payerName || '—'), 'is-strong'),
+      td(columns.message, priv(p.texts.join(' ').trim() || '—')),
+      td(columns.actions, note ?? '—', 'is-actions'),
     ]);
   });
   return el('section', { className: 'tx-list' }, [
-    heading('info', 'Hylätyt ehdotukset', r.rejected.length),
-    table('Hylätyt ehdotukset', [{ text: 'Päivä' }, { text: 'Summa', num: true }, { text: 'Kanava' }, { text: 'Maksaja' }, { text: 'Viesti' }, { text: 'Toiminnot' }], rows),
+    heading('info', lists.rejected, r.rejected.length),
+    table(lists.rejected, [
+      { text: columns.date }, { text: columns.amount, num: true }, { text: columns.channel }, { text: columns.payer },
+      { text: columns.message }, { text: columns.actions },
+    ], rows),
   ]);
 }
 
 /** The registrant's case in Perintä, or that it is not clear whose the open case is; null when there is none. */
 function debtMark(r: EventResult, rr: RegistrantResult, h: ResultHandlers, ctx: CardContext): HTMLElement | null {
+  const words = texts.taxman.debts;
   const { id, displayName } = rr.registrant;
   const debt = ctx.debts.byRegistrant.get(id);
   if (!debt) {
-    return ctx.debts.ambiguous.has(id) ? el('div', { className: 'tx-debt' }, [el('span', { className: 'bk-hint', text: AMBIGUOUS_DEBT })]) : null;
+    return ctx.debts.ambiguous.has(id) ? el('div', { className: 'tx-debt' }, [el('span', { className: 'bk-hint', text: words.ambiguous })]) : null;
   }
   const missing = missingCents(rr);
   return el('div', { className: 'tx-debt' }, [
     el('span', { className: 'bk-hint', text: debtNote(rr, debt) }),
     el('a', {
-      className: 'btn btn--ghost btn--sm', text: 'Avaa Perinnässä',
-      attrs: { href: `#/perinta/${encodeURIComponent(debt.id)}`, 'aria-label': `Avaa Perinnässä: ${displayName}` },
+      className: 'btn btn--ghost btn--sm', text: words.open,
+      attrs: { href: `#/perinta/${encodeURIComponent(debt.id)}`, 'aria-label': words.openOf(displayName) },
     }),
     missing !== null && amountDiffers(rr, debt)
-      && button('Päivitä perinnän summa', 'secondary', () => h.setDebtAmount(r.event.id, debt.id, missing), `Päivitä perinnän summa: ${displayName}`),
+      && button(words.updateAmount, 'secondary', () => h.setDebtAmount(r.event.id, debt.id, missing), words.updateAmountOf(displayName)),
   ]);
 }
 
@@ -384,31 +398,32 @@ function moveAllButton(label: string, r: EventResult, list: readonly RegistrantR
 
 /** Remaining amount rows: name, e-mail, expected, and the actions of an unpaid or short registrant. */
 function registrantRow(r: EventResult, rr: RegistrantResult, h: ResultHandlers, ctx: CardContext, opts: { message: boolean; status: boolean }): HTMLElement {
+  const { columns, debts, decisions, messages, statuses } = texts.taxman;
   const id = r.event.id;
   const name = rr.registrant.displayName;
   const actions = el('div', { className: 'tx-actions' });
   if (opts.message) {
-    actions.append(button('Kopioi viesti', 'secondary', () =>
-      h.copy(personMessage(r, rr, ctx.templates, ctx.collectionMode.has(id)), 'Viesti kopioitu'), `Kopioi viesti: ${name}`));
+    actions.append(button(messages.copy, 'secondary', () =>
+      h.copy(personMessage(r, rr, ctx.templates, ctx.collectionMode.has(id)), messages.copied), messages.copyOf(name)));
   }
-  const resolve = button('Merkitse selvitetyksi…', 'secondary', () =>
+  const resolve = button(decisions.resolve, 'secondary', () =>
     openInline(actions, resolve, (close) => noteForm(close, (note) => h.decide(id, { type: 'resolveRegistrant', registrantId: rr.registrant.id, note }), name), () => h.formClosed()));
   actions.append(resolve);
   if (newDebts([rr], ctx.debts, 'one').add.length > 0) {
-    actions.append(button('Siirrä perintään', 'secondary', () => h.toDebts(r, [rr], 'one'), `Siirrä perintään: ${name}`));
+    actions.append(button(debts.move, 'secondary', () => h.toDebts(r, [rr], 'one'), debts.moveOf(name)));
   }
   const cells = [
-    td('Nimi', priv(name || '—'), 'is-strong'),
-    td('Sähköposti', priv(rr.registrant.email || '—'), 'is-muted'),
-    td('Odotettu', rr.registrant.expectedCents === null ? '—' : euros(rr.registrant.expectedCents), 'is-num'),
+    td(columns.name, priv(name || '—'), 'is-strong'),
+    td(columns.email, priv(rr.registrant.email || '—'), 'is-muted'),
+    td(columns.expected, rr.registrant.expectedCents === null ? '—' : euros(rr.registrant.expectedCents), 'is-num'),
   ];
   if (opts.status) {
     const s = STATUSES[rr.status];
-    const info = el('td', { attrs: { 'data-label': 'Tila' } }, [pill(s.tone, s.icon, s.label)]);
+    const info = el('td', { attrs: { 'data-label': columns.status } }, [pill(s.tone, s.icon, statuses[rr.status])]);
     if (rr.message) info.append(el('span', { className: 'bk-hint', text: rr.message }));
-    cells.push(info, td('Maksut', paymentsList(r, rr, h)));
+    cells.push(info, td(columns.payments, paymentsList(r, rr, h)));
   }
-  const last = td('Toiminnot', actions, 'is-actions');
+  const last = td(columns.actions, actions, 'is-actions');
   // Outside the buttons, so that an open form does not hide it.
   const mark = debtMark(r, rr, h, ctx);
   if (mark) last.append(mark);
@@ -419,39 +434,43 @@ function registrantRow(r: EventResult, rr: RegistrantResult, h: ResultHandlers, 
 /** The payments of a registrant; those that exist because of a decision can be undone. */
 function paymentsList(r: EventResult, rr: RegistrantResult, h: ResultHandlers): HTMLElement {
   if (rr.payments.length === 0) return el('span', { className: 'is-muted', text: '—' });
+  const words = texts.taxman.decisions;
   return el('ul', { className: 'bk-list tx-payments' }, rr.payments.map((l) => {
-    const how = l.how === 'auto' ? 'automaattinen' : 'päätöksellä';
-    const li = el('li', {}, [`${formatDate(l.payment.date)} · ${CHANNEL[l.payment.channel]} · ${euros(l.payment.amountCents)} · ${how}`]);
+    const how = l.how === 'auto' ? words.automatic : words.byDecision;
+    const li = el('li', {}, [`${formatDate(l.payment.date)} · ${channelName(l.payment.channel)} · ${euros(l.payment.amountCents)} · ${how}`]);
     if (l.how === 'auto') {
       const d: Decision = { type: 'reject', paymentId: l.payment.id, registrantId: rr.registrant.id };
-      li.append(' ', button('Ei kuulu tälle', 'ghost', () => h.decide(r.event.id, d), `Ei kuulu tälle: ${rr.registrant.displayName}, ${euros(l.payment.amountCents)}`));
+      li.append(' ', button(words.notTheirs, 'ghost', () => h.decide(r.event.id, d), words.notTheirsOf(rr.registrant.displayName, euros(l.payment.amountCents))));
     }
     if (l.how === 'decision') {
       const d: Decision = { type: 'assign', paymentId: l.payment.id, registrantId: rr.registrant.id };
-      li.append(' ', button('Kumoa', 'ghost', () => h.undo(r.event.id, d), `Kumoa kohdistus: ${rr.registrant.displayName}, ${euros(l.payment.amountCents)}`));
+      li.append(' ', button(texts.common.undo, 'ghost', () => h.undo(r.event.id, d), words.undoLinkOf(rr.registrant.displayName, euros(l.payment.amountCents))));
     }
     return li;
   }));
 }
 
-function bccBlock(label: string, noun: string, text: string, missing: string[], h: ResultHandlers, ctx: CardContext, guard: boolean): HTMLElement {
+/** `without` tells that `n` of them have no e-mail. */
+function bccBlock(label: string, without: (n: number) => string, text: string, missing: string[], h: ResultHandlers, ctx: CardContext, guard: boolean): HTMLElement {
+  const words = texts.taxman.messages;
   const b = button(label, 'secondary', () => {
-    const copy = () => h.copy(text, 'Sähköpostit kopioitu');
-    if (text !== '' && guard && !ctx.hasStatement) h.ifConfirmed(NO_EMAIL_CONFIRM, copy);
+    const copy = () => h.copy(text, words.emailsCopied);
+    if (text !== '' && guard && !ctx.hasStatement) h.ifConfirmed(words.copyAnyway, copy);
     else copy();
   }, undefined, 'copy');
   const wrap = el('div', { className: 'tx-bcc' }, [b]);
-  if (missing.length > 0) wrap.append(el('p', { className: 'bk-hint' }, [`${missing.length} ${noun} ei ole sähköpostia: `, priv(missing.join(', '))]));
+  if (missing.length > 0) wrap.append(el('p', { className: 'bk-hint' }, [`${without(missing.length)} `, priv(missing.join(', '))]));
   return wrap;
 }
 
 function modeToggle(id: string, ctx: CardContext): HTMLElement {
+  const { inRows } = texts.taxman.messages;
   const make = (label: string, collection: boolean) => {
     const b = el('button', { className: 'btn btn--ghost btn--sm', attrs: { type: 'button', 'aria-pressed': String(ctx.collectionMode.has(id) === collection) }, text: label });
     return b;
   };
-  const remind = make('Muistutus', false);
-  const collect = make('Perintä', true);
+  const remind = make(texts.debts.contactTypes.reminder, false);
+  const collect = make(texts.debts.contactTypes.collection, true);
   const set = (collection: boolean) => {
     if (collection) ctx.collectionMode.add(id);
     else ctx.collectionMode.delete(id);
@@ -460,15 +479,16 @@ function modeToggle(id: string, ctx: CardContext): HTMLElement {
   };
   remind.addEventListener('click', () => set(false));
   collect.addEventListener('click', () => set(true));
-  return el('div', { className: 'tx-toggle bk-noprint', attrs: { role: 'group', 'aria-label': 'Rivien viesti' } }, [el('span', { className: 'bk-hint', text: 'Rivien viesti:' }), remind, collect]);
+  return el('div', { className: 'tx-toggle bk-noprint', attrs: { role: 'group', 'aria-label': inRows } }, [el('span', { className: 'bk-hint', text: `${inRows}:` }), remind, collect]);
 }
 
 /** Event-level reminder and collection copy buttons and the toggle for the row buttons. */
 function messageTools(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement[] {
+  const words = texts.taxman.messages;
   return [
     el('div', { className: 'tx-actions' }, [
-      button('Kopioi muistutusviesti', 'secondary', () => h.copy(eventMessage(r, ctx.templates, false), 'Viesti kopioitu')),
-      button('Kopioi perintäviesti', 'secondary', () => h.copy(eventMessage(r, ctx.templates, true), 'Viesti kopioitu')),
+      button(words.copyReminder, 'secondary', () => h.copy(eventMessage(r, ctx.templates, false), words.copied)),
+      button(words.copyCollection, 'secondary', () => h.copy(eventMessage(r, ctx.templates, true), words.copied)),
     ]),
     modeToggle(r.event.id, ctx),
   ];
@@ -477,14 +497,15 @@ function messageTools(r: EventResult, h: ResultHandlers, ctx: CardContext): HTML
 function unpaidSection(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement | null {
   const unpaid = unpaidResults(r);
   if (unpaid.length === 0) return null;
-  const out = el('section', { className: 'tx-list' }, [heading('x', 'Maksamatta', unpaid.length)]);
+  const { columns, debts, lists, messages } = texts.taxman;
+  const out = el('section', { className: 'tx-list' }, [heading('x', lists.unpaid, unpaid.length)]);
   out.append(
     el('div', { className: 'tx-toolbar' }, [
-      bccBlock('Kopioi sähköpostit (BCC)', 'maksamattomalla', unpaidBcc(r), unpaidWithoutEmail(r), h, ctx, true),
+      bccBlock(messages.copyEmails, messages.unpaidWithoutEmail, unpaidBcc(r), unpaidWithoutEmail(r), h, ctx, true),
       ...messageTools(r, h, ctx),
-      moveAllButton('Siirrä kaikki perintään', r, unpaid, h, ctx),
+      moveAllButton(debts.moveAll, r, unpaid, h, ctx),
     ]),
-    table('Maksamatta', [{ text: 'Nimi' }, { text: 'Sähköposti' }, { text: 'Odotettu', num: true }, { text: 'Toiminnot' }],
+    table(lists.unpaid, [{ text: columns.name }, { text: columns.email }, { text: columns.expected, num: true }, { text: columns.actions }],
       unpaid.map((rr) => registrantRow(r, rr, h, ctx, { message: true, status: false }))),
   );
   return out;
@@ -492,11 +513,12 @@ function unpaidSection(r: EventResult, h: ResultHandlers, ctx: CardContext): HTM
 
 function unregisteredSection(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement | null {
   if (r.unregistered.length === 0) return null;
+  const { lists, messages } = texts.taxman;
   const groups = linkGroups(ctx.events);
   return el('section', { className: 'tx-list' }, [
-    heading('info', 'Maksaneet ilman ilmoittautumista', r.unregistered.length),
-    el('div', { className: 'tx-toolbar' }, [button('Kopioi lista', 'secondary', () => h.copy(unregisteredText(r), 'Lista kopioitu'), undefined, 'copy')]),
-    table('Maksaneet ilman ilmoittautumista', PAYMENT_HEAD,
+    heading('info', lists.unregistered, r.unregistered.length),
+    el('div', { className: 'tx-toolbar' }, [button(messages.copyList, 'secondary', () => h.copy(unregisteredText(r), messages.listCopied), undefined, 'copy')]),
+    table(lists.unregistered, paymentHead(),
       r.unregistered.map((p) => paymentRow(p, groups, r.event.id, h, ctx.multiRef.has(p.id), rejectsOf(ctx.stored, [r.event.id], p.id)))),
   ]);
 }
@@ -504,16 +526,20 @@ function unregisteredSection(r: EventResult, h: ResultHandlers, ctx: CardContext
 function deviationsSection(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement | null {
   const rows = r.registrants.filter((x) => DEVIATIONS.includes(x.status));
   if (rows.length === 0) return null;
+  const { columns, debts, lists, messages } = texts.taxman;
   const shorts = shortResults(r);
-  const out = el('section', { className: 'tx-list' }, [heading('alert', 'Summapoikkeamat', rows.length)]);
+  const out = el('section', { className: 'tx-list' }, [heading('alert', lists.deviations, rows.length)]);
   if (shorts.length > 0) {
-    const tools: (HTMLElement | null)[] = [bccBlock('Kopioi vajaasti maksaneiden sähköpostit (BCC)', 'vajaasti maksaneella', shortBcc(r), shortWithoutEmail(r), h, ctx, false)];
+    const tools: (HTMLElement | null)[] = [bccBlock(messages.copyShortEmails, messages.shortWithoutEmail, shortBcc(r), shortWithoutEmail(r), h, ctx, false)];
     if (unpaidResults(r).length === 0) tools.push(...messageTools(r, h, ctx));
-    tools.push(moveAllButton('Siirrä vajaasti maksaneet perintään', r, shorts, h, ctx));
+    tools.push(moveAllButton(debts.moveShort, r, shorts, h, ctx));
     out.append(el('div', { className: 'tx-toolbar' }, tools));
   }
-  out.append(table('Summapoikkeamat',
-    [{ text: 'Nimi' }, { text: 'Sähköposti' }, { text: 'Odotettu', num: true }, { text: 'Tila' }, { text: 'Maksut' }, { text: 'Toiminnot' }],
+  out.append(table(lists.deviations,
+    [
+      { text: columns.name }, { text: columns.email }, { text: columns.expected, num: true }, { text: columns.status },
+      { text: columns.payments }, { text: columns.actions },
+    ],
     rows.map((rr) => registrantRow(r, rr, h, ctx, { message: rr.status === 'short', status: true }))));
   return out;
 }
@@ -521,110 +547,111 @@ function deviationsSection(r: EventResult, h: ResultHandlers, ctx: CardContext):
 function resolvedSection(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement | null {
   const people = r.registrants.filter((x) => x.status === 'resolved');
   if (people.length + r.resolvedPayments.length === 0) return null;
+  const { columns, debts, decisions, lists, statuses } = texts.taxman;
   const id = r.event.id;
   const registrants = r.registrants.map((x) => x.registrant);
-  const undo = (d: Decision, what: string) => button('Kumoa', 'ghost', () => h.undo(id, d), `Kumoa selvitys: ${what}`);
+  const undo = (d: Decision, what: string) => button(texts.common.undo, 'ghost', () => h.undo(id, d), decisions.undoResolveOf(what));
   const rows = [
     ...people.map((rr) => {
-      const last = td('Toiminnot', undo({ type: 'resolveRegistrant', registrantId: rr.registrant.id, note: rr.note ?? '' }, rr.registrant.displayName), 'is-actions');
+      const last = td(columns.actions, undo({ type: 'resolveRegistrant', registrantId: rr.registrant.id, note: rr.note ?? '' }, rr.registrant.displayName), 'is-actions');
       const mark = debtMark(r, rr, h, ctx);
       if (mark) last.append(mark);
-      const note = td('Huomautus', priv(rr.note ?? '—'));
-      if (sharesEmail(rr.registrant, registrants)) note.append(el('span', { className: 'bk-hint', text: SHARED_EMAIL }));
+      const note = td(columns.note, priv(rr.note ?? '—'));
+      if (sharesEmail(rr.registrant, registrants)) note.append(el('span', { className: 'bk-hint', text: debts.sharedEmail }));
       return el('tr', {}, [
-        td('Selvitetty', priv(rr.registrant.displayName || '—'), 'is-strong'),
-        td('Tieto', 'Ilmoittautunut'),
+        td(statuses.resolved, priv(rr.registrant.displayName || '—'), 'is-strong'),
+        td(columns.info, decisions.resolvedRegistrant),
         note,
         last,
       ]);
     }),
     ...r.resolvedPayments.map(({ payment: p, note }) => el('tr', {}, [
-      td('Selvitetty', priv(p.payerName || '—'), 'is-strong'),
-      td('Tieto', `Maksu ${euros(p.amountCents)} · ${formatDate(p.date)} · ${CHANNEL[p.channel]}`),
-      td('Huomautus', priv(note || '—')),
-      td('Toiminnot', undo({ type: 'resolvePayment', paymentId: p.id, note }, p.payerName), 'is-actions'),
+      td(statuses.resolved, priv(p.payerName || '—'), 'is-strong'),
+      td(columns.info, `${decisions.resolvedPayment(euros(p.amountCents))} · ${formatDate(p.date)} · ${channelName(p.channel)}`),
+      td(columns.note, priv(note || '—')),
+      td(columns.actions, undo({ type: 'resolvePayment', paymentId: p.id, note }, p.payerName), 'is-actions'),
     ])),
   ];
   return el('section', { className: 'tx-list' }, [
-    heading('check', 'Selvitetyt', rows.length),
-    table('Selvitetyt', [{ text: 'Nimi' }, { text: 'Tieto' }, { text: 'Huomautus' }, { text: 'Toiminnot' }], rows),
+    heading('check', lists.resolved, rows.length),
+    table(lists.resolved, [{ text: columns.name }, { text: columns.info }, { text: columns.note }, { text: columns.actions }], rows),
   ]);
 }
 
 function paidSection(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement | null {
   const paid = r.registrants.filter((x) => x.status === 'paid');
   if (paid.length === 0) return null;
+  const { columns, lists } = texts.taxman;
   const rows = paid.map((rr) => {
-    const last = td('Maksut', paymentsList(r, rr, h));
+    const last = td(columns.payments, paymentsList(r, rr, h));
     const mark = debtMark(r, rr, h, ctx);
     if (mark) last.append(mark);
     return el('tr', {}, [
-      td('Nimi', priv(rr.registrant.displayName || '—'), 'is-strong'),
-      td('Sähköposti', priv(rr.registrant.email || '—'), 'is-muted'),
-      td('Odotettu', rr.registrant.expectedCents === null ? '—' : euros(rr.registrant.expectedCents), 'is-num'),
+      td(columns.name, priv(rr.registrant.displayName || '—'), 'is-strong'),
+      td(columns.email, priv(rr.registrant.email || '—'), 'is-muted'),
+      td(columns.expected, rr.registrant.expectedCents === null ? '—' : euros(rr.registrant.expectedCents), 'is-num'),
       last,
     ]);
   });
   return el('details', { className: 'tx-list tx-paid' }, [
-    el('summary', {}, [icon('check'), `Maksettu (${paid.length})`]),
-    table('Maksettu', [{ text: 'Nimi' }, { text: 'Sähköposti' }, { text: 'Odotettu', num: true }, { text: 'Maksut' }], rows),
+    el('summary', {}, [icon('check'), `${lists.paid} (${paid.length})`]),
+    table(lists.paid, [{ text: columns.name }, { text: columns.email }, { text: columns.expected, num: true }, { text: columns.payments }], rows),
   ]);
 }
 
 function summary(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement {
   const t = r.totals;
-  const line = (label: string, cents: number, count?: number) =>
-    el('li', {}, [`${label}${count === undefined ? '' : ` ${count} kpl`} `, amount(cents, label.toLowerCase(), h)]);
+  const words = texts.taxman.summary;
+  const { figures } = words;
+  const line = (label: string, cents: number, figure: string) => el('li', {}, [`${label} `, amount(cents, figure, h)]);
   const out = el('div', { className: 'tx-summary' }, [
     el('p', { className: 'tx-summary__main' }, [
-      'Odotettu ', amount(t.expectedCents, 'odotettu', h), ` (${t.registrants} ilmoittautunutta)   Saatu `, amount(t.receivedCents, 'saatu', h),
+      `${words.expected} `, amount(t.expectedCents, figures.expected, h),
+      ` ${words.registrants(t.registrants)}   ${words.received} `, amount(t.receivedCents, figures.received, h),
     ]),
     el('ul', { className: 'tx-channels' }, [
-      line('MobilePay viitteellä', t.mobilepayRef.cents, t.mobilepayRef.count),
-      line('MobilePay ilman viitettä', t.mobilepayNoRef.cents, t.mobilepayNoRef.count),
-      line('Tilisiirto', t.transfer.cents, t.transfer.count),
+      line(words.withReference(t.mobilepayRef.count), t.mobilepayRef.cents, figures.withReference),
+      line(words.withoutReference(t.mobilepayNoRef.count), t.mobilepayNoRef.cents, figures.withoutReference),
+      line(words.transfers(t.transfer.count), t.transfer.cents, figures.transfers),
     ]),
   ]);
-  // Payments that are not in "Saatu": several events' references (R11) and payments marked resolved.
-  const besides = [
-    { label: 'Lisäksi usean tapahtuman viitteellä', what: 'usean tapahtuman viitteellä', c: t.multiRef },
-    { label: 'Lisäksi selvitetyiksi merkittyjä maksuja', what: 'selvitetyiksi merkityt maksut', c: t.resolved },
-  ].filter((b) => b.c.count > 0);
-  if (besides.length > 0) {
-    out.append(el('ul', { className: 'tx-channels' }, besides.map((b) =>
-      el('li', {}, [`${b.label}: ${b.c.count} kpl, `, amount(b.c.cents, b.what, h)]))));
-  }
+  // Payments that are not in the received sum: several events' references (R11) and payments marked resolved.
+  const besides: HTMLElement[] = [];
+  if (t.multiRef.count > 0) besides.push(line(words.severalReferences(t.multiRef.count), t.multiRef.cents, figures.severalReferences));
+  if (t.resolved.count > 0) besides.push(line(words.resolvedPayments(t.resolved.count), t.resolved.cents, figures.resolvedPayments));
+  if (besides.length > 0) out.append(el('ul', { className: 'tx-channels' }, besides));
   const notes: string[] = [];
-  if (t.resolvedRegistrants > 0) notes.push(`Selvitetyksi merkittyjä ilmoittautuneita ${t.resolvedRegistrants} (ei mukana odotetussa summassa).`);
-  if (t.unmapped > 0) notes.push(`${t.unmapped} ilmoittautuneen summa jäi mäppäämättä, joten sitä ei tarkistettu.`);
+  if (t.resolvedRegistrants > 0) notes.push(words.resolvedRegistrants(t.resolvedRegistrants));
+  if (t.unmapped > 0) notes.push(words.unmapped(t.unmapped));
   notes.push(...debtHints(r, ctx.debts));
   for (const n of notes) out.append(el('p', { className: 'bk-hint', text: n }));
   out.append(
     el('div', { className: 'tx-counts' }, [
-      pill('ok', 'check', `${t.paid} maksettu`),
-      pill(t.suggestions > 0 ? 'warn' : 'neutral', 'alert', `${t.suggestions} kuitattavaa`),
-      pill(t.unpaid > 0 ? 'error' : 'neutral', 'x', `${t.unpaid} maksamatta`),
-      pill(t.unregistered > 0 ? 'warn' : 'neutral', 'info', `${t.unregistered} ilman ilmoittautumista`),
-      pill(t.deviations > 0 ? 'warn' : 'neutral', 'alert', `${t.deviations} summapoikkeamaa`),
+      pill('ok', 'check', words.paid(t.paid)),
+      pill(t.suggestions > 0 ? 'warn' : 'neutral', 'alert', words.suggestions(t.suggestions)),
+      pill(t.unpaid > 0 ? 'error' : 'neutral', 'x', words.unpaid(t.unpaid)),
+      pill(t.unregistered > 0 ? 'warn' : 'neutral', 'info', words.unregistered(t.unregistered)),
+      pill(t.deviations > 0 ? 'warn' : 'neutral', 'alert', words.deviations(t.deviations)),
     ]),
-    el('p', { className: 'bk-hint', text: DATA_NOTE }),
+    el('p', { className: 'bk-hint', text: words.bookkeeping }),
   );
   return out;
 }
 
 export function renderEventCard(r: EventResult, h: ResultHandlers, ctx: CardContext): HTMLElement {
+  const { decisions, summary: words } = texts.taxman;
   const id = r.event.id;
   const name = r.event.title;
   const title = el('h2', { text: r.event.label, attrs: { tabindex: '-1' }, dataset: { heading: id } });
   const head = el('div', { className: 'panel__head' }, [title]);
   const actions = el('div', { className: 'tx-actions bk-noprint' });
-  actions.append(button('Merkitse tarkistetuksi', 'primary', () => {
-    h.ifConfirmed(`Merkitäänkö ${name} tarkistetuksi? Tapahtuman tallennetut päätökset (${ctx.decisions} kpl) poistetaan.${leftOutNote(leftOut(r, ctx.debts))}`, () => h.markChecked(r));
-  }, `Merkitse tarkistetuksi: ${name}`));
+  actions.append(button(words.markChecked, 'primary', () => {
+    h.ifConfirmed(`${words.markCheckedQuestion(name, ctx.decisions)}${leftOutNote(leftOut(r, ctx.debts))}`, () => h.markChecked(r));
+  }, words.markCheckedOf(name)));
   if (ctx.decisions > 0) {
-    actions.append(button('Poista tallennetut päätökset', 'ghost', () => {
-      h.ifConfirmed(`Poistetaanko tapahtuman ${name} tallennetut päätökset (${ctx.decisions} kpl)?`, () => h.clearDecisions(id));
-    }, `Poista tallennetut päätökset: ${name}`, 'trash'));
+    actions.append(button(decisions.clear, 'ghost', () => {
+      h.ifConfirmed(decisions.clearQuestion(name, ctx.decisions), () => h.clearDecisions(id));
+    }, decisions.clearOf(name), 'trash'));
   }
   head.append(actions);
   const body = el('div', { className: 'panel__body tx-card__body' });

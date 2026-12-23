@@ -1,4 +1,6 @@
 /** Test fixtures: build OP statements and MobilePay reports (with a consistent saldo chain) as bytes. Fake data only. */
+import { DEFAULT_BOOKKEEPING, type BookkeepingSettings, type MpTypes } from './settings';
+
 export interface OpRow {
   date: string;
   amount: string;
@@ -8,28 +10,33 @@ export interface OpRow {
   message?: string;
 }
 
+/**
+ * Key, Finnish name and English name. The English names are from the spec's table, but for these, which are invented:
+ * Country, Payment solution, Time, Fee, Net amount, Currency, Customer phone number, Category, Payout number and
+ * Payout account.
+ */
 const MP_COLUMNS = [
-  ['salesPointName', 'Myyntipaikka'],
-  ['shortNumber', 'MSN/MobilePay-lyhytnumero'],
-  ['country', 'Maa'],
-  ['method', 'Maksuratkaisu'],
-  ['time', 'Aika'],
-  ['bookingDate', 'Kirjauspäivä'],
-  ['type', 'Tyyppi'],
-  ['amount', 'Summa'],
-  ['balance', 'Saldo'],
-  ['fee', 'Palkkio'],
-  ['net', 'Nettosumma'],
-  ['currency', 'Valuutta'],
-  ['name', 'Asiakkaan nimi'],
-  ['phone', 'Asiakkaan puhelinnumero'],
-  ['message', 'Viesti'],
-  ['category', 'Kategoria'],
-  ['pspRef', 'PSP-viite'],
-  ['payoutRef', 'Tilaustunnus/Viite'],
-  ['payoutNumber', 'Maksunumero'],
-  ['payoutAccount', 'Maksutili'],
-  ['plannedDate', 'Suunniteltu maksupäivä'],
+  ['salesPointName', 'Myyntipaikka', 'Sales unit'],
+  ['shortNumber', 'MSN/MobilePay-lyhytnumero', 'MSN/MobilePay number'],
+  ['country', 'Maa', 'Country'],
+  ['method', 'Maksuratkaisu', 'Payment solution'],
+  ['time', 'Aika', 'Time'],
+  ['bookingDate', 'Kirjauspäivä', 'Booking date'],
+  ['type', 'Tyyppi', 'Type'],
+  ['amount', 'Summa', 'Amount'],
+  ['balance', 'Saldo', 'Balance'],
+  ['fee', 'Palkkio', 'Fee'],
+  ['net', 'Nettosumma', 'Net amount'],
+  ['currency', 'Valuutta', 'Currency'],
+  ['name', 'Asiakkaan nimi', 'Customer name'],
+  ['phone', 'Asiakkaan puhelinnumero', 'Customer phone number'],
+  ['message', 'Viesti', 'Message'],
+  ['category', 'Kategoria', 'Category'],
+  ['pspRef', 'PSP-viite', 'PSP reference'],
+  ['payoutRef', 'Tilaustunnus/Viite', 'Order ID/Reference'],
+  ['payoutNumber', 'Maksunumero', 'Payout number'],
+  ['payoutAccount', 'Maksutili', 'Payout account'],
+  ['plannedDate', 'Suunniteltu maksupäivä', 'Scheduled payout date'],
 ] as const;
 
 export type MpRow = { [K in (typeof MP_COLUMNS)[number][0]]?: string };
@@ -89,17 +96,55 @@ function quoteField(value: string, always: boolean): string {
   return always || /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
-/** A MobilePay report: 21 `,`-separated columns, RFC 4180 quoting where needed. */
+/** DEFAULT_BOOKKEEPING with the English MobilePay names of the spec's table; OP's names stay Finnish. */
+export const ENGLISH_BOOKKEEPING: BookkeepingSettings = {
+  ...DEFAULT_BOOKKEEPING,
+  types: {
+    sale: 'Capture',
+    refund: 'Refund',
+    fees: 'Fees retained',
+    payout: 'Payout scheduled',
+    topUp: 'Invoiced top-up',
+    creditNote: 'Credit note',
+    correction: 'Correction',
+  },
+  mpColumns: {
+    salesPoint: 'Sales unit',
+    shortNumber: 'MSN/MobilePay number',
+    bookingDate: 'Booking date',
+    type: 'Type',
+    amount: 'Amount',
+    balance: 'Balance',
+    message: 'Message',
+    payoutReference: 'Order ID/Reference',
+    plannedPayoutDate: 'Scheduled payout date',
+  },
+};
+
+const ENGLISH_TYPES: ReadonlyMap<string, string> = new Map(
+  (Object.keys(DEFAULT_BOOKKEEPING.types) as (keyof MpTypes)[]).map((k) => [DEFAULT_BOOKKEEPING.types[k], ENGLISH_BOOKKEEPING.types[k]]),
+);
+
+/**
+ * A MobilePay report: 21 `,`-separated columns, RFC 4180 quoting where needed. `english` writes the header and the
+ * known row types in English; the rows are given in Finnish either way. `omit` names columns as they are written.
+ */
 export function mpCsv(
   rows: MpRow[],
-  opts: { bom?: boolean; newestFirst?: boolean; quoteAll?: boolean; omit?: string[] } = {},
+  opts: { bom?: boolean; newestFirst?: boolean; quoteAll?: boolean; omit?: string[]; english?: true } = {},
 ): Uint8Array {
-  const columns = MP_COLUMNS.filter(([, name]) => !opts.omit?.includes(name));
+  const columns = MP_COLUMNS.map(([key, finnish, english]) => [key, opts.english ? english : finnish] as const).filter(
+    ([, name]) => !opts.omit?.includes(name),
+  );
+  const cell = (r: MpRow, key: keyof MpRow) => {
+    const value = r[key] ?? '';
+    return opts.english && key === 'type' ? (ENGLISH_TYPES.get(value) ?? value) : value;
+  };
   const ordered = opts.newestFirst ? [...rows].reverse() : rows;
   const quote = (v: string) => quoteField(v, opts.quoteAll === true);
   const lines = [
     columns.map(([, name]) => quote(name)).join(','),
-    ...ordered.map((r) => columns.map(([key]) => quote(r[key] ?? '')).join(',')),
+    ...ordered.map((r) => columns.map(([key]) => quote(cell(r, key))).join(',')),
   ];
   return new TextEncoder().encode((opts.bom ? '﻿' : '') + lines.join('\n') + '\n');
 }

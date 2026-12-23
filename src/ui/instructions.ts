@@ -1,5 +1,6 @@
 import { buildInstructions, type InstructionContext } from '../domain/instructions';
 import type { Payment } from '../domain/payment';
+import { texts } from '../texts';
 import { byId, setEnabled } from './dom';
 
 export interface InstructionsView {
@@ -56,8 +57,8 @@ export function createInstructions(): InstructionsView {
       const out = p ? buildInstructions(p, ctx) : null;
       area.value = out?.plain ?? '';
       html = out?.html ?? '';
-      // Safe: template text and every value are escaped by the template renderer.
-      preview.innerHTML = html || '<p class="email-preview__empty">Maksuohje syntyy, kun tiedot ovat valmiit.</p>';
+      // Safe: template text and every value are escaped by the template renderer, and the other text is the app's own.
+      preview.innerHTML = html || `<p class="email-preview__empty">${texts.links.instructionsEmpty}</p>`;
       preview.dataset.empty = String(!p);
       setEnabled(copyBtn, p !== null);
       fit();

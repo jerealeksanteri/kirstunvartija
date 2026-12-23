@@ -17,7 +17,9 @@ import { applyAccent } from './ui/appearance';
 import { parseRoute } from './routing';
 import { byId, el } from './ui/dom';
 import { createEventDialog } from './ui/event-dialog';
+import { inlineHasUnsaved } from './ui/inline';
 import { createInstructions } from './ui/instructions';
+import { unsavedIn, type Unsaved } from './ui/language-switch';
 import { createPaymentForm } from './ui/payment-form';
 import { createBookkeepingView } from './ui/bookkeeping/view';
 import { openCount } from './ui/debts/rows';
@@ -30,13 +32,17 @@ import { createSavedList } from './ui/saved-list';
 import { createSettingsView, type ImportedCatalogue } from './ui/settings-view';
 import { createSummary } from './ui/summary';
 import { toast } from './ui/toast';
+import { texts } from './texts';
 
 type ViewId = 'menu-view' | 'main' | 'references-view' | 'bookkeeping-view' | 'taxman-view' | 'debts-view' | 'settings-view' | 'help-view';
 
-const TOOL_NAMES = { links: 'Maksulinkit', references: 'Vakioviitteet', bookkeeping: 'Kirjanpito', taxman: 'Maksuvalvonta', debts: 'Perintä' } as const;
+/** What the page forgets when it is loaded again. */
+export interface RunningApp {
+  unsaved(): Unsaved;
+}
 
 /** Runs once. `start.reportShown` is called when the treasurer has acknowledged the report of the move. */
-export function runApp(store: AppStore, start: { report: MigrationReport | null; reportShown(): void }): void {
+export function runApp(store: AppStore, start: { report: MigrationReport | null; reportShown(): void }): RunningApp {
   /* ---------- State ---------- */
   const settings = () => store.data.settings;
   let current: Payment | null = null;
@@ -72,7 +78,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   const summary = createSummary();
   const instructions = createInstructions();
   const savedList = createSavedList({
-    onCopy: ({ link }) => copy(link.url, 'Linkki kopioitu'),
+    onCopy: ({ link }) => copy(link.url, texts.links.linkCopied),
     onOpen: openSaved,
     onDelete: deleteSaved,
   });
@@ -139,7 +145,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     if ((r.view !== 'taxman' && r.view !== 'debts' && r.view !== 'help') || !s) taxmanView.close();
     if (r.view !== 'debts' || !s) debtsView.close();
     const setup = !s;
-    const tool = r.view === 'menu' || r.view === 'settings' || r.view === 'help' ? null : TOOL_NAMES[r.view];
+    const tool = r.view === 'menu' || r.view === 'settings' || r.view === 'help' ? null : texts.common.tools[r.view];
 
     if (setup || r.view === 'settings') {
       showView('settings-view');
@@ -172,7 +178,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     brandTool.hidden = brandToolSep.hidden = inSettings || !tool;
     if (!inSettings) {
       const inHelp = visibleView === helpMain;
-      document.title = inHelp ? `Käyttöohje · ${APP_NAME}` : tool ? `${tool} · ${APP_NAME}` : APP_NAME;
+      document.title = inHelp ? `${texts.start.guideTitle} · ${APP_NAME}` : tool ? `${tool} · ${APP_NAME}` : APP_NAME;
       if (s) applyAccent(s.accent); // drop any unsaved colour preview
     }
     window.scrollTo(0, 0);
@@ -188,12 +194,12 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     const templates = [...s.taxman.mappingTemplates.filter((x) => x.name !== t.name), t];
     const { settings: next } = validateSettings({ ...s, taxman: { ...s.taxman, mappingTemplates: templates } });
     if (!next) {
-      toast('Pohjaa ei voitu tallentaa.', { tone: 'error' });
+      toast(texts.settings.mappingTemplate.saveFailed, { tone: 'error' });
       return;
     }
     store.update({ ...store.data, settings: next });
     applySettings(next);
-    toast('Pohja tallennettu.');
+    toast(texts.settings.mappingTemplate.saved);
   }
 
   function saveSettings(s: Settings, imported: ImportedCatalogue | null): void {
@@ -202,7 +208,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     const merged = imported && mergeCatalogue(store.data, imported.catalogue);
     store.update({ ...(merged?.data ?? store.data), settings: s });
     applySettings(s);
-    toast(firstRun ? 'Valmista! Voit nyt luoda maksulinkkejä.' : 'Asetukset tallennettu');
+    toast(firstRun ? texts.settings.setup.saved : texts.settings.saved);
     if (imported && merged) {
       toast(importMessage(merged.report, imported.invalid), { tone: imported.invalid > 0 ? 'info' : 'success', duration: 10000 });
     }
@@ -214,7 +220,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   async function copy(text: string, successMessage: string): Promise<void> {
     const ok = await copyText(text);
     if (ok) toast(successMessage);
-    else toast('Selain esti kopioinnin. Valitse teksti ja kopioi käsin.', { tone: 'error' });
+    else toast(texts.common.copyBlocked, { tone: 'error' });
   }
 
   function saveCurrent(): void {
@@ -228,7 +234,8 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     // The saved link is the first one.
     flash = saved.data.links[0]!.id;
     store.update(saved.data);
-    toast(saved.existed ? 'Linkki oli jo tallennettu – siirretty listan kärkeen' : 'Linkki tallennettu');
+    form.saved();
+    toast(saved.existed ? texts.links.linkExisted : texts.links.linkSaved);
   }
 
   const rowName = ({ name, link }: LinkRow) => name || formatEuro(link.amountCents / 100);
@@ -238,7 +245,7 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     update();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     form.focusAmount();
-    toast(`Avattu: ${rowName(row)}`, { tone: 'info' });
+    toast(texts.links.opened(rowName(row)), { tone: 'info' });
   }
 
   /** From Vakioviitteet: only the target of the form changes. */
@@ -253,14 +260,14 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   function deleteSaved(row: LinkRow): void {
     const { link } = row;
     store.update(deleteLink(store.data, link.id));
-    toast(`Poistettu: ${rowName(row)}`, {
+    toast(texts.links.deleted(rowName(row)), {
       tone: 'info',
       action: {
-        label: 'Kumoa',
+        label: texts.common.undo,
         onClick: () => {
           const restored = restoreLink(store.data, link);
           if (!restored) {
-            toast('Linkkiä ei voi palauttaa, koska sen tapahtuma on poistettu.', { tone: 'error' });
+            toast(texts.links.cannotRestore, { tone: 'error' });
             return;
           }
           flash = link.id;
@@ -276,11 +283,11 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
       const amount = String(current.amount).replace('.', '_');
       const saved = await saveFile(dataUrlToBytes(qrPngDataUrl(current.url)), {
         fileName: `qr-${slugify(current.event)}-${amount}e.png`,
-        filter: { name: 'PNG-kuva', extensions: ['png'] },
+        filter: { name: texts.links.png, extensions: ['png'] },
       });
-      if (saved) toast(isDesktop ? 'QR-koodi tallennettu' : 'QR-koodi ladattu');
+      if (saved) toast(isDesktop ? texts.links.qrSaved : texts.links.qrDownloaded);
     } catch {
-      toast('QR-koodia ei voitu tallentaa.', { tone: 'error' });
+      toast(texts.links.qrSaveFailed, { tone: 'error' });
     }
   }
 
@@ -288,14 +295,14 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
     try {
       await openExternal(url);
     } catch {
-      toast('Linkkiä ei voitu avata. Kopioi se ja avaa selaimessa.', { tone: 'error' });
+      toast(texts.common.linkOpenFailed, { tone: 'error' });
     }
   }
 
   /** What was moved from the old version, until it is acknowledged: the rows left out are told nowhere else. */
   function showMigrationNotice(report: MigrationReport): void {
     const box = byId('migration-notice');
-    const ok = el('button', { className: 'btn btn--secondary btn--sm', text: 'Selvä', attrs: { type: 'button' } });
+    const ok = el('button', { className: 'btn btn--secondary btn--sm', text: texts.start.moved.ok, attrs: { type: 'button' } });
     ok.addEventListener('click', () => {
       box.replaceChildren();
       visibleView.focus();
@@ -305,15 +312,15 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   }
 
   /* ---------- Wiring ---------- */
-  byId('copy-link').addEventListener('click', () => current && copy(current.url, 'Linkki kopioitu'));
+  byId('copy-link').addEventListener('click', () => current && copy(current.url, texts.links.linkCopied));
   byId('download-qr').addEventListener('click', downloadQr);
   byId('save-link').addEventListener('click', saveCurrent);
   byId('copy-instructions').addEventListener('click', async () => {
     const html = instructions.html();
     if (!html) return;
     const ok = await copyRich(html, instructions.text());
-    if (ok) toast('Maksuohje kopioitu – liitä se sähköpostiin');
-    else toast('Selain esti kopioinnin. Valitse teksti ja kopioi käsin.', { tone: 'error' });
+    if (ok) toast(texts.links.instructionsCopied);
+    else toast(texts.common.copyBlocked, { tone: 'error' });
   });
   byId('test-link').addEventListener('click', (e) => {
     e.preventDefault();
@@ -345,4 +352,8 @@ export function runApp(store: AppStore, start: { report: MigrationReport | null;
   if (start.report) showMigrationNotice(start.report);
   // Last, so that after an error above no link can bring up a half-made view.
   window.addEventListener('hashchange', route);
+
+  return {
+    unsaved: () => unsavedIn([bookkeepingView, taxmanView, form, settingsView, { hasUnsaved: inlineHasUnsaved }]),
+  };
 }

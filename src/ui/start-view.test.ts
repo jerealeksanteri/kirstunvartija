@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { StartFailure } from '../services/startup';
-import { GUIDE_URL } from '../config';
+import { guideUrl } from '../config';
+import { setLanguage, type Language } from '../texts';
 import { createChooser, describeCrash, describeFailure, openGuide } from './start-view';
+
+afterEach(() => setLanguage('fi'));
 
 const PATH = '/Users/testi/kirstunvartija.db';
 const failure = (kind: StartFailure['kind'], over: Partial<StartFailure> = {}): StartFailure => ({
@@ -57,6 +60,39 @@ describe('describeFailure', () => {
   });
 });
 
+describe('the start in both languages', () => {
+  const inLanguage = <T>(language: Language, give: () => T): T => {
+    setLanguage(language);
+    return give();
+  };
+
+  it.each([
+    ['failed', {}],
+    ['locked', {}],
+    ['newer', {}],
+    ['migration', { oldData: true }],
+    ['migration', {}],
+    ['missing', { canRestore: true }],
+    ['missing', {}],
+  ] as const)('%s %j: other words, the same detail and the same choices', (kind, over) => {
+    const describeIt = () => describeFailure(failure(kind, over));
+    const finnish = inLanguage('fi', describeIt);
+    const english = inLanguage('en', describeIt);
+    expect(english.title).not.toBe(finnish.title);
+    expect(english.text).toContain(PATH);
+    expect(english.text.split('\n')).toContain('Reason: disk I/O error');
+    expect(finnish.text.split('\n')).toContain('Syy: disk I/O error');
+    expect(english.actions.map((a) => a.choice)).toEqual(finnish.actions.map((a) => a.choice));
+    expect(english.actions.filter((a, i) => a.label === finnish.actions[i]!.label)).toEqual([]);
+  });
+
+  it('opens the guide of the chosen language, at the section on a damaged or missing database', () => {
+    const docs = 'https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/';
+    expect(inLanguage('fi', guideUrl)).toBe(`${docs}kayttoohje.md#tietokanta-on-vioittunut-tai-kadonnut`);
+    expect(inLanguage('en', guideUrl)).toBe(`${docs}user-guide.md#the-database-is-damaged-or-missing`);
+  });
+});
+
 describe('describeCrash', () => {
   it('asks to open the app again, and offers no new start: the database is already open', () => {
     expect(describeCrash('x is not a function')).toEqual({
@@ -72,9 +108,9 @@ describe('openGuide', () => {
   it("opens the guide's address, and tells only when that fails", async () => {
     const log: string[] = [];
     await openGuide({ open: async (url) => void log.push(url), failed: () => log.push('failed') });
-    expect(log).toEqual([GUIDE_URL]);
+    expect(log).toEqual([guideUrl()]);
     await openGuide({ open: () => Promise.reject(new Error('no browser')), failed: () => log.push('failed') });
-    expect(log).toEqual([GUIDE_URL, 'failed']);
+    expect(log).toEqual([guideUrl(), 'failed']);
   });
 });
 

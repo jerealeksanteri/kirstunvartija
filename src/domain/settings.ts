@@ -1,3 +1,4 @@
+import { texts } from '../texts';
 import { DEFAULT_BOOKKEEPING, parseBookkeeping, validateBookkeeping, type BookkeepingSettings } from './bookkeeping/settings';
 import { ACCENTS, DEFAULT_ACCENT_ID } from './accents';
 import type { Catalogue } from './catalogue';
@@ -58,15 +59,16 @@ export function emptySettings(): SettingsDraft {
 
 /** Validates and normalises user input. Fully blank sales-point rows are ignored. */
 export function validateSettings(d: SettingsDraft): { settings: Settings | null; errors: SettingsErrors } {
+  const words = texts.settings.errors;
   const errors: Record<string, string> = {};
   const name = d.organisation.name.trim();
   const iban = d.organisation.iban.trim();
   const bic = normaliseBic(d.organisation.bic);
 
-  if (!name) errors.name = 'Anna yhdistyksen nimi.';
-  if (!iban) errors.iban = 'Anna tilinumero IBAN-muodossa.';
-  else if (!isValidIban(iban)) errors.iban = 'Tilinumero ei ole kelvollinen IBAN. Tarkista numerot.';
-  if (bic && !isValidBic(bic)) errors.bic = 'BIC on 8 tai 11 merkkiä, esim. OKOYFIHH.';
+  if (!name) errors.name = words.name;
+  if (!iban) errors.iban = words.iban;
+  else if (!isValidIban(iban)) errors.iban = words.ibanInvalid;
+  if (bic && !isValidBic(bic)) errors.bic = words.bic;
 
   const salesPoints: SalesPoint[] = [];
   const seen = new Set<string>();
@@ -74,9 +76,9 @@ export function validateSettings(d: SettingsDraft): { settings: Settings | null;
     const label = sp.label.trim();
     const number = sp.number.replace(/\s/g, '');
     if (!label && !number) continue;
-    if (!label) errors[`sp:${sp.id}:label`] = 'Anna myyntipaikalle nimi.';
-    if (!isValidPhone(number)) errors[`sp:${sp.id}:number`] = 'Lyhytnumerossa on 5–6 numeroa.';
-    else if (seen.has(number)) errors[`sp:${sp.id}:number`] = 'Sama numero on jo listalla.';
+    if (!label) errors[`sp:${sp.id}:label`] = words.salesPointName;
+    if (!isValidPhone(number)) errors[`sp:${sp.id}:number`] = words.shortNumber;
+    else if (seen.has(number)) errors[`sp:${sp.id}:number`] = words.sameNumber;
     seen.add(number);
     salesPoints.push({ id: sp.id, label, number });
   }

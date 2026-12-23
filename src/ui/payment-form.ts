@@ -4,7 +4,9 @@ import { toIsoDate } from '../domain/format';
 import { targetFields, targetGroups, targetInfo, targetKey, targetName, targetOf, type LinkTarget } from '../domain/links';
 import type { DraftValidation, PaymentDraft } from '../domain/payment';
 import type { SalesPoint } from '../domain/settings';
+import { texts } from '../texts';
 import { byId, el, setFieldError } from './dom';
+import { createWatch, formState } from './unsaved';
 
 export interface PaymentFormView {
   read(): PaymentDraft;
@@ -22,6 +24,10 @@ export interface PaymentFormView {
   reset(): void;
   showValidation(v: DraftValidation): void;
   focusAmount(): void;
+  /** The filled-in payment was saved as a link. */
+  saved(): void;
+  /** Whether something has been typed or chosen since the form was empty, filled from a link or saved as one. */
+  hasUnsaved(): boolean;
 }
 
 /** Owns the "Maksun tiedot" form: field set-up, reading values, and showing field errors. */
@@ -47,6 +53,8 @@ export function createPaymentForm(opts: { onChange(): void; onNewEvent(): void }
   let target: LinkTarget | null = null;
   /** The listed targets by option value. */
   let listed = new Map<string, LinkTarget>();
+  /** The reference's own name, which the form offered when the reference was chosen. */
+  let offered = '';
 
   due.min = toIsoDate(new Date());
 
@@ -59,13 +67,19 @@ export function createPaymentForm(opts: { onChange(): void; onNewEvent(): void }
     eventField.hidden = dueField.hidden = target === null || target.kind === 'event';
   }
 
+  /** Hidden fields count too, because they keep what was typed; only a hidden offered name was not typed by anybody. */
+  const watch = createWatch(() => formState([
+    salesPoint, customNumber, targetSelect, amount, due, lock,
+    { type: event.type, value: eventField.hidden && event.value === offered ? '' : event.value },
+  ]));
+
   function renderTargets(): void {
     const groups = targetGroups(catalogue, target);
     listed = new Map(groups.flatMap((g) => g.options).map((o) => [o.value, o.target]));
     // A target whose event or reference has been deleted is no longer listed.
     if (target && !listed.has(targetKey(target))) target = null;
     targetSelect.replaceChildren(
-      new Option('Valitse maksun kohde…', ''),
+      new Option(texts.links.targets.choose, ''),
       ...groups.map((g) => el('optgroup', { attrs: { label: g.label } }, g.options.map((o) => new Option(o.label, o.value)))),
     );
     targetSelect.value = target ? targetKey(target) : '';
@@ -73,7 +87,10 @@ export function createPaymentForm(opts: { onChange(): void; onNewEvent(): void }
   }
 
   function choose(next: LinkTarget | null): void {
-    if (next) event.value = targetName(catalogue, target, next, event.value);
+    if (next) {
+      event.value = targetName(catalogue, target, next, event.value);
+      offered = targetName(catalogue, null, next, '');
+    }
     target = next;
   }
 
@@ -110,17 +127,19 @@ export function createPaymentForm(opts: { onChange(): void; onNewEvent(): void }
     setSalesPoints(next) {
       const previous = salesPoint.value;
       points = next;
-      salesPoint.replaceChildren(
-        ...next.map((sp) => new Option(`${sp.label} · ${sp.number}`, sp.number)),
-        new Option('Muu numero…', OTHER_SALES_POINT),
-      );
-      salesPoint.value = [...salesPoint.options].some((o) => o.value === previous) ? previous : salesPoint.options[0]!.value;
-      syncCustomField();
+      watch.around(() => {
+        salesPoint.replaceChildren(
+          ...next.map((sp) => new Option(`${sp.label} · ${sp.number}`, sp.number)),
+          new Option(texts.links.otherNumber, OTHER_SALES_POINT),
+        );
+        salesPoint.value = [...salesPoint.options].some((o) => o.value === previous) ? previous : salesPoint.options[0]!.value;
+        syncCustomField();
+      });
     },
 
     setCatalogue(next) {
       catalogue = next;
-      renderTargets();
+      watch.around(renderTargets);
     },
 
     selectTarget(next) {
@@ -145,6 +164,7 @@ export function createPaymentForm(opts: { onChange(): void; onNewEvent(): void }
       lock.checked = link.lock;
       target = targetOf(link);
       renderTargets();
+      watch.settle();
     },
 
     reset() {
@@ -153,6 +173,7 @@ export function createPaymentForm(opts: { onChange(): void; onNewEvent(): void }
       syncCustomField();
       target = null;
       renderTargets();
+      watch.settle();
     },
 
     showValidation(v) {
@@ -164,5 +185,9 @@ export function createPaymentForm(opts: { onChange(): void; onNewEvent(): void }
     focusAmount() {
       amount.focus({ preventScroll: true });
     },
+
+    saved: () => watch.settle(),
+    // A link can be saved while a date is half typed, and then the date is not in the link.
+    hasUnsaved: () => due.validity.badInput || watch.changed(),
   };
 }

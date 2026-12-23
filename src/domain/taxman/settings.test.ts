@@ -20,6 +20,20 @@ describe('defaultTaxman', () => {
     expect(defaultTaxman([]).salesPoint).toBe('');
   });
 
+  it('takes a sales point named in Finnish before one named in English, whatever their order', () => {
+    const both = [sp('Event-kioski', '23456'), sp('Tapahtumat', '12345')];
+    expect(defaultTaxman(both).salesPoint).toBe('12345');
+    expect(defaultTaxman([...both].reverse()).salesPoint).toBe('12345');
+    expect(defaultTaxman([sp('Baari', '34567'), both[0]!]).salesPoint).toBe('23456');
+  });
+
+  it('knows a sales point named in English, and never replaces a stored choice', () => {
+    const english = [sp('Kiosk', '23456'), sp('Events', '34567')];
+    expect(defaultTaxman(english).salesPoint).toBe('34567');
+    expect(effectiveSalesPoint({ ...defaultTaxman(english), salesPoint: '23456' }, english)).toEqual({ value: '23456', replaced: false });
+    expect(parseTaxman({ salesPoint: '23456' }, english).salesPoint).toBe('23456');
+  });
+
   it('has the default columns and templates', () => {
     const d = defaultTaxman(points);
     expect(d.customerNameColumn).toBe('Asiakkaan nimi');

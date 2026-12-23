@@ -5,7 +5,6 @@ import { ledger, mobilePayRef, mpCsv, opCsv, type LedgerDay, type MpRow, type Op
 import { detectKind, runBookkeeping, type BookkeepingResult, type BookkeepingRun, type InputFile } from './index';
 import { parseReport } from './report';
 import { buildLedgers } from './settlements';
-import { ATTACHMENT_FORMAT_ERROR } from './attachment';
 import { DEFAULT_BOOKKEEPING, type BookkeepingSettings } from './settings';
 import { parseCents } from './values';
 
@@ -290,6 +289,21 @@ describe('runBookkeeping', () => {
     expect(january.cleaned).not.toBeNull();
   });
 
+  it('is not fooled by a report row whose type has the name of the bank line', () => {
+    const a = ledger('12345', [{ ...day('2026-10-01', [10000, 3420]), extra: [{ type: 'Pankki', cents: 500 }] }]);
+    const r = resultOf(
+      runBookkeeping([file('tiliote.csv', opCsv(payoutsIn('2026-10', a))), file('raportti.csv', mpCsv(a))], S, []),
+    );
+    expect(r.current[0]!.voucher.map((l) => [l.label, l.bank ?? false])).toEqual([
+      ['Pankki', true],
+      ['MobilePay-palkkiot', false],
+      ['Myynti', false],
+      ['Pankki', false],
+    ]);
+    expect(r.voucherNetCents).toBe(r.removedCents);
+    expect(r.gate).toEqual({ open: true });
+  });
+
   it('closes the gate for a mid-period report start', () => {
     const a = ledger('12345', days(21, '2026-12-01'), { payoutEvery: 7 });
     const rows = payoutsIn('2026-12', a);
@@ -537,7 +551,7 @@ describe('attachments', () => {
     );
     expect(r.gate).toEqual({ open: true });
     const byPoint = new Map(r.attachments!.map((x) => [x.salesPoint, x]));
-    expect(byPoint.get('12345')).toEqual({ ok: false, salesPoint: '12345', error: ATTACHMENT_FORMAT_ERROR });
+    expect(byPoint.get('12345')).toEqual({ ok: false, salesPoint: '12345', error: 'Raportit ovat eri muodossa. Lataa myyntipaikan raportti yhtenä tiedostona, niin liite voidaan muodostaa.' });
     expect(byPoint.get('23456')!.ok).toBe(true);
   });
 });

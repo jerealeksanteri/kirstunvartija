@@ -1,4 +1,5 @@
 /** Turns a Forms registration export into registrants, guided by a column mapping. */
+import { texts } from '../../texts';
 import { readCsv } from '../bookkeeping/csv';
 import { formatCents } from '../bookkeeping/values';
 import type { TaxEvent } from './events';
@@ -6,13 +7,11 @@ import { fold, type FormMapping } from './mapping';
 import { nameWords } from './names';
 import { isZip, readXlsx, type Sheet } from './xlsx';
 
-const UNREADABLE = 'Ilmoittautumistiedostoa ei voitu lukea. Tallenna se Excel-muodossa (.xlsx) tai CSV:nä.';
-
 export function readRegistrationTable(
   fileName: string,
   bytes: Uint8Array,
 ): { ok: true; sheet: Sheet } | { ok: false; error: string } {
-  const fail = { ok: false as const, error: UNREADABLE };
+  const fail = { ok: false as const, error: texts.taxman.registrations.unreadable };
   try {
     if (isZip(bytes)) {
       const sheet = readXlsx(bytes);
@@ -49,9 +48,6 @@ export interface Registrant {
   readonly expectedCents: number | null;
 }
 
-const NOT_READY = 'Valitse sarakkeille roolit, niin maksut tarkistetaan.';
-const NOT_CONFIRMED = 'Tarkista hintaluokkien summat ja vahvista ne, niin maksut tarkistetaan.';
-
 type Built = { ready: true; registrants: Registrant[]; warnings: string[] } | { ready: false; reason: string };
 
 /**
@@ -60,7 +56,9 @@ type Built = { ready: true; registrants: Registrant[]; warnings: string[] } | { 
  */
 export function buildRegistrants(sheet: Sheet, mapping: FormMapping, event: TaxEvent): Built {
   const built = previewRegistrants(sheet, mapping, event);
-  if (built.ready && event.pricesCents.length >= 2 && !mapping.pricesConfirmed) return { ready: false, reason: NOT_CONFIRMED };
+  if (built.ready && event.pricesCents.length >= 2 && !mapping.pricesConfirmed) {
+    return { ready: false, reason: texts.taxman.registrations.notConfirmed };
+  }
   return built;
 }
 
@@ -70,13 +68,14 @@ export function previewRegistrants(
   mapping: FormMapping,
   event: TaxEvent,
 ): Built {
+  const words = texts.taxman.registrations;
   const cols = (pred: (r: string) => boolean): number[] =>
     sheet.header.flatMap((h, i) => (pred(mapping.roles[h] ?? 'ignore') ? [i] : []));
   const nameRoles = ['name1', 'name2', 'name3'] as const;
-  if (cols((r) => nameRoles.some((n) => n === r)).length === 0) return { ready: false, reason: NOT_READY };
+  if (cols((r) => nameRoles.some((n) => n === r)).length === 0) return { ready: false, reason: words.notReady };
   const priceCols = cols((r) => r === 'price');
   const prices = event.pricesCents;
-  if (prices.length >= 2 && priceCols.length === 0) return { ready: false, reason: NOT_READY };
+  if (prices.length >= 2 && priceCols.length === 0) return { ready: false, reason: words.notReady };
 
   const emailCols = cols((r) => r === 'email');
   const idCols = cols((r) => r === 'id');
@@ -106,13 +105,13 @@ export function previewRegistrants(
         .map((i) => (r[i] ?? '').trim())
         .find((v) => v !== '' && fold(v) !== 'anonymous')
         ?.toLowerCase() ?? '';
-    if (sources.length === 0) addUnique(rowWarnings, `Ilmoittautuneella ei ole nimeä. (rivi ${row})`);
+    if (sources.length === 0) addUnique(rowWarnings, words.noName(row));
 
     const idValue = idCols.map((i) => (r[i] ?? '').trim()).find((v) => v !== '');
     const base = email || (idValue ? `id:${idValue}` : `nimi:${nameWords(sources[0] ?? '').join(' ')}`);
     const count = (idCount.get(base) ?? 0) + 1;
     idCount.set(base, count);
-    if (email && count === 2) addUnique(rowWarnings, `Sama sähköposti on ilmoittautunut useammin kuin kerran. (${email})`);
+    if (email && count === 2) addUnique(rowWarnings, words.sameEmail(email));
 
     let expected: number | null;
     if (prices.length === 1) expected = prices[0]!;
@@ -126,12 +125,12 @@ export function previewRegistrants(
         const cents = mapping.prices[sheet.header[i]!]?.[value] ?? null;
         if (cents === null) {
           unknown = true;
-          addUnique(priceWarnings, `Hintaluokalle "${value.trim() === '' ? '(tyhjä)' : value}" ei ole annettu summaa.`);
+          addUnique(priceWarnings, words.noAmount(value.trim() === '' ? texts.taxman.mapping.blank : value));
         } else sum += cents;
       }
       expected = unknown ? null : sum;
       if (expected !== null && prices.length > 0 && !prices.includes(expected)) {
-        addUnique(priceWarnings, `Odotettu summa ${formatCents(expected)} € ei ole yksikään tapahtuman linkkien hinnoista.`);
+        addUnique(priceWarnings, words.otherAmount(`${formatCents(expected)} €`));
       }
     }
 

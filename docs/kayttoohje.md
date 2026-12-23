@@ -1,5 +1,7 @@
 # Kirstunvartija – käyttöohje
 
+[In English](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/user-guide.md)
+
 Tämä ohje on yhdistyksen rahastonhoitajalle. Sinun ei tarvitse olla avannut sovellusta aiemmin. Kuvissa ja esimerkeissä on keksityt tiedot: Esimerkkiyhdistys ry ja myyntipaikat 12345 Tapahtumat, 23456 Kioski ja 34567 Jäsenmaksut.
 
 ## Miksi tämä sovellus on olemassa?
@@ -57,6 +59,7 @@ Alimpana on Käyttöohje. Perintä-kortissa lukee, montako tapausta on auki, esi
 Yläpalkissa on aina:
 
 - sovelluksen nimi, joka vie takaisin aloitusvalikkoon
+- kielivalinta: **FI** on suomi ja **EN** englanti (ks. [Kieli](#kieli))
 - teemavalinta: järjestelmän mukaan, vaalea tai tumma
 - **Käyttöohje**, joka avaa tämän ohjeen
 - **Asetukset**.
@@ -70,6 +73,16 @@ Kun avaat sovelluksen ensimmäisen kerran, näet Tervetuloa-sivun. Täytä yhdis
 Jos edellinen rahastonhoitaja on vienyt tiedot tiedostoon, valitse Tervetuloa-sivulla **Tuo tiedot**. Kun valitset sitten **Aloita käyttö**, kaikki on valmiina.
 
 ![Asetukset-sivu, jossa yhdistyksen tiedot ja kolme myyntipaikkaa](../public/ohje/asetukset.png)
+
+### Kieli
+
+Sovellus on suomeksi ja englanniksi. Kun avaat sen ensimmäisen kerran, se on suomeksi, jos tietokoneesi kieli on suomi, ja muuten englanniksi. Jos olet käyttänyt tällä koneella aiempaa versiota, sovellus pysyy suomeksi.
+
+Vaihda kieli yläpalkista: **FI** on suomi ja **EN** englanti. Sama sivu avautuu uudelleen valitulla kielellä. Käyttöohje avautuu alusta. Tallennetut tiedot säilyvät.
+
+**Kielen vaihto unohtaa tiedostot,** jotka olet lisännyt Kirjanpitoon tai Maksuvalvontaan, ja tiedot, joita et ole vielä tallentanut lomakkeelta. Sovellus kysyy ensin. Jos valitset **Peruuta**, kieli ei vaihdu ja kaikki jää ennalleen.
+
+Valinta koskee vain tätä tietokonetta. Se ei muuta viestejä, jotka lähetät maksajille.
 
 ### Yhdistys, myyntipaikat ja ulkoasu
 
@@ -92,7 +105,7 @@ Maksulinkit-sivun painike **Muokkaa pohjaa** avaa suoraan tämän osion.
 
 Kirjanpito-osiossa ovat säännöt, joilla Kirjanpito-työkalu tunnistaa MobilePay-rivit, sekä tiedostojen sarakkeiden nimet. Osio on valinnainen ja oletuksena suljettu. Oletusarvot sopivat OP:n tiliotteeseen ja MobilePayn raporttiin sellaisina kuin ne ovat nyt.
 
-Muuta osiota vain, jos MobilePayn tai OP:n tiedostot muuttuvat. Merkkejä siitä:
+Jos lataat tiedostot englanniksi, katso [Englanninkieliset tiedostot](#englanninkieliset-tiedostot). Muuten muuta osiota vain, jos MobilePayn tai OP:n tiedostot muuttuvat. Merkkejä siitä:
 
 - tiedostolista sanoo ”Tuntematon tiedosto” ja luettelee puuttuvat sarakkeet
 - tiliotteen MobilePay-rivi jää tunnistamatta, koska MobilePay on vaihtanut nimeään
@@ -113,14 +126,62 @@ Osion kentät:
 
 Maksuvalvonta-osiossa ovat [Maksuvalvonnan](#maksuvalvonta) asetukset. Osio on valinnainen ja oletuksena suljettu. Oletukset sopivat useimmille.
 
-- **Tapahtumamyynnin myyntipaikka:** myyntipaikka, jolle tapahtumien maksut tulevat. Valitse se myyntipaikkojen listasta. Oletus on ensimmäinen myyntipaikka, jonka nimessä on ”tapahtum”, muuten ensimmäinen myyntipaikka. Maksuvalvonta vertaa viitteettömiä MobilePay-maksuja vain tämän myyntipaikan maksuihin.
-- **MobilePayn sarake: asiakkaan nimi** ja **MobilePayn sarake: maksun tunniste:** MobilePayn raportin sarakkeet, jotka Maksuvalvonta lukee Kirjanpito-työkalun sarakkeiden lisäksi. Oletukset ovat `Asiakkaan nimi` ja `PSP-viite`. Muuta niitä vain, jos MobilePay nimeää sarakkeet uudelleen.
+- **Tapahtumamyynnin myyntipaikka:** myyntipaikka, jolle tapahtumien maksut tulevat. Valitse se myyntipaikkojen listasta. Oletus on ensimmäinen myyntipaikka, jonka nimessä on ”tapahtum”. Jos sellaista ei ole, se on ensimmäinen, jonka nimessä on ”event”, ja muuten listan ensimmäinen. Maksuvalvonta vertaa viitteettömiä MobilePay-maksuja vain tämän myyntipaikan maksuihin.
+- **MobilePayn sarake: asiakkaan nimi** ja **MobilePayn sarake: maksun tunniste:** MobilePayn raportin sarakkeet, jotka Maksuvalvonta lukee Kirjanpito-työkalun sarakkeiden lisäksi. Oletukset ovat `Asiakkaan nimi` ja `PSP-viite`. Muuta niitä vain, jos MobilePay nimeää sarakkeet uudelleen tai [raporttisi on englanniksi](#englanninkieliset-tiedostot).
 - **Muistutuspohja** ja **Perintäpohja:** viestit, jotka Maksuvalvonta ja Perintä täyttävät tapahtuman tiedoilla (ks. [vaihe 7](#7-kopioi-sähköpostit-ja-viestit) ja [Viestin lähettäminen](#viestin-lähettäminen-ja-yhteydenoton-merkitseminen)). Lisää kenttiä tekstikentän yläpuolen painikkeilla.
 - **Mäppäyspohjat:** pohjat, jotka olet tallentanut Maksuvalvonnassa ilmoittautumisten mäppäyksestä (ks. [vaihe 4](#4-mäppää-ilmoittautumisten-sarakkeet)). Poista tarpeeton pohja painikkeella **Poista**. Jos pohjia ei ole, lukee ”Ei tallennettuja pohjia.”
 
 **Palauta oletukset** palauttaa myyntipaikan, sarakkeet ja viestipohjat oletuksiin. Mäppäyspohjat säilyvät. Tallenna sen jälkeen.
 
 Jos poistat tai vaihdat tapahtumamyynnin myyntipaikan myyntipaikkojen listasta, osio avautuu ja näyttää huomautuksen. Katso [Maksuvalvonnan asetukset](#maksuvalvonnan-asetukset).
+
+### Englanninkieliset tiedostot
+
+Jos käytät MobilePayta tai OP:ta englanniksi, tiedostojen sarakkeilla voi olla englanninkieliset nimet. Sovellus etsii suomenkielisiä nimiä, kunnes vaihdat ne asetuksiin. Sovelluksen oma kieli ei vaikuta tähän.
+
+Helpointa on ladata tiedostot suomeksi. Silloin asetuksia ei tarvitse muuttaa. Jos lataat MobilePayn raportin englanniksi, tee näin:
+
+1. Avaa raportin kopio tekstieditorissa (ei Excelissä) ja katso ensimmäinen rivi. Siinä ovat sarakkeiden nimet. Rivityyppien nimet ovat alempana riveillä, tyypin sarakkeessa.
+2. Avaa Asetukset → Kirjanpito. Kirjoita rivityyppien nimet kohtaan **Rivityypit (MobilePayn raportti)** ja sarakkeiden nimet kohtaan **MobilePayn raportti**. Jos jätät rivityypit suomeksi, sovellus lukee raportin mutta ei löydä siitä tilityksiä.
+3. Avaa Asetukset → Maksuvalvonta. Kirjoita nimet kenttiin **MobilePayn sarake: asiakkaan nimi** ja **MobilePayn sarake: maksun tunniste**.
+4. Valitse **Tallenna asetukset** ja palaa työkaluun. Pudota tiliote ja raportti uudelleen (Maksuvalvonnassa myös ilmoittautumiset), koska sovellus unohtaa tiedostot, kun siirryt asetuksiin.
+
+Kirjoita jokainen nimi täsmälleen niin kuin se on tiedostossa. Apuna voit käyttää tätä taulukkoa:
+
+| Asetus | Suomeksi | Englanniksi |
+|---|---|---|
+| Myyntipaikka | `Myyntipaikka` | `Sales unit` |
+| Lyhytnumero (ladattu ennen 12.1.2027) | `MSN/MobilePay-lyhytnumero` | `MSN/MobilePay number` |
+| Lyhytnumero (ladattu 12.1.2027 alkaen) | `MSN/Vipps-numero` | `MSN/Vipps number` |
+| Kirjauspäivä | `Kirjauspäivä` | `Booking date` |
+| Tyyppi | `Tyyppi` | `Type` |
+| Summa | `Summa` | `Amount` |
+| Saldo | `Saldo` | `Balance` |
+| Viesti | `Viesti` | `Message` |
+| Tilitysviite | `Tilaustunnus/Viite` | `Order ID/Reference` |
+| Suunniteltu maksupäivä | `Suunniteltu maksupäivä` | `Scheduled payout date` |
+| Rivityyppi: maksu | `Toteutunut` | `Capture` |
+| Rivityyppi: hyvitys | `Hyvitys` | `Refund` |
+| Rivityyppi: palkkiot | `Palkkiot vähennetty` | `Fees retained` |
+| Rivityyppi: tilitys | `Maksu suunniteltu` | `Payout scheduled` |
+| Rivityyppi: saldon korotus | `Laskutettu saldon korotus` | `Invoiced top-up` |
+| Rivityyppi: hyvityslasku | `Hyvityslasku` | `Credit note` |
+| Rivityyppi: korjaus | `Korjaus` | `Correction` |
+| Maksuvalvonta: asiakkaan nimi | `Asiakkaan nimi` | `Customer name` |
+| Maksuvalvonta: maksun tunniste | `PSP-viite` | `PSP reference` |
+
+**Vertaa nimiä aina omaan tiedostoosi.** Taulukon englanninkieliset nimet ovat MobilePayn omasta ohjeesta (`developer.vippsmobilepay.com`, sivu *Settlements*). Niitä ei ole tarkistettu oikeasta raportista. Nimi `MSN/Vipps number` on päätelty samasta ohjeesta. Jos tiedostossa on eri nimi kuin taulukossa, käytä tiedoston nimeä.
+
+**Henkilökohtaiset tiedot** on MobilePayn latauksessa englanniksi *Personal information*. Valitse se aina.
+
+**OP:n englanninkielisiä nimiä ei tiedetä.** Ei ole myöskään varmistettu, muuttuuko tiliote, kun käytät OP:ta englanniksi. Jos sovellus ei tunnista tiliotetta, katso sarakkeiden nimet tiedoston ensimmäiseltä riviltä ja kirjoita ne kohtaan Asetukset → Kirjanpito → **OP:n tiliote**. Tarkista myös kenttä **Tiliotteen selitys**. Siinä on `VIITESIIRTO`, ja englanninkielisessä tiliotteessa selitys voi olla eri.
+
+**Asetuksissa on yksi kieli kerrallaan.** Et voi käyttää suomenkielistä ja englanninkielistä raporttia yhtä aikaa. Lataa kaikki kuukauden raportit samalla kielellä.
+
+**Kun haluat takaisin suomenkieliset nimet,** kirjoita ne taulukosta samoihin kenttiin tai valitse osion lopusta **Palauta oletukset**. Tallenna sen jälkeen. Painike palauttaa osiosta muutakin:
+
+- **Kirjanpito-osiossa** se palauttaa kaikki osion kentät, siis myös maksajan nimet, tiliotteen selityksen, tilitysviitteen rakenteen ja OP:n sarakkeet.
+- **Maksuvalvonta-osiossa** se palauttaa myös tapahtumamyynnin myyntipaikan, muistutuspohjan ja perintäpohjan. Jos olet muokannut viestipohjia, kirjoita mieluummin nämä kaksi nimeä käsin.
 
 ### Tietojen vienti ja tuonti
 
@@ -137,7 +198,9 @@ Tarkistettu tapahtuma on tarkistettu myös seuraajalla, mutta tieto siinä [jo k
 
 Tuonti ei muuta eikä poista vakioviitteitä, tapahtumia tai linkkejä, jotka ovat jo koneella. Voit siis tuoda saman tiedoston uudelleen. Tapahtuma on sama, jos sen vakioviite ja aloituspäivä ovat samat. Silloin tiedoston uudet linkit lisätään koneella jo olevaan tapahtumaan.
 
-Tiedostossa ovat myös Maksuvalvonnan asetukset, viestipohjat ja mäppäyspohjat sekä nimet, jotka olet kirjoittanut vakioviitteille, tapahtumille ja linkeille. Maksuvalvonnan päätökset, käytettyjen maksujen tunnisteet, ilmoittautumisten mäppäykset ja Perinnän tapaukset eivät ole mukana. Teema ei myöskään siirry. Jos haluat siirtää aivan kaiken, kopioi koko tietokanta (ks. [Varmuuskopio ja sen palauttaminen](#varmuuskopio-ja-sen-palauttaminen)).
+**Sarakkeiden ja rivityyppien nimet tulevat tiedoston mukana.** Jos edellinen rahastonhoitaja on käyttänyt MobilePayta tai OP:ta eri kielellä kuin sinä, vaihda nimet asetuksiin tuonnin jälkeen (ks. [Englanninkieliset tiedostot](#englanninkieliset-tiedostot)).
+
+Tiedostossa ovat myös Maksuvalvonnan asetukset, viestipohjat ja mäppäyspohjat sekä nimet, jotka olet kirjoittanut vakioviitteille, tapahtumille ja linkeille. Maksuvalvonnan päätökset, käytettyjen maksujen tunnisteet, ilmoittautumisten mäppäykset ja Perinnän tapaukset eivät ole mukana. Teema ja kieli eivät myöskään siirry. Jos haluat siirtää aivan kaiken, kopioi koko tietokanta (ks. [Varmuuskopio ja sen palauttaminen](#varmuuskopio-ja-sen-palauttaminen)).
 
 Myös aiempien versioiden asetustiedostot voi tuoda. Niissä on vain asetukset.
 
@@ -779,6 +842,7 @@ Useimmat näistä näkyvät tiedostolistassa tiedoston alla. Silloin tiedostoa e
 
 - Tarkista, että pudotit oikean tiedoston ja että se on CSV-tiedosto, ei Excel- tai PDF-tiedosto.
 - Jos tiedosto on avattu ja tallennettu Excelissä, lataa se uudelleen pankista tai MobilePaysta.
+- Jos latasit tiedoston englanniksi, katso [Englanninkieliset tiedostot](#englanninkieliset-tiedostot).
 - Jos MobilePay tai OP on muuttanut sarakkeiden nimiä, korjaa nimet kohdassa Asetukset → Kirjanpito. Katso [Sarakkeiden nimet ovat muuttuneet](#sarakkeiden-nimet-ovat-muuttuneet).
 
 #### Raportista puuttuu Viesti-sarake
@@ -853,11 +917,12 @@ Sama tieto näkyy harmaassa laatikossa ”Raportti alkaa kesken tilitysjakson:�
 
 Täsmäytystaulukossa tila on ”Ei raportissa” ja yhteenvedossa ”`<määrä>` ilman raporttia”. Taulukossa näkyy myös rivin viite, jolla tilityksen löytää MobilePayn portaalista.
 
-**Mitä se tarkoittaa:** tiliotteella on MobilePay-tilitys, mutta yhdessäkään raportissa ei ole sitä. Joko myyntipaikan raportti puuttuu kokonaan tai raportin aikaväli ei kata tilityspäivää.
+**Mitä se tarkoittaa:** tiliotteella on MobilePay-tilitys, jota sovellus ei löydä yhdestäkään raportista. Joko myyntipaikan raportti puuttuu kokonaan, raportin aikaväli ei kata tilityspäivää tai raportti on englanniksi mutta tilityksen rivityypillä on asetuksissa yhä suomenkielinen nimi. Viimeisessä tapauksessa sovellus on lukenut raportin mutta ei löydä siitä yhtään tilitystä.
 
 **Mitä teet:**
 
-- Lataa kyseisen myyntipaikan raportti, joka kattaa tilityspäivän, ja pudota se listaan.
+- Jos raportti puuttuu tai ei kata tilityspäivää, lataa kyseisen myyntipaikan raportti, joka kattaa sen, ja pudota se listaan.
+- Jos raportti kattaa tilityspäivän ja on englanniksi, uusi englanninkielinen lataus ei auta. Tarkista rivityyppien nimet kohdassa Asetukset → Kirjanpito → Rivityypit, ensimmäisenä tilityksen rivityyppi (`Payout scheduled`). Katso [Englanninkieliset tiedostot](#englanninkieliset-tiedostot).
 - Jos samaan aikaan näkyy viesti ”Saldo ei täsmää …”, korjaa se ensin. Silloin raportti on luettu, mutta sen rivejä ei voitu käyttää.
 
 #### Summa raportissa ei vastaa tiliotetta
@@ -953,7 +1018,7 @@ Nämä eivät estä latausta.
 
 **Mitä se tarkoittaa:** kuun viimeisten päivien myynti tilitetään pankkiin vasta seuraavassa kuussa. Nämä rivit eivät ole mukana summissa. Ne tulevat mukaan ensi kuussa.
 
-**Mitä teet:** ei mitään. Tammikuussa katso myös [Tammikuu: edellisen vuoden myynnit](#tammikuu-edellisen-vuoden-myynnit).
+**Mitä teet:** ei mitään. Jos viesti koskee raportin koko aikaväliä ja tilitysten tila on ”Ei raportissa”, katso [Tilitystä ei löydy raporteista](#tilitystä-ei-löydy-raporteista). Tammikuussa katso myös [Tammikuu: edellisen vuoden myynnit](#tammikuu-edellisen-vuoden-myynnit).
 
 #### Hyvitykset raporteissa
 
@@ -1068,6 +1133,10 @@ Jos sovellus ei saa tietojasi auki, se näyttää valikon sijaan sivun, jolla on
 | ”Aloitetaanko alusta? Sovellus luo uuden tyhjän tietokannan.” | Vahvistus painikkeelle **Aloita alusta**. | Vahvista vain, jos tietoja ei saa takaisin. Annat silloin asetukset, vakioviitteet ja linkit uudelleen. |
 | ”Avaa käyttöohje selaimessa” | Painike avaa tämän ohjeen selaimeen kohdasta [Tietokanta on vioittunut tai kadonnut](#tietokanta-on-vioittunut-tai-kadonnut). Se ei muuta tietojasi eikä käynnistä mitään. Tarvitset verkkoyhteyden. | Jos selain ei avaudu, kopioi painikkeen alla näkyvä osoite ja liitä se selaimeen. |
 | ”Muutoksia ei voitu tallentaa. Älä sulje sovellusta, ennen kuin tallennus onnistuu.” | Viimeisimmät muutokset ovat vasta sovelluksen muistissa. Ne katoavat, jos suljet sovelluksen. | Valitse **Yritä uudelleen**. Jos se ei auta, tarkista, että levyllä on tilaa. Viesti katoaa, kun kaikki on tallennettu. |
+| ”Vaihdetaanko kieli? Lisätyt tiedostot unohdetaan.” | Vahvistus, kun vaihdat kielen ja Kirjanpidossa tai Maksuvalvonnassa on tiedostoja. | Peruuta, jos työ on kesken. Jos vaihdat kielen, lisää tiedostot sen jälkeen uudelleen. |
+| ”Vaihdetaanko kieli? Lomakkeen tallentamattomat tiedot katoavat.” | Vahvistus, kun vaihdat kielen ja jollakin lomakkeella on tietoja, joita ei ole tallennettu. Lomake voi olla myös toisella sivulla: Maksulinkit muistaa täytetyt kentät, vaikka käyt välillä muualla. | Peruuta ja tallenna tiedot ensin, jos tarvitset niitä. Jos Maksulinkkien kentät ovat turhia, valitse siellä **Tyhjennä**. |
+| ”Kieltä ei voi vaihtaa, ennen kuin muutokset on tallennettu.” | Viimeisimpien muutosten tallennus epäonnistui, ja ne katoaisivat kielen vaihtuessa. | Valitse sivun yläosan ilmoituksesta **Yritä uudelleen**. Vaihda kieli, kun ilmoitus on kadonnut. |
+| ”Kieltä ei voitu vaihtaa.” | Sovellus ei voinut tallentaa valintaa tälle koneelle. Tietosi ovat ennallaan. | Käynnistä sovellus uudelleen ja vaihda kieli sitten. Jos se ei auta, tarkista, että levyllä on tilaa. |
 | ”Esikatselu – tietoja ei tallenneta.” | Käytät sovellusta selaimessa. Tiedot katoavat, kun suljet välilehden. | Käytä työpöytäsovellusta, kun haluat säilyttää tiedot. |
 
 #### Vanhojen tietojen siirto
@@ -1303,6 +1372,7 @@ Kirjanpito-työkalu käyttää raportista vain summia, päivämääriä, rivityy
 **Mitä sovellus tallentaa:** vain tälle koneelle
 
 - asetukset, myös Maksuvalvonnan asetukset, viestipohjat ja mäppäyspohjat (pohjissa on vain sarakkeiden otsikot ja roolit)
+- kielen (suomi tai englanti)
 - teeman (järjestelmän mukaan, vaalea tai tumma)
 - vakioviitteet, tapahtumat ja tallennetut maksulinkit
 - **Maksuvalvonnan päätökset:** jokaisesta käsin tekemästäsi päätöksestä maksun tunniste, ilmoittautuneen tunniste (sähköposti, Formsin vastausnumero tai nimi), päätöksen tyyppi ja kirjoittamasi huomautus. Nämä ovat henkilötietoja.
@@ -1310,7 +1380,7 @@ Kirjanpito-työkalu käyttää raportista vain summia, päivämääriä, rivityy
 - **Joidenkin käytettyjen maksujen tunnisteet** tarkistetuista tapahtumista. Niissä ei ole nimiä (ks. [vaihe 8](#8-merkitse-tapahtuma-tarkistetuksi)).
 - **Maksuvalvonnan mäppäykset tapahtumittain:** sarakkeiden otsikot, roolit sekä ne hintaluokkien vastaukset, joille on annettu summa, summineen.
 
-**Missä tiedot ovat:** teemaa lukuun ottamatta kaikki on yhdessä tiedostossa, tietokannassa `kirstunvartija.db`. Se on tässä kansiossa:
+**Missä tiedot ovat:** kieltä ja teemaa lukuun ottamatta kaikki on yhdessä tiedostossa, tietokannassa `kirstunvartija.db`. Se on tässä kansiossa:
 
 | Järjestelmä | Kansio |
 |---|---|
@@ -1339,7 +1409,7 @@ Tietokantaa ei ole salattu. Säilytä kopio yhtä huolellisesti kuin ilmoittautu
 
 **Mitä sovellus ei tallenna:**
 
-- Pudottamiasi tiedostoja, ilmoittautuneiden listoja eikä tuloksia. Ne ovat vain muistissa ja unohtuvat, kun poistut Kirjanpidosta tai Maksuvalvonnasta tai valitset Tyhjennä. Käyttöohjeen avaaminen ei tyhjennä niitä, eikä Perinnässä käyminen tyhjennä Maksuvalvontaa.
+- Pudottamiasi tiedostoja, ilmoittautuneiden listoja eikä tuloksia. Ne ovat vain muistissa ja unohtuvat, kun poistut Kirjanpidosta tai Maksuvalvonnasta, vaihdat kielen tai valitset Tyhjennä. Käyttöohjeen avaaminen ei tyhjennä niitä, eikä Perinnässä käyminen tyhjennä Maksuvalvontaa.
 - Muita henkilötietoja maksajista ja ilmoittautuneista kuin Maksuvalvonnan päätökset ja Perinnän tapaukset. Perintään tallentuvat vain ne, jotka siirrät sinne itse.
 - Sovellus ei lähetä mitään verkkoon. Linkit avautuvat selaimessa vain, kun itse valitset ne. Sovellus ei myöskään lähetä sähköpostia: kopioit osoitteet ja viestit itse.
 
@@ -1428,6 +1498,7 @@ Katso ensin, mikä viesti yhteenvedossa on, ja toimi kohdan [Viestit ja niiden k
 
 - Raportin aikaväli alkaa liian myöhään tai loppuu liian aikaisin.
 - Jonkin myyntipaikan raportti puuttuu.
+- Raportti on englanniksi, mutta rivityypeillä on asetuksissa yhä suomenkieliset nimet (ks. [Englanninkieliset tiedostot](#englanninkieliset-tiedostot)).
 - Raportti on avattu ja tallennettu Excelissä.
 
 Jos sovellus sallii latauksen mutta kirjanpidon käyttötilin saldo ei ole sama kuin pankissa, tarkista, että toit puhdistetun tiliotteen ja kirjasit jokaisen myyntipaikan tositteen. Jos ero ei selviä, tee kuukausi [käsin](#kirjanpito-käsin) ja kerro ongelmasta [Issues-sivulla](https://github.com/jerealeksanteri/kirstunvartija/issues).

@@ -1,4 +1,5 @@
 /** Reminder and collection messages, BCC lines and the list of unregistered payers. */
+import { texts } from '../../texts';
 import { centsForClipboard, formatCents } from '../bookkeeping/values';
 import type { Debt } from '../debts';
 import { formatDate } from '../format';
@@ -53,16 +54,18 @@ export function bccLine(emails: readonly string[]): string {
 
 const clean = (s: string): string => s.replace(/[\t\r\n]+/g, ' ');
 
+/** In the language of the app, as it is for the treasurer's own use. */
 export function unregisteredTsv(payments: readonly TaxPayment[]): string {
+  const { name, amount, date, channel, message } = texts.taxman.columns;
   const rows = payments.map((p) =>
     [
       p.payerName,
       centsForClipboard(p.amountCents),
       formatDate(p.date),
-      p.channel === 'mobilepay' ? 'MobilePay' : 'Tilisiirto',
+      p.channel === 'mobilepay' ? 'MobilePay' : texts.taxman.transfer,
       p.texts.join(' ').trim(),
     ].map(clean).join('\t'));
-  return ['Nimi\tSumma\tPäivä\tKanava\tViesti', ...rows].join('\n');
+  return [[name, amount, date, channel, message].join('\t'), ...rows].join('\n');
 }
 
 export function withoutEmail(results: readonly RegistrantResult[]): string[] {

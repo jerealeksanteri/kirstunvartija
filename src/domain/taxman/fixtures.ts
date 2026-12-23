@@ -1,12 +1,17 @@
 /** Test fixtures for Maksuvalvonta: Forms exports, OP statements and domain objects. Fake data only. */
 import { strToU8, zipSync } from 'fflate';
+import { ledger, mobilePayRef, mpCsv } from '../bookkeeping/fixtures';
+import { DEFAULT_BOOKKEEPING } from '../bookkeeping/settings';
 import type { EventItem } from '../catalogue';
 import type { UsedPayment } from '../data';
 import type { TaxEvent } from './events';
+import type { RegistrationInput, TaxmanInput } from './index';
 import { matchEvents, type MatchInput, type MatchResult } from './match';
 import { nameWords } from './names';
 import type { TaxPayment } from './payments';
-import type { Registrant } from './registrations';
+import { readRegistrationTable, type Registrant } from './registrations';
+import { defaultTaxman } from './settings';
+import { emptyState } from './store';
 
 export interface FormsXlsxOptions {
   inlineStrings?: boolean;
@@ -238,3 +243,48 @@ export function both(payments: TaxPayment | readonly TaxPayment[], o: BothOption
     decisions: o.decisions ?? {},
   });
 }
+
+/* A whole run of two events: `base`. */
+
+const salesPoints = [{ id: 'sp1', label: 'Tapahtumat', number: '12345' }];
+export const X = taxEvent();
+export const Y = taxEvent({ reference: '1847', name: 'Kevätretki', pricesCents: [2000], start: '2026-11-10' });
+
+/** A registration file with one name on each row; without roles for its columns when `mapped` is false. */
+export const reg = (rows: string[][], mapped = true): RegistrationInput => {
+  const table = readRegistrationTable('ilmo.xlsx', formsXlsx(['Nimi'], rows));
+  return { fileName: 'ilmo.xlsx', table, mapping: { roles: mapped ? { Nimi: 'name1' } : {}, prices: {}, pricesConfirmed: false, suggested: {} } };
+};
+
+/** One sales point: a sale with the reference of 1834, and one without a reference that suits 1847. */
+export const mpRows = ledger('12345', [
+  { date: '2026-11-20', sales: [{ cents: 1500, message: '1834' }] },
+  { date: '2026-11-21', sales: [{ cents: 2000 }] },
+]).map((r) => (r.type === 'Toteutunut' ? { ...r, name: r.bookingDate === '2026-11-20' ? 'Matti Meikäläinen' : 'Liisa Virtanen' } : r));
+export const op = taxOpCsv([
+  { date: '2026-11-22', amount: '15,00', payer: 'Pekka Peloton', ref: '1834', archive: 'A1' },
+  { date: '2026-11-23', amount: '35,00', payer: 'VIPPS MOBILEPAY AS,', ref: mobilePayRef('12345', '2026-11-20').bank, explanation: 'VIITESIIRTO', archive: 'A2' },
+]);
+
+export const base = (over: Partial<TaxmanInput> = {}): TaxmanInput => ({
+  selected: [X, Y],
+  paymentFiles: [
+    { name: 'mp.csv', bytes: mpCsv(mpRows) },
+    { name: 'op.csv', bytes: op },
+  ],
+  registrations: {
+    '1834': reg([['Matti Meikäläinen'], ['Pekka Peloton'], ['Maija Maksamaton']]),
+    '1847': reg([['Liisa Virtanen']]),
+  },
+  allEvents: [X, Y],
+  knownRefs: new Set(['1834', '1847']),
+  directRefs: new Set(),
+  referencePoints: new Map(),
+  used: [],
+  state: emptyState(),
+  bookkeeping: DEFAULT_BOOKKEEPING,
+  taxman: defaultTaxman(salesPoints),
+  salesPoints,
+  today: '2026-12-17',
+  ...over,
+});
