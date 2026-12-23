@@ -157,7 +157,7 @@ Jos tapahtumaa ei ole vielä listalla, valitse **Uusi**. Samassa ikkunassa voit 
 
 Kun valitset kohteen ilman tapahtumaa, lomakkeelle tulevat kentät **Nimi** ja **Eräpäivä** (valinnainen). Nimi näkyy maksuohjeessa ja tallennettujen linkkien listassa.
 
-Listalla ovat vain avoimet tapahtumat. Tarkistetut tapahtumat ja arkistoidut vakioviitteet näkyvät vain, kun avaat lomakkeelle linkin, joka kuuluu niille.
+Listalla ovat vain avoimet tapahtumat. Tarkistetut tapahtumat ja arkistoidut vakioviitteet näkyvät vain, kun avaat lomakkeelle linkin, joka kuuluu niille, tai valitset Vakioviitteissä tapahtuman kohdalta **Tee maksulinkki**.
 
 **Käytä vakioviitettä aina, kun voit.** Viite kulkee maksun viestinä MobilePayn raporttiin, ja Kirjanpito-työkalu jakaa myynnin sen perusteella tapahtumille. Maksut ilman viitettä jäävät riville ”Myynti ilman viitettä”, ja kohdistat ne itse. Jos myyntipaikan yhdessäkään maksussa ei ole viitettä, koko myynti on yhdellä rivillä ”Myynti”.
 
@@ -394,7 +394,7 @@ Tarvitset:
 
 **Maksuvalvonta ei arvaa.** Se kohdistaa maksun ilmoittautuneelle itse vain, kun maksussa on tapahtuman viite ja maksajan nimi vastaa yksiselitteisesti yhtä ilmoittautunutta. Kaikki muu näytetään ehdotuksena tai listana, ja sinä päätät.
 
-Tiedostoja ei tallenneta. Sovellus unohtaa ne, kun poistut Maksuvalvonnasta. Käyttöohjeen avaaminen ei tyhjennä niitä. Sovellus muistaa vain käsin tekemäsi päätökset, ilmoittautumisten mäppäyksen ja tarkistettuihin tapahtumiin käytettyjen maksujen tunnisteet. Päätökset poistetaan, kun merkitset tapahtuman tarkistetuksi. Katso [Tietosuoja](#tietosuoja).
+Tiedostoja ei tallenneta. Sovellus unohtaa ne, kun poistut Maksuvalvonnasta. Käyttöohjeen avaaminen ei tyhjennä niitä. Sovellus muistaa vain käsin tekemäsi päätökset, ilmoittautumisten mäppäyksen ja joidenkin käytettyjen maksujen tunnisteet (ilman nimiä). Päätökset poistetaan, kun merkitset tapahtuman tarkistetuksi. Katso [Tietosuoja](#tietosuoja).
 
 Alla on työnkulku vaihe vaiheelta.
 
@@ -635,7 +635,7 @@ Kun vahvistat:
 
 - tapahtuman tilaksi tulee Tarkistettu, ja se näkyy myös Vakioviitteissä ja tallennettujen linkkien listassa
 - tapahtuman kaikki päätökset poistetaan, myös hylkäykset ja huomautukset, jotta henkilötietoja ei jää koneelle
-- tapahtuma siirtyy ryhmään Tarkistetut, eikä sitä voi enää valita uuden maksulinkin kohteeksi.
+- tapahtuma siirtyy ryhmään Tarkistetut, eikä se ole enää Maksulinkkien kohdelistalla. Jos tarvitset sille vielä linkin, valitse Vakioviitteissä **Tee maksulinkki**.
 
 **Mitä sovellus muistaa tarkistuksen jälkeen:**
 
@@ -1171,7 +1171,7 @@ Kirjanpito-työkalu käyttää raportista vain summia, päivämääriä, rivityy
 - teeman (järjestelmän mukaan, vaalea tai tumma)
 - vakioviitteet, tapahtumat ja tallennetut maksulinkit
 - **Maksuvalvonnan päätökset:** jokaisesta käsin tekemästäsi päätöksestä maksun tunniste, ilmoittautuneen tunniste (sähköposti, Formsin vastausnumero tai nimi), päätöksen tyyppi ja kirjoittamasi huomautus. Nämä ovat henkilötietoja.
-- **Käytettyjen maksujen tunnisteet** tarkistetuista tapahtumista. Niissä ei ole nimiä (ks. [vaihe 8](#8-merkitse-tapahtuma-tarkistetuksi)).
+- **Joidenkin käytettyjen maksujen tunnisteet** tarkistetuista tapahtumista. Niissä ei ole nimiä (ks. [vaihe 8](#8-merkitse-tapahtuma-tarkistetuksi)).
 - **Maksuvalvonnan mäppäykset tapahtumittain:** sarakkeiden otsikot, roolit sekä ne hintaluokkien vastaukset, joille on annettu summa, summineen.
 
 **Missä tiedot ovat:** teemaa lukuun ottamatta kaikki on yhdessä tiedostossa, tietokannassa `kirstunvartija.db`. Se on tässä kansiossa:
@@ -1228,12 +1228,19 @@ Versiosta 2.0.0 alkaen tiedot ovat tietokannassa. Kun avaat uuden version ensimm
 
 **Älä käytä vanhaa versiota päivityksen jälkeen.** Siinä tekemäsi muutokset eivät siirry uuteen versioon, koska siirto tehdään vain kerran.
 
-**Jos samalla vakioviitteellä oli kahden vuoden linkit,** ne ovat nyt yhdessä tapahtumassa, koska sovellus ei arvaa, mikä linkki kuuluu mihinkin vuoteen. Voit antaa asian olla, jos molemmat vuodet on jo tarkistettu. Muuten tee niistä kaksi tapahtumaa:
+**Jos samalla vakioviitteellä oli kahden vuoden linkit,** ne ovat nyt yhdessä tapahtumassa, koska sovellus ei arvaa, mikä linkki kuuluu mihinkin vuoteen. Voit antaa asian olla, jos molemmat vuodet on jo tarkistettu. Muuten tee niistä kaksi tapahtumaa.
 
-1. Valitse Vakioviitteissä tapahtuman kohdalta **Muokkaa** ja anna sille uudemman vuoden nimi, aloituspäivä ja eräpäivä. Jos tarkistus on kesken, sen päätökset jäävät tähän tapahtumaan.
-2. Valitse vakioviitteen kohdalta **Uusi tapahtuma** ja anna vanhemman vuoden nimi ja päivät.
-3. Siirrä vanhemman vuoden linkit yksi kerrallaan Maksulinkeissä: valitse linkin riviltä **Avaa lomakkeelle**, vaihda **Maksun kohde** vanhempaan tapahtumaan ja valitse **Tallenna**. Poista sitten sama linkki uudemman vuoden tapahtumasta. Sen tunnistat listan aloituspäivästä ja eräpäivästä. Jo lähetetyt linkit toimivat ennallaan.
-4. Jos vanhempi vuosi on jo tarkistettu, valitse Maksuvalvonnassa sen kohdalla **Sulje tarkistamatta**.
+> Tallennetut päätökset jäävät nykyiseen tapahtumaan. Jos ne ovat väärältä vuodelta, sovellus voi näyttää maksaneeksi ihmisen, joka ei ole maksanut tämän vuoden lippua. Tee siksi vaihe 1 aina ensin.
+
+1. Valitse Maksuvalvonnassa tapahtuman kohdalta **Sulje tarkistamatta**. Kysymyksessä lukee, montako tallennettua päätöstä tapahtumalla on.
+   - **0 kpl:** valitse **Peruuta**. Nykyisestä tapahtumasta tulee vanhempi vuosi.
+   - **Kaikki päätökset ovat varmasti samalta vuodelta:** valitse **Peruuta**. Nykyisestä tapahtumasta tulee se vuosi.
+   - **Päätöksiä on molemmilta vuosilta, tai et ole varma:** valitse **OK** ja avaa tapahtuma heti takaisin: **Tarkistetut → Avaa uudelleen**, ja jos sovellus kysyy vahvistusta, **OK**. Päätökset on nyt poistettu, ja teet ne myöhemmin uudelleen. Jos et avaa tapahtumaa, sovellus pitää päätettyjä maksuja käytettyinä eikä ehdota niitä toiselle vuodelle. Nykyisestä tapahtumasta tulee vanhempi vuosi.
+2. Valitse Vakioviitteissä tapahtuman kohdalta **Muokkaa** ja anna sille vaiheessa 1 valitun vuoden nimi, aloituspäivä ja eräpäivä.
+3. Valitse vakioviitteen kohdalta **Uusi tapahtuma** ja anna toisen vuoden nimi ja päivät.
+4. Siirrä toisen vuoden linkit Maksulinkeissä yksi kerrallaan. Kaikissa näkyvät nyt nykyisen tapahtuman nimi ja päivät, joten tunnista linkit summasta tai nimen alla olevasta vanhasta nimestä. Valitse **Avaa lomakkeelle**, vaihda **Maksun kohde** uuteen tapahtumaan ja valitse **Tallenna**. Poista sitten alkuperäinen rivi, jolla on yhä nykyisen tapahtuman päivät. Jos sama linkki oli käytössä molempina vuosina ja se on listalla vain kerran, älä poista sitä: kumpikin tapahtuma tarvitsee linkin jokaiselle hinnalleen. Jo lähetetyt linkit toimivat ennallaan.
+5. Jos toinen vuosista on jo tarkistettu, valitse Maksuvalvonnassa sen kohdalla **Sulje tarkistamatta**.
+6. Myös ilmoittautumisten mäppäys ja hintaluokkien summat jäävät nykyiseen tapahtumaan. Kun tarkistat sen, katso ensin, että ne ovat oikein ([vaihe 4](#4-mäppää-ilmoittautumisten-sarakkeet)).
 
 ### Sovellus ei aukea macOS:llä
 
@@ -1323,7 +1330,7 @@ Asetukset, vakioviitteet, tapahtumat ja linkit ovat vain sillä koneella ja sill
 
 - **Vaihdoit konetta:** vie tiedot vanhalla koneella ja tuo ne uudella (ks. [Tietojen vienti ja tuonti](#tietojen-vienti-ja-tuonti)).
 - **Poistit tapahtuman:** myös sen linkit poistettiin. Ne saa takaisin vain varmuuskopiosta tai tiedostosta, jonka olet aiemmin vienyt painikkeella Vie tiedot. Jo lähetetyt linkit toimivat yhä.
-- **Et löydä tapahtumaa Maksulinkkien listalta:** se on voitu merkitä tarkistetuksi, tai sen vakioviite on arkistoitu. Katso Vakioviitteistä.
+- **Et löydä tapahtumaa Maksulinkkien listalta:** se on voitu merkitä tarkistetuksi, tai sen vakioviite on arkistoitu. Etsi se Vakioviitteistä ja valitse **Tee maksulinkki**.
 - **Sovellus kertoo, että tietokantaa ei löydy:** toimi seuraavan kohdan mukaan.
 
 Jos tiedosto katoaa, sovellus ei aloita huomaamatta tyhjästä, vaan kertoo siitä käynnistyessään.
@@ -1344,8 +1351,8 @@ Etsi ensin varmuuskopio. **Kahta viimeistä valintaa ei voi perua sovelluksessa:
 
 **”Tietokantaa ei voitu avata.”, eikä uudelleen yrittäminen tai koneen käynnistäminen auta.** Tiedosto voi olla vioittunut.
 
-1. Sulje sovellus.
-2. Avaa kansio, jonka polku näkyy sivulla, ja anna tiedostolle `kirstunvartija.db` toinen nimi, esimerkiksi `kirstunvartija-rikki.db`. Älä poista sitä. Jos kansiossa on myös tiedosto `kirstunvartija.db-journal`, siirrä se pois kansiosta.
+1. Kirjoita muistiin sivulla kohdassa Tiedosto näkyvä polku. Sen loppuosa `kirstunvartija.db` on tiedoston nimi, ja alkuosa on kansio. Sulje sitten sovellus.
+2. Avaa kansio ja anna tiedostolle `kirstunvartija.db` toinen nimi, esimerkiksi `kirstunvartija-rikki.db`. Älä poista sitä. Jos kansiossa on myös tiedosto `kirstunvartija.db-journal`, siirrä se pois kansiosta.
 3. Jos sinulla on varmuuskopio, kopioi se samaan kansioon nimellä `kirstunvartija.db`.
 4. Avaa sovellus. Jos sinulla ei ollut varmuuskopiota, sovellus kertoo, että tietokantaa ei löydy. Valitse silloin jokin yllä olevista vaihtoehdoista. Tuo sen jälkeen tiedot, jos olet aiemmin vienyt ne tiedostoon.
 
@@ -1362,12 +1369,16 @@ Kansion saat auki näin:
 **Näin otat kopion:**
 
 1. Sulje sovellus.
-2. Kopioi tiedosto `kirstunvartija.db` turvalliseen paikkaan. Kopiossa voi olla nimiä.
+2. Jos kansiossa on tiedosto `kirstunvartija.db-journal`, sovellus on sulkeutunut kesken tallennuksen. Avaa sovellus kerran ja sulje se. Tiedosto häviää.
+3. Kopioi tiedosto `kirstunvartija.db` turvalliseen paikkaan. Kopiossa voi olla nimiä.
 
 **Näin palautat kopion:**
 
 1. **Sulje sovellus ensin.** Se pitää tiedostoa varattuna, kun se on auki, eikä Windows anna silloin korvata tiedostoa.
-2. Kopioi varmuuskopio kansioon nimellä `kirstunvartija.db`. Se korvaa nykyiset tiedot. Jos kansiossa on tiedosto `kirstunvartija.db-journal`, siirrä se ensin pois.
-3. Avaa sovellus.
+2. Siirrä nykyinen `kirstunvartija.db` toiseen kansioon tai anna sille toinen nimi. Jos kansiossa on myös `kirstunvartija.db-journal`, siirrä se samalla pois. Näin saat nykyiset tiedot takaisin, jos kopio onkin väärä.
+3. Kopioi varmuuskopio kansioon nimellä `kirstunvartija.db`.
+4. Avaa sovellus ja tarkista, että tiedot ovat oikein. Poista sitten siirtämäsi vanha tiedosto, koska siinäkin voi olla nimiä.
+
+**Jos sovellus ei käynnisty,** tätä ohjetta ei voi avata virhesivulta. Sivulla itsellään lukee, mikä on vikana, ja yleensä myös tietokannan polku (Tiedosto) ja syy (Syy). Jos tietokantaa ei löydy, sivulla on myös lyhyt ohje varmuuskopion palauttamiseen. Kirjoita polku muistiin, ennen kuin suljet sovelluksen.
 
 **Näin siirrät kaiken toiselle koneelle:** asenna uudelle koneelle sama tai uudempi versio, avaa se kerran ja sulje se. Palauta sitten kopio uudelle koneelle samalla tavalla. Jos päätöksiä ei ole kesken, helpompi tapa on **Vie tiedot** ja **Tuo tiedot**.

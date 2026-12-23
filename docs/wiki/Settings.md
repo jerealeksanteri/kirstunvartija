@@ -75,7 +75,7 @@ The two check boxes have no rules. The `paiva` group is optional; without it the
 Two consequences for maintainers:
 
 - **Changing a default in the code does not change anyone's stored settings.** Stored values win over defaults. After a format change, users must edit the field or press "Palauta oletukset" and save. Say so in the release notes and the guide.
-- **Stored settings that no longer validate** (for example a pattern edited by hand into something invalid) make `loadSettings` return `null`, and the app opens the first-launch setup. This cannot happen through the form, which validates before saving.
+- **Stored settings that no longer validate stop the app from starting.** `loadSettings` in [`services/db/read.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/db/read.ts) throws, and the user sees `Tietokantaa ei voitu avata.` It returns `null` only when there is no settings row, and only then does the app open the first-launch setup. The form validates before saving, so this cannot come from the form, but it can come from a new version: **if you make the validation stricter, add a migration** that makes the stored settings valid ([the schema](Architecture.md#the-schema)).
 
 ## The Maksuvalvonta section
 

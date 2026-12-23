@@ -207,7 +207,7 @@ In a browser there is no database. [`preview.ts`](https://github.com/jerealeksan
 | `#/ohje` | User guide | `help-view` |
 | `#/ohje/<heading-slug>` | User guide, scrolled to that heading | `help-view` |
 
-Without stored settings (first launch, or stored settings that no longer validate), every route shows the settings view in setup mode, and the top bar hides the Settings and guide links. Saving the settings goes to `#/`. When the data could not be opened, no route is shown at all, only `start-view`.
+Without stored settings (first launch: the database has no settings row), every route shows the settings view in setup mode, and the top bar hides the Settings and guide links. Saving the settings goes to `#/`. When the data could not be opened, no route is shown at all, only `start-view`. Stored settings that cannot be read or no longer validate are such a failure too ([Settings](Settings.md#reading-stored-or-imported-values)).
 
 The user guide is [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md), imported with Vite's `?raw` and rendered by [`ui/help/render.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/help/render.ts) with `marked` (pinned exactly). `headingSlug` follows GitHub's anchor rule, so `[x](#heading)` works on GitHub and becomes `#/ohje/heading` in the app; `../public/ohje/x.png` becomes `ohje/x.png`; a blockquote becomes a notice box; external links open in the system browser.
 
