@@ -62,6 +62,12 @@ export function targetGroups(c: Catalogue, current: LinkTarget | null): TargetGr
 
 const eventOf = (c: Catalogue, id: string | null): EventItem | undefined => c.events.find((e) => e.id === id);
 
+/** False when the target's event or reference is gone; a link to it would break the database's foreign key. */
+function targetExists(c: Catalogue, t: LinkTarget): boolean {
+  if (t.kind === 'event') return eventOf(c, t.eventId) !== undefined;
+  return t.kind === 'none' || c.refs.some((r) => r.reference === t.reference);
+}
+
 /** What the payment instruction needs. `typed` is used only without an event. */
 export function targetFields(
   c: Catalogue,
@@ -81,6 +87,7 @@ export function saveLink<T extends Catalogue>(
   now: number,
   newId: () => string,
 ): { readonly ok: true; readonly data: T; readonly existed: boolean } | { readonly ok: false; readonly error: string } {
+  if (!targetExists(d, t)) return { ok: false, error: 'Valitse maksun kohde.' };
   // An event has its own name and due date.
   const own = t.kind === 'event' ? { label: '', due: '' } : { label: p.event, due: p.due };
   const existing = d.links.find(
@@ -113,8 +120,7 @@ export function deleteLink<T extends Catalogue>(d: T, id: string): T {
 
 /** Puts a deleted link back; null when its event or reference is gone. */
 export function restoreLink<T extends Catalogue>(d: T, l: LinkItem): T | null {
-  if (l.eventId && !eventOf(d, l.eventId)) return null;
-  if (l.reference && !d.refs.some((r) => r.reference === l.reference)) return null;
+  if (!targetExists(d, targetOf(l))) return null;
   return d.links.some((other) => other.id === l.id) ? d : { ...d, links: [...d.links, l] };
 }
 

@@ -253,6 +253,17 @@ describe('saveLink', () => {
   });
 });
 
+describe('saveLink with a target that is gone', () => {
+  it.each([
+    ['event', eventTarget('gone')],
+    ['reference', refTarget('1863')],
+  ])('refuses a missing %s and changes nothing', (_, target) => {
+    const before = structuredClone(full);
+    expect(saveLink(full, target, payment(), 10, () => 'new')).toEqual({ ok: false, error: 'Valitse maksun kohde.' });
+    expect(full).toEqual(before);
+  });
+});
+
 describe('deleting and restoring a link', () => {
   it('deleting the last link keeps the event, its decisions and mapping', () => {
     expect(deleteLink(full, 'l2')).toEqual({ ...full, links: full.links.filter((l) => l.id !== 'l2') });
