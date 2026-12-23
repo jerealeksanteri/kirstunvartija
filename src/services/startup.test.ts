@@ -510,6 +510,74 @@ describe('interrupted migration', () => {
     expect(Object.keys(data.taxman.decisions)).toEqual([data.events[0]!.id]);
   });
 
+  describe('stopped after the rows were written, and then the old data is gone', () => {
+    async function stopAndEmpty(choice?: StartChoice): Promise<AppData> {
+      mac.stop = { step: 'batch 2', when: 'after' };
+      expect(await mac.start(choice)).toMatchObject({ ok: false, failure: { kind: 'migration' } });
+      mac.stop = null;
+      for (const key of [SETTINGS, LINKS, TAXMAN]) mac.items.delete(key);
+      return mac.withFile(loadAll);
+    }
+
+    it('the rows may be the last copy: they are kept, and the report is given', async () => {
+      const report = started(await computer().start()).report;
+      const written = await stopAndEmpty();
+      expect(written.links).toHaveLength(3);
+      const r = started(await mac.start());
+      expect(r.store.data).toEqual(written);
+      expect(r.report).toEqual(report);
+      expect(await mac.meta('migration')).toBe('done');
+      expect(await mac.meta('cleanup')).toBe('done');
+      expect(mac.items.has(MARKER)).toBe(true);
+      expect(started(await mac.start()).report).toEqual(report);
+    });
+
+    it.each(['before', 'after'] as const)('stopped once more %s marking it done: still the same data', async (when) => {
+      const written = await stopAndEmpty();
+      mac.stop = { step: 'batch 1', when };
+      expect(await mac.start()).toMatchObject({ ok: false, failure: { kind: 'migration' } });
+      mac.stop = null;
+      const r = started(await mac.start());
+      expect(r.store.data).toEqual(written);
+      expect(r.report).not.toBeNull();
+    });
+
+    it('a row that cannot be read is a failure, and the file is not changed', async () => {
+      await stopAndEmpty();
+      await mac.withFile((db) => db.batch([{ sql: "UPDATE settings SET json = '{'" }]));
+      const bytes = mac.bytes();
+      expect(await mac.start()).toMatchObject({ ok: false, failure: { kind: 'failed', path: mac.file } });
+      expect(mac.bytes()).toBe(bytes);
+      expect(mac.items.has(MARKER)).toBe(false);
+    });
+
+    it('restore keeps them too, and fresh starts empty as asked', async () => {
+      await lose();
+      const written = await stopAndEmpty('restore');
+      expect(await mac.start()).toMatchObject({ ok: false, failure: { kind: 'missing' } });
+      expect(dataOf(await mac.start('restore'))).toEqual(written);
+
+      mac = computer();
+      await lose();
+      await stopAndEmpty('restore');
+      const r = started(await mac.start('fresh'));
+      expect(r.store.data).toEqual(emptyData());
+      expect(r.report).toBeNull();
+    });
+  });
+
+  it('a first launch stopped after the row batch is still a first launch', async () => {
+    mac = computer({});
+    mac.stop = { step: 'batch 2', when: 'after' };
+    expect((await mac.start()).ok).toBe(false);
+    expect(await mac.meta('migration')).toBe('pending');
+    mac.stop = null;
+    const r = started(await mac.start());
+    expect(r.store.data).toEqual(emptyData());
+    expect(r.report).toBeNull();
+    expect(await mac.meta('migration')).toBe('done');
+  });
+
   it('old text that had to be repaired does not stop the move', async () => {
     const half = '\ud83c';
     const name = `Esimerkkiyhdistys${half} ry`;

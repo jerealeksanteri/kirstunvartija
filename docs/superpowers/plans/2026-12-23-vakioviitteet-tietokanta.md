@@ -681,8 +681,8 @@ Expected: FAIL, `startup` not found.
 3. `marker`, choice `normal` and version 0 → `missing`, before the schema is created.
 4. `upgradeSchema`. If `migration` is `done`: `loadAll`, then step 8. The choice is ignored.
 5. `marker` and choice `normal` → `missing`.
-6. `raw = legacy.read()`. With old data and a choice other than `fresh`, `migrateLegacy`; otherwise `emptyData()`.
-7. One batch: `clearStatements()`, the rows, `migration = pending`. Read back with `loadAll` and compare the count of every collection, decisions included, and the settings JSON; a difference → `migration`. Then one batch: `migration = done`, `cleanup`, and `report` when something was migrated. `cleanup` is `pending` only when old data was moved, otherwise `done`: decisions that this database never moved are not removed.
+6. `raw = legacy.read()`. With old data and a choice other than `fresh`, `migrateLegacy`; otherwise `emptyData()`. Without old data, and unless the choice is `fresh`, an unfinished database that has any rows keeps them, as they may be the last copy: `loadAll` (a row that cannot be read → `failed`), then straight to the second batch of step 7 with `cleanup = pending`.
+7. One batch: `clearStatements()`, the rows, `migration = pending`, and `report` when something was migrated (it is given only from `done` on). Read back with `loadAll` and compare the count of every collection, decisions included, and the settings JSON; a difference → `migration`. Then one batch: `migration = done` and `cleanup`. `cleanup` is `pending` only when old data was moved, otherwise `done`: decisions that this database never moved are not removed.
 8. If `cleanup` is `pending`: `setMarker()`, `removeTaxman()`, `cleanup = done`. The marker comes first: with the decisions gone and no marker, a lost file would look like a first launch. If it cannot be written, nothing is removed. Otherwise only write a missing marker. An error here is swallowed; the next start continues.
 
 Any other exception → `failed` before the row batch, `migration` from it on until `done`. `detail` is the error's message; it never contains row values. `reportShown` deletes `report`.

@@ -13,6 +13,7 @@ describe('openFailure', () => {
   it.each<[string, unknown, string]>([
     ['a string', 'command db_open not found', 'command db_open not found'],
     ['an Error', new Error('no bridge'), 'no bridge'],
+    ["the engine's own error, whose message can quote a value", new SyntaxError('"Testi Asiakas" is not valid JSON'), 'SyntaxError'],
     ['an unknown kind', { kind: 'other', detail: 'why' }, 'why'],
     ['an incomplete object', { kind: 'missing' }, 'unknown error'],
     ['nothing', undefined, 'unknown error'],
@@ -49,5 +50,15 @@ describe('openTauriDb', () => {
     invoke.mockRejectedValue('disk I/O error');
     await expect(r.db.select('SELECT 1')).rejects.toEqual(new Error('disk I/O error'));
     await expect(r.db.batch([])).rejects.toEqual(new Error('disk I/O error'));
+  });
+
+  it('a real error is passed on unchanged, so that its name is known when it is shown', async () => {
+    invoke.mockResolvedValueOnce('/x.db');
+    const r = await openTauriDb(false);
+    if (!r.ok) throw new Error(r.detail);
+    const error = new TypeError('Testi Asiakas');
+    invoke.mockRejectedValue(error);
+    await expect(r.db.select('SELECT 1')).rejects.toBe(error);
+    await expect(r.db.batch([])).rejects.toBe(error);
   });
 });

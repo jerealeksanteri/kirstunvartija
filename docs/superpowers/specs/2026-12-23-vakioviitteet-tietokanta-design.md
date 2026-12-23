@@ -195,6 +195,7 @@ Siirto tehdään työpöytäsovelluksessa käynnistyksessä. Periaate: siirtoa y
 |---|---|---|
 | uusi tai siirto kesken | on | tyhjennetään keskeneräinen ja siirretään |
 | uusi | ei | ensimmäinen käynnistys, siirto merkitään valmiiksi |
+| siirto kesken, rivit kirjoitettu | ei | viimeistellään siirto kirjoitetuilla riveillä |
 | puuttuu, mutta `mph-database-v1` on | – | avausvirhe (ks. kohta 5) |
 | siirto valmis | – | luetaan tietokanta ja viimeistellään siivous, jos se jäi kesken |
 

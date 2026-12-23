@@ -11,6 +11,7 @@ import type { OpenResult } from './db/tauri';
 import type { Db } from './db/types';
 import { clearStatements, diffStatements, metaStatement } from './db/write';
 import type { LegacyStorage } from './legacy';
+import { reason } from './reason';
 import { createStore, type AppStore } from './store';
 
 /** `restore` and `fresh` are the treasurer's answers to a missing database. */
@@ -42,12 +43,6 @@ export interface StartDeps {
   newId(): string;
 }
 
-/** Our own messages and SQLite's are plain Errors. The engine's own errors can quote the value they failed on. */
-function reason(error: unknown): string {
-  if (!(error instanceof Error)) return 'unknown error';
-  return error.name === 'Error' ? error.message : error.name;
-}
-
 /** What must be the same after the data has been written and read back. */
 function summary(d: AppData): string {
   const decisions = Object.values(d.taxman.decisions);
@@ -65,15 +60,20 @@ function summary(d: AppData): string {
 
 /** Replaces whatever an unfinished move left behind. Only for a database that is not finished. */
 async function writeFirstData(db: Db, data: AppData, report: MigrationReport | null): Promise<void> {
-  await db.batch([...clearStatements(), ...diffStatements(emptyData(), data), metaStatement('migration', 'pending')]);
-  if (summary(await loadAll(db)) !== summary(data)) throw new Error('the data read back differs from what was written');
   await db.batch([
-    metaStatement('migration', 'done'),
-    // Only what this database has moved may be removed from the old place.
-    metaStatement('cleanup', report ? 'pending' : 'done'),
+    ...clearStatements(),
+    ...diffStatements(emptyData(), data),
+    metaStatement('migration', 'pending'),
+    // Together with the rows, so that it is there whenever they are; it is not given before the database is finished.
     ...(report ? [metaStatement('report', JSON.stringify(report))] : []),
   ]);
+  if (summary(await loadAll(db)) !== summary(data)) throw new Error('the data read back differs from what was written');
+  await markDone(db, report !== null);
 }
+
+/** Only what this database has moved may be removed from the old place. */
+const markDone = (db: Db, moved: boolean): Promise<void> =>
+  db.batch([metaStatement('migration', 'done'), metaStatement('cleanup', moved ? 'pending' : 'done')]);
 
 /** The data is safe already, so an error only leaves the rest for the next start. */
 async function finishCleanup(db: Db, legacy: LegacyStorage, marker: boolean): Promise<void> {
@@ -140,9 +140,13 @@ export async function start(deps: StartDeps, choice: StartChoice = 'normal'): Pr
     if ((await readMeta(db, 'migration')) !== 'done') {
       if (mustExist) return missing('the database was never finished');
       const raw = legacy.read();
-      const moved = choice !== 'fresh' && hasLegacy(raw) ? migrateLegacy(raw, deps.newId) : null;
+      const old = choice !== 'fresh' && hasLegacy(raw);
+      // An unfinished move whose old data is gone: its rows were written all at once, and may be the last copy.
+      const keep = choice !== 'fresh' && !old && summary(await loadAll(db)) !== summary(emptyData());
+      const moved = old ? migrateLegacy(raw, deps.newId) : null;
       phase = 'migration';
-      await writeFirstData(db, moved?.data ?? emptyData(), moved?.report ?? null);
+      if (keep) await markDone(db, true);
+      else await writeFirstData(db, moved?.data ?? emptyData(), moved?.report ?? null);
       phase = 'failed';
     }
 
