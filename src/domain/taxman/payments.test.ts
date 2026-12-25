@@ -81,6 +81,14 @@ describe('MobilePay payments', () => {
     expect(r.hasReport).toBe(true);
   });
 
+  it('counts a payment once from reports downloaded before and after 12 January 2027', () => {
+    const rows = [sale({ method: 'Mukautettu summa' }), sale({ method: 'Tuotekori', pspRef: '', balance: '20.00' })];
+    const r = read(['vanha.csv', mpCsv(rows)], ['uusi.csv', mpCsv(rows, { vipps: true })]);
+    expect(r.files.map((f) => f.error)).toEqual([null, null]);
+    expect(r.payments).toHaveLength(2);
+    expect(r.duplicates).toBe(2);
+  });
+
   it('ignores fees, payouts, top-ups, credit notes and corrections', () => {
     const rows = ledger('12345', [{ date: '2026-03-10', sales: [{ cents: 1000 }], extra: [
       { type: 'Laskutettu saldon korotus', cents: 500 }, { type: 'Hyvityslasku', cents: -100 }, { type: 'Korjaus', cents: 50 },

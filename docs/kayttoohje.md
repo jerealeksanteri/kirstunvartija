@@ -170,7 +170,7 @@ Kirjoita jokainen nimi täsmälleen niin kuin se on tiedostossa. Apuna voit käy
 | Maksuvalvonta: asiakkaan nimi | `Asiakkaan nimi` | `Customer name` |
 | Maksuvalvonta: maksun tunniste | `PSP-viite` | `PSP reference` |
 
-**Vertaa nimiä aina omaan tiedostoosi.** Taulukon englanninkieliset nimet ovat MobilePayn omasta ohjeesta (`developer.vippsmobilepay.com`, sivu *Settlements*). Niitä ei ole tarkistettu oikeasta raportista. Nimi `MSN/Vipps number` on päätelty samasta ohjeesta. Jos tiedostossa on eri nimi kuin taulukossa, käytä tiedoston nimeä.
+**Vertaa nimiä aina omaan tiedostoosi.** Taulukon englanninkieliset nimet ovat MobilePayn omasta ohjeesta (`developer.vippsmobilepay.com`, sivu *Settlements*). Niitä ei ole tarkistettu oikeasta raportista. Lyhytnumeron sarakkeella on kaksi nimeä, koska MobilePay vaihtaa nimen 12.1.2027. Sovellus tunnistaa molemmat, joten kirjoita asetuksiin kumpi tahansa saman kielen nimistä. Jos tiedostossa on eri nimi kuin taulukossa, käytä tiedoston nimeä.
 
 **Henkilökohtaiset tiedot** on MobilePayn latauksessa englanniksi *Personal information*. Valitse se aina.
 
@@ -1091,7 +1091,7 @@ Nämä eivät estä latausta.
 |---|---|---|
 | ”Tositerivejä ei voi ladata – katso syy yhteenvedosta.” | Lataus on estetty. | Lue syy yhteenvedon punaisesta laatikosta. |
 | ”Ei voi ladata – katso syy yhteenvedosta.” (liitteen painike) | Lataus on estetty. | Sama kuin yllä. |
-| ”Raportit ovat eri muodossa. Lataa myyntipaikan raportti yhtenä tiedostona, niin liite voidaan muodostaa.” | Myyntipaikan rivit ovat kahdessa raportissa, joiden sarakkeet eroavat. Liitettä ei voi koota niistä. | Lataa myyntipaikan raportti yhtenä tiedostona koko aikaväliltä ja poista vanhat. |
+| ”Raportit ovat eri muodossa. Lataa myyntipaikan raportti yhtenä tiedostona, niin liite voidaan muodostaa.” | Myyntipaikan rivit ovat kahdessa raportissa, joiden sarakkeet eroavat. Näin käy myös, jos toinen raportti on ladattu ennen 12.1.2027 ja toinen sen jälkeen. Liitettä ei voi koota niistä. | Lataa myyntipaikan raportti yhtenä tiedostona koko aikaväliltä ja poista vanhat. |
 | ”Liite sisältää maksajien nimiä – säilytä se kirjanpidon liitteenä.” | Liite sisältää henkilötietoja. | Säilytä liite vain kirjanpidossa. Älä jaa sitä muualle. |
 | ”Tiedostoa ei voitu tallentaa. Yritä uudelleen.” | Puhdistetun tiliotteen tallennus epäonnistui. | Yritä uudelleen ja valitse toinen tallennuspaikka. |
 | ”Liitettä ei voitu tallentaa.” | Liitteen tallennus epäonnistui. | Yritä uudelleen ja valitse toinen tallennuspaikka. |
@@ -1530,7 +1530,7 @@ Jos MobilePay tai OP muuttaa tiedostonsa sarakkeita, tiedostolista näyttää �
 3. Tallenna asetukset ja pudota tiedosto uudelleen.
 4. Korjaus tulee seuraajalle samassa tiedostossa kuin muut tiedot (ks. [Tietojen vienti ja tuonti](#tietojen-vienti-ja-tuonti)).
 
-**Tiedossa oleva muutos 12.1.2027:** Vipps MobilePay vaihtaa raporttien sarakkeen `MSN/MobilePay-lyhytnumero` nimeksi `MSN/Vipps-numero`. Kun raportti näkyy sen jälkeen ”Tuntemattomana tiedostona”, avaa Asetukset → Kirjanpito → MobilePayn raportti ja kirjoita kohtaan Lyhytnumero `MSN/Vipps-numero`. Vanhan nimen raportit (ennen 12.1.2027 ladatut) toimivat sen jälkeen vain, jos vaihdat nimen takaisin, joten lataa joulukuun ja tammikuun raportit samalla kertaa uudessa muodossa. Samalla raporttien sähköpostit alkavat tulla osoitteesta noreply@vipps.no.
+**Tiedossa oleva muutos 12.1.2027:** Vipps MobilePay vaihtaa raporttien sarakkeen `MSN/MobilePay-lyhytnumero` nimeksi `MSN/Vipps-numero`. Sovellus tunnistaa molemmat nimet versiosta 2.2.1 alkaen, joten sinun ei tarvitse muuttaa asetuksia. Voit käyttää ennen muutosta ja sen jälkeen ladattuja raportteja myös yhtä aikaa. Jos saman myyntipaikan rivit tulevat sekä vanhasta että uudesta raportista, tositteen liitettä ei voi muodostaa. Lataa silloin myyntipaikan raportti uudelleen yhtenä tiedostona ja poista vanhat raportit listalta. Muutoksen yhteydessä raporttien sähköpostit alkavat tulla osoitteesta noreply@vipps.no.
 
 Jos sarakkeita on poistunut tai muoto on muuttunut muuten, älä yritä korjata sitä asetuksilla. Tee kuukausi [käsin](#kirjanpito-käsin) ja kerro muutoksesta [Issues-sivulla](https://github.com/jerealeksanteri/kirstunvartija/issues).
 

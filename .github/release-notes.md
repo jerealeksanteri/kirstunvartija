@@ -1,5 +1,10 @@
 Viisi työkalua: Maksulinkit (maksulinkit, QR-koodit ja maksuohjeet), Vakioviitteet (kirjanpidon vakioviitteet ja niiden tapahtumat), Kirjanpito (OP-tiliote ja MobilePay-raportit Kitsas-tuontia varten), Maksuvalvonta (tapahtuman ilmoittautuneiden maksujen tarkistus) ja Perintä (lista ihmisistä, joiden maksua odotat).
 
+## Päivitys versioon 2.2.1
+
+- **Päivitä ennen 12.1.2027.** MobilePay vaihtaa silloin raporttien sarakkeen `MSN/MobilePay-lyhytnumero` nimeksi `MSN/Vipps-numero`. Sovellus tunnistaa nyt molemmat nimet, eikä sinun tarvitse muuttaa asetuksia. Myös ennen muutosta ladatut raportit toimivat, ja voit käyttää vanhoja ja uusia raportteja yhtä aikaa. Tositteen liitettä ei kuitenkaan voi muodostaa, jos saman myyntipaikan rivit tulevat sekä vanhasta että uudesta raportista.
+- **Kirjanpito kertoo, jos raportin rivityypit puuttuvat asetuksista.** Näin voi käydä esimerkiksi, kun lataat raportin englanniksi.
+
 ## Päivitys versioon 2.2.0
 
 - **Sovelluksen saa nyt myös englanniksi.** Valitse kieli yläpalkista: **FI** on suomi ja **EN** englanti. Sovellus pysyy suomeksi, kunnes vaihdat kielen itse.
@@ -52,6 +57,8 @@ Kaikki tiedot tallentuvat vain omalle koneellesi.
 ## In English
 
 Kirstunvartija is an app for the treasurer of a Finnish association. It makes MobilePay payment links, checks who has paid, and turns the bank statement and the MobilePay reports into material for your bookkeeping.
+
+**New in version 2.2.1:** MobilePay renames a report column on 12 January 2027. This version recognises both names, so update before that day. You do not need to change the settings. Old and new reports work together, but the voucher attachment cannot be made if the rows of one sales point come from both. Bookkeeping now also tells you if the row types of a report are missing from the settings.
 
 **New in version 2.2.0:** the app and its user guide are now also in English. If the app opens in Finnish, choose **EN** in the top bar. The tools are called Payment links, Standard references, Bookkeeping, Payment tracking and Collection. Your data does not change, and neither do the messages you send to payers. If you download MobilePay reports in English, type the names of their columns and row types in the settings (see [Files in English](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/user-guide.md#files-in-english)).
 

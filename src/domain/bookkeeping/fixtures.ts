@@ -12,8 +12,8 @@ export interface OpRow {
 
 /**
  * Key, Finnish name and English name. The English names are from the spec's table, but for these, which are invented:
- * Country, Payment solution, Time, Fee, Net amount, Currency, Customer phone number, Category, Payout number and
- * Payout account.
+ * Country, Time, Fee, Net amount, Currency, Customer phone number, Category, Payout number and Payout account.
+ * Payment solution is from Vipps MobilePay's notice of the January 2027 change.
  */
 const MP_COLUMNS = [
   ['salesPointName', 'Myyntipaikka', 'Sales unit'],
@@ -125,19 +125,26 @@ const ENGLISH_TYPES: ReadonlyMap<string, string> = new Map(
   (Object.keys(DEFAULT_BOOKKEEPING.types) as (keyof MpTypes)[]).map((k) => [DEFAULT_BOOKKEEPING.types[k], ENGLISH_BOOKKEEPING.types[k]]),
 );
 
+/** The short number column in reports downloaded from 12 January 2027 on: Finnish and English name. */
+const VIPPS_NUMBER = ['MSN/Vipps-numero', 'MSN/Vipps number'] as const;
+
 /**
  * A MobilePay report: 21 `,`-separated columns, RFC 4180 quoting where needed. `english` writes the header and the
- * known row types in English; the rows are given in Finnish either way. `omit` names columns as they are written.
+ * known row types in English; the rows are given in Finnish either way. `vipps` writes the report as it is downloaded
+ * from 12 January 2027 on: the new name of the short number column, and the new value in the payment solution.
+ * `omit` names columns as they are written.
  */
 export function mpCsv(
   rows: MpRow[],
-  opts: { bom?: boolean; newestFirst?: boolean; quoteAll?: boolean; omit?: string[]; english?: true } = {},
+  opts: { bom?: boolean; newestFirst?: boolean; quoteAll?: boolean; omit?: string[]; english?: true; vipps?: true } = {},
 ): Uint8Array {
-  const columns = MP_COLUMNS.map(([key, finnish, english]) => [key, opts.english ? english : finnish] as const).filter(
-    ([, name]) => !opts.omit?.includes(name),
-  );
+  const columns = MP_COLUMNS.map(([key, ...names]) => {
+    const [finnish, english] = opts.vipps && key === 'shortNumber' ? VIPPS_NUMBER : names;
+    return [key, opts.english ? english : finnish] as const;
+  }).filter(([, name]) => !opts.omit?.includes(name));
   const cell = (r: MpRow, key: keyof MpRow) => {
     const value = r[key] ?? '';
+    if (opts.vipps && key === 'method' && value) return opts.english ? 'Vipps number' : 'Vipps-numero';
     return opts.english && key === 'type' ? (ENGLISH_TYPES.get(value) ?? value) : value;
   };
   const ordered = opts.newestFirst ? [...rows].reverse() : rows;

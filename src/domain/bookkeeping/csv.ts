@@ -110,18 +110,22 @@ export type ColumnMatch<K extends string> =
 
 const normalise = (s: string) => s.replace(/^﻿/, '').trim().toLowerCase();
 
-/** Finds each wanted column by header name (trimmed, case-insensitive, BOM ignored). */
+/**
+ * Finds each wanted column by header name (trimmed, case-insensitive, BOM ignored). Of several accepted names the
+ * first that the header has is used; a missing column is listed by its first name.
+ */
 export function matchColumns<K extends string>(
   header: readonly string[],
-  wanted: Readonly<Record<K, string>>,
+  wanted: Readonly<Record<K, string | readonly string[]>>,
 ): ColumnMatch<K> {
   const names = header.map(normalise);
   const index = {} as Record<K, number>;
   const missing: string[] = [];
   for (const key of Object.keys(wanted) as K[]) {
-    const i = names.indexOf(normalise(wanted[key]));
-    if (i < 0) missing.push(wanted[key]);
-    else index[key] = i;
+    const accepted: readonly string[] = [wanted[key]].flat();
+    const found = accepted.map((name) => names.indexOf(normalise(name))).find((i) => i >= 0);
+    if (found === undefined) missing.push(accepted[0]!);
+    else index[key] = found;
   }
   return missing.length > 0 ? { ok: false, missing } : { ok: true, index };
 }
