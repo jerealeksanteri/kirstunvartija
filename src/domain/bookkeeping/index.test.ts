@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { texts } from '../../texts';
 import type { SalesPoint } from '../settings';
 import { readCsv } from './csv';
 import { ledger, mobilePayRef, mpCsv, opCsv, type LedgerDay, type MpRow, type OpRow } from './fixtures';
@@ -210,6 +211,9 @@ describe('runBookkeeping', () => {
     expect(r.counts).toEqual(whole.counts);
     expect(r.current).toEqual(whole.current);
     expect(r.voucherNetCents).toBe(whole.voucherNetCents);
+    // The settlement has rows from both files, whose headers differ, so only the voucher attachment is not made.
+    expect(whole.attachments!.map((a) => a.ok)).toEqual([true]);
+    expect(r.attachments).toEqual([{ ok: false, salesPoint: '12345', error: texts.bookkeeping.errors.attachmentFormat }]);
   });
 
   it('marks a second statement as not used', () => {

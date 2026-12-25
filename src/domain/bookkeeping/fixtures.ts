@@ -12,8 +12,8 @@ export interface OpRow {
 
 /**
  * Key, Finnish name and English name. The English names are from the spec's table, but for these, which are invented:
- * Country, Payment solution, Time, Fee, Net amount, Currency, Customer phone number, Category, Payout number and
- * Payout account.
+ * Country, Time, Fee, Net amount, Currency, Customer phone number, Category, Payout number and Payout account.
+ * Payment solution is from Vipps MobilePay's notice of the January 2027 change.
  */
 const MP_COLUMNS = [
   ['salesPointName', 'Myyntipaikka', 'Sales unit'],

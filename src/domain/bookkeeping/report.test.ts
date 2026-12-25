@@ -174,10 +174,20 @@ describe('parseReport', () => {
       expect(parseReport('r.csv', readCsv(mpCsv(base(), { vipps: true })), own)).toMatchObject({ ok: false });
     });
 
-    it('gives a row the same key in both downloads, though its payment solution is renamed too', () => {
-      const rows = base().map((r) => ({ ...r, ...(r.method ? { method: 'Tuotekori' } : {}) }));
-      const old = rowsOf(parse(rows));
-      const renamed = rowsOf(parse(rows, { vipps: true }));
+    it('lists the column by the name in the settings when a report has neither', () => {
+      const omitted = readCsv(mpCsv(base(), { omit: [OLD.fi] }));
+      for (const name of [OLD.fi, NEW.fi]) {
+        expect(parseReport('r.csv', omitted, withName(S, name))).toEqual({ ok: false, error: `Raportista puuttuu sarake: ${name}.` });
+      }
+    });
+
+    it.each([
+      ['Finnish', S, 'Tuotekori', {}],
+      ['English', ENGLISH_BOOKKEEPING, 'Shopping basket', { english: true as const }],
+    ])('gives a row the same key in both downloads, though its payment solution is renamed too: %s', (_, settings, method, opts) => {
+      const rows = base().map((r) => ({ ...r, ...(r.method ? { method } : {}) }));
+      const old = rowsOf(parseReport('r.csv', readCsv(mpCsv(rows, opts)), settings));
+      const renamed = rowsOf(parseReport('r.csv', readCsv(mpCsv(rows, { ...opts, vipps: true })), settings));
       expect(renamed.map((r) => r.key)).toEqual(old.map((r) => r.key));
       expect(new Set(old.map((r) => r.key)).size).toBe(rows.length);
     });
