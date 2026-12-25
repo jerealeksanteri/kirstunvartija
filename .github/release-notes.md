@@ -1,5 +1,10 @@
 Viisi työkalua: Maksulinkit (maksulinkit, QR-koodit ja maksuohjeet), Vakioviitteet (kirjanpidon vakioviitteet ja niiden tapahtumat), Kirjanpito (OP-tiliote ja MobilePay-raportit Kitsas-tuontia varten), Maksuvalvonta (tapahtuman ilmoittautuneiden maksujen tarkistus) ja Perintä (lista ihmisistä, joiden maksua odotat).
 
+## Päivitys versioon 2.2.2
+
+- **Maksuvalvonta hyväksyy hintaluokan summaksi 0 €.** Jos tyhjä vastaus tarkoittaa, ettei siitä makseta, kirjoita sen summaksi 0.
+- **Kirjanpidon Tulosta toimii myös Macissa.** Aiemmin painike ei tehnyt siellä mitään.
+
 ## Päivitys versioon 2.2.1
 
 - **Päivitä ennen 12.1.2027.** MobilePay vaihtaa silloin raporttien sarakkeen `MSN/MobilePay-lyhytnumero` nimeksi `MSN/Vipps-numero`. Sovellus tunnistaa nyt molemmat nimet, eikä sinun tarvitse muuttaa asetuksia. Myös ennen muutosta ladatut raportit toimivat, ja voit käyttää vanhoja ja uusia raportteja yhtä aikaa. Tositteen liitettä ei kuitenkaan voi muodostaa, jos saman myyntipaikan rivit tulevat sekä vanhasta että uudesta raportista.
@@ -57,6 +62,8 @@ Kaikki tiedot tallentuvat vain omalle koneellesi.
 ## In English
 
 Kirstunvartija is an app for the treasurer of a Finnish association. It makes MobilePay payment links, checks who has paid, and turns the bank statement and the MobilePay reports into material for your bookkeeping.
+
+**New in version 2.2.2:** Payment tracking accepts 0 € as the amount of an answer, for example when a blank answer means that nothing is paid for it. **Print** in Bookkeeping now also works on a Mac, where the button did nothing before.
 
 **New in version 2.2.1:** MobilePay renames a report column on 12 January 2027. This version recognises both names, so update before that day. You do not need to change the settings. Old and new reports work together, but the voucher attachment cannot be made if the rows of one sales point come from both. Bookkeeping now also tells you if the row types of a report are missing from the settings.
 

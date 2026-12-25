@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TaxEvent } from './events';
 import {
-  changePrice, changeRole, completeMapping, confirmPrices, previewColumns, pricesComplete, suggestMapping, suggestPrices, templateFrom,
+  changePrice, changeRole, completeMapping, confirmPrices, parsePrice, previewColumns, pricesComplete, suggestMapping, suggestPrices, templateFrom,
   type FormMapping,
 } from './mapping';
 import type { MappingTemplate } from './settings';
@@ -158,6 +158,15 @@ describe('editing the prices (R21: only the button confirms)', () => {
     expect(typed.pricesConfirmed).toBe(false);
     // Typing into an option that had no suggestion leaves the suggestions as they were.
     expect(changePrice(typed, 'Lippu', 'Vieras', 1000).suggested).toEqual({ Lippu: ['Jäsen (15 €)'] });
+  });
+
+  it('a typed 0 € is an amount: the answer costs nothing', () => {
+    expect(parsePrice('0')).toEqual({ ok: true, cents: 0 });
+    expect(parsePrice('0,00 €')).toEqual({ ok: true, cents: 0 });
+    expect(parsePrice('12,50')).toEqual({ ok: true, cents: 1250 });
+    // An emptied field has no amount and no error; anything else unreadable has the error.
+    expect(parsePrice(' ')).toEqual({ ok: false, error: '' });
+    expect(parsePrice('ilmainen')).toEqual({ ok: false, error: 'Anna summa muodossa 15 tai 12,50.' });
   });
 
   it('only confirmPrices confirms, and it clears every suggestion', () => {

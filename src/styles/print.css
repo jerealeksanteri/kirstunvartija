@@ -1,3 +1,6 @@
+/* The desktop app on macOS prints with paper margins of 0, so the page needs its own. */
+@page { margin: 15mm; }
+
 /* Printing gives the summary (with QR) and the payment instructions only. */
 @media print {
   :root { color-scheme: light; }
