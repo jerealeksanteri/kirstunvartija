@@ -1,5 +1,6 @@
 /** Maps the columns of a Forms registration export to roles, with suggestions and templates. */
 import { texts } from '../../texts';
+import { parseAmount } from '../amount';
 import type { TaxEvent } from './events';
 import type { MappingTemplate, Role } from './settings';
 import type { Sheet } from './xlsx';
@@ -218,6 +219,12 @@ export function changeRole(m: FormMapping, sheet: Sheet, event: TaxEvent, header
   } else delete prices[header];
   const touchesPrice = ((m.roles[header] ?? 'ignore') === 'price') !== (role === 'price');
   return { roles, prices, suggested, pricesConfirmed: touchesPrice ? false : m.pricesConfirmed };
+}
+
+/** The amount typed for an answer, in cents. 0 € is an amount too: the answer costs nothing. An empty field is not an error. */
+export function parsePrice(raw: string): { readonly ok: true; readonly cents: number } | { readonly ok: false; readonly error: string } {
+  const parsed = parseAmount(raw, { allowZero: true });
+  return parsed.ok ? { ok: true, cents: Math.round(parsed.value * 100) } : parsed;
 }
 
 /** A typed amount is the treasurer's own value; it does not confirm the other suggestions (R21). */

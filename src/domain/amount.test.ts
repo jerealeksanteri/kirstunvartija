@@ -34,6 +34,12 @@ describe('parseAmount', () => {
   it('rejects zero', () => {
     expect(parseAmount('0')).toEqual({ ok: false, error: 'Summan pitää olla yli 0 €.' });
   });
+
+  it('accepts zero only where nothing to pay is an answer', () => {
+    for (const raw of ['0', '0,00', '0 €']) expect(parseAmount(raw, { allowZero: true })).toEqual({ ok: true, value: 0 });
+    expect(parseAmount('-5', { allowZero: true })).toEqual({ ok: false, error: 'Anna summa muodossa 15 tai 12,50.' });
+    expect(parseAmount(' ', { allowZero: true })).toEqual({ ok: false, error: '' });
+  });
 });
 
 describe('amountParam', () => {

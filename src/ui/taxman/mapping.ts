@@ -1,7 +1,6 @@
 /** The column → role editor and the registrant preview for one event's registration file. */
-import { parseAmount } from '../../domain/amount';
 import { formatCents } from '../../domain/bookkeeping/values';
-import { changePrice, changeRole, confirmPrices, previewColumns, pricesComplete, type FormMapping } from '../../domain/taxman/mapping';
+import { changePrice, changeRole, confirmPrices, parsePrice, previewColumns, pricesComplete, type FormMapping } from '../../domain/taxman/mapping';
 import { buildRegistrants, previewRegistrants } from '../../domain/taxman/registrations';
 import type { Role } from '../../domain/taxman/settings';
 import type { TaxEvent } from '../../domain/taxman/events';
@@ -97,10 +96,10 @@ function priceTable(a: MappingArgs, header: string): HTMLElement {
     const msg = el('p', { className: 'field__msg field__msg--error', text: bad?.error ?? '' });
     if (bad?.error) input.setAttribute('aria-invalid', 'true');
     input.addEventListener('change', () => {
-      const parsed = parseAmount(input.value);
+      const parsed = parsePrice(input.value);
       if (parsed.ok) {
         invalidPrices.delete(key);
-        a.onChange(changePrice(a.mapping, header, value, Math.round(parsed.value * 100)));
+        a.onChange(changePrice(a.mapping, header, value, parsed.cents));
       } else {
         if (input.value.trim() === '') invalidPrices.delete(key);
         else invalidPrices.set(key, { raw: input.value, error: parsed.error });
