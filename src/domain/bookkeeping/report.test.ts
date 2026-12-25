@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readCsv } from './csv';
-import { mpCsv, ledger, type MpRow } from './fixtures';
+import { ENGLISH_BOOKKEEPING, mpCsv, ledger, type MpRow } from './fixtures';
 import { parseReport, type ReportRow } from './report';
 import { DEFAULT_BOOKKEEPING } from './settings';
 
@@ -144,5 +144,42 @@ describe('parseReport', () => {
     const rows = rowsOf(parse(base(), { omit: ['Asiakkaan nimi', 'Asiakkaan puhelinnumero'] }));
     expect(rows[0]!.key).toContain('Kahvi');
     expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
+  });
+
+  /** Vipps MobilePay renames the column in reports downloaded from 12 January 2027 on. */
+  describe('the renamed short number column', () => {
+    const withName = (settings: typeof S, shortNumber: string) => ({ ...settings, mpColumns: { ...settings.mpColumns, shortNumber } });
+    const OLD = { fi: 'MSN/MobilePay-lyhytnumero', en: 'MSN/MobilePay number' };
+    const NEW = { fi: 'MSN/Vipps-numero', en: 'MSN/Vipps number' };
+
+    it.each([
+      ['Finnish, old name in the settings', withName(S, OLD.fi), {}],
+      ['Finnish, new name in the settings', withName(S, NEW.fi), {}],
+      ['Finnish, new name typed in lower case', withName(S, ' msn/vipps-numero '), {}],
+      ['English, old name in the settings', withName(ENGLISH_BOOKKEEPING, OLD.en), { english: true as const }],
+      ['English, new name in the settings', withName(ENGLISH_BOOKKEEPING, NEW.en), { english: true as const }],
+    ])('is read under both names: %s', (_, settings, opts) => {
+      const old = parseReport('r.csv', readCsv(mpCsv(base(), opts)), settings);
+      const renamed = parseReport('r.csv', readCsv(mpCsv(base(), { ...opts, vipps: true })), settings);
+      if (!old.ok || !renamed.ok) throw new Error('not read');
+      expect(old.value.map((r) => r.salesPoint)).toEqual(base().map(() => '12345'));
+      expect(renamed.value.map((r) => [r.salesPoint, r.type, r.amountCents, r.balanceCents, r.message])).toEqual(
+        old.value.map((r) => [r.salesPoint, r.type, r.amountCents, r.balanceCents, r.message]),
+      );
+    });
+
+    it('keeps to a name of the user\'s own', () => {
+      const own = withName(S, 'Oma numero');
+      expect(parseReport('r.csv', readCsv(mpCsv(base())), own)).toMatchObject({ ok: false });
+      expect(parseReport('r.csv', readCsv(mpCsv(base(), { vipps: true })), own)).toMatchObject({ ok: false });
+    });
+
+    it('gives a row the same key in both downloads, though its payment solution is renamed too', () => {
+      const rows = base().map((r) => ({ ...r, ...(r.method ? { method: 'Tuotekori' } : {}) }));
+      const old = rowsOf(parse(rows));
+      const renamed = rowsOf(parse(rows, { vipps: true }));
+      expect(renamed.map((r) => r.key)).toEqual(old.map((r) => r.key));
+      expect(new Set(old.map((r) => r.key)).size).toBe(rows.length);
+    });
   });
 });

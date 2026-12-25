@@ -197,7 +197,7 @@ Type each name exactly as it is in the file. This table can help you:
 | MobilePay column: customer name | `Asiakkaan nimi` | `Customer name` |
 | MobilePay column: payment ID | `PSP-viite` | `PSP reference` |
 
-**Always compare the names with your own file.** The English names in the table are from MobilePay’s own documentation (`developer.vippsmobilepay.com`, page *Settlements*). They have not been checked against a real report. The name `MSN/Vipps number` has been worked out from the same documentation. If the file has a different name from the table, use the name in the file.
+**Always compare the names with your own file.** The English names in the table are from MobilePay’s own documentation (`developer.vippsmobilepay.com`, page *Settlements*). They have not been checked against a real report. The short number column has two names, because MobilePay changes it on 12.1.2027. The app recognises both, so type either of the names in the same language in the settings. If the file has a different name from the table, use the name in the file.
 
 **The personal details** are called *Personal information* in MobilePay’s English download window and *Henkilökohtaiset tiedot* in the Finnish one. Always choose this option.
 
@@ -1131,7 +1131,7 @@ These do not prevent the download.
 |---|---|---|
 | “The voucher lines cannot be downloaded. See the reason in the summary.” | The download is blocked. | Read the reason in the red box of the summary. |
 | “Cannot be downloaded. See the reason in the summary.” (the button for the attachment) | The download is blocked. | The same as above. |
-| “The reports are in different formats. Download the sales point’s report as one file, and the attachment can be made.” | The rows of the sales point are in two reports that have different columns. The attachment cannot be put together from them. | Download the report of the sales point as one file for the whole period, and remove the old ones. |
+| “The reports are in different formats. Download the sales point’s report as one file, and the attachment can be made.” | The rows of the sales point are in two reports that have different columns. This also happens if one report was downloaded before 12.1.2027 and the other one after it. The attachment cannot be put together from them. | Download the report of the sales point as one file for the whole period, and remove the old ones. |
 | “The attachment contains payers’ names. Keep it as an attachment in the bookkeeping.” | The attachment contains personal data. | Keep the attachment only in the bookkeeping. Do not share it anywhere else. |
 | “The file could not be saved. Try again.” | Saving the cleaned statement failed. | Try again and choose another place to save it. |
 | “The attachment could not be saved.” | Saving the attachment failed. | Try again and choose another place to save it. |
@@ -1570,7 +1570,7 @@ If MobilePay or OP changes the columns of its file, the file list shows “Unkno
 3. Save the settings and drop the file again.
 4. Your successor gets the correction in the same file as the other data (see [Exporting and importing data](#exporting-and-importing-data)).
 
-**A known change on 12.1.2027:** Vipps MobilePay changes the name of the report column `MSN/MobilePay-lyhytnumero` to `MSN/Vipps-numero`. When a report is shown after that as an “Unknown file”, open Settings → Bookkeeping → MobilePay report and type `MSN/Vipps-numero` in the field Short number. If your report is in English, the new name is probably `MSN/Vipps number`, but this has not been confirmed. Type the name that is on the first line of the file (step 1 above). See also [Files in English](#files-in-english). Reports with the old name (downloaded before 12.1.2027) then work only if you change the name back, so download the December and January reports at the same time in the new format. From the same day, the emails about the reports come from the address noreply@vipps.no.
+**A known change on 12.1.2027:** Vipps MobilePay changes the name of the report column `MSN/MobilePay-lyhytnumero` to `MSN/Vipps-numero`, and in a report in English from `MSN/MobilePay number` to `MSN/Vipps number`. The app recognises both names from version 2.2.1 on, so you do not need to change the settings. You can also use reports downloaded before and after the change together. If the rows of one sales point come from both an old and a new report, the voucher attachment cannot be made. Then download the report of the sales point again as one file. From the same day, the emails about the reports come from the address noreply@vipps.no.
 
 If columns have been removed or the format has changed in some other way, do not try to correct it with the settings. Do the month [by hand](#bookkeeping-by-hand) and report the change on the [Issues page](https://github.com/jerealeksanteri/kirstunvartija/issues).
 

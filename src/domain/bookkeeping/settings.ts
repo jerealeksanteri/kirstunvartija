@@ -68,6 +68,27 @@ export const DEFAULT_BOOKKEEPING: BookkeepingSettings = {
   },
 };
 
+/* ---------------------------------------------------------- Report columns */
+
+/**
+ * Names of the short number column before and after 12 January 2027, in Finnish and in English. The day the report is
+ * downloaded decides the name, not the period that it covers.
+ */
+const SHORT_NUMBER_NAMES: readonly (readonly string[])[] = [
+  ['MSN/MobilePay-lyhytnumero', 'MSN/Vipps-numero'],
+  ['MSN/MobilePay number', 'MSN/Vipps number'],
+];
+
+/**
+ * The report's columns as `matchColumns` wants them. When the settings have either name of the short number column,
+ * both are accepted, the one in the settings first. A name of the user's own is the only one accepted.
+ */
+export function reportColumnNames(s: BookkeepingSettings): Readonly<Record<keyof MpColumns, string | readonly string[]>> {
+  const own = s.mpColumns.shortNumber;
+  const known = SHORT_NUMBER_NAMES.find((names) => names.some((n) => n.toLowerCase() === own.trim().toLowerCase()));
+  return { ...s.mpColumns, shortNumber: known ? [own, ...known] : own };
+}
+
 /* --------------------------------------------------------------- Validate */
 
 function compile(pattern: string): RegExp | null {

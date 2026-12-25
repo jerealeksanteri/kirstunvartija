@@ -63,4 +63,11 @@ describe('matchColumns', () => {
     const m = matchColumns(['Summa'], { amount: 'Summa', balance: 'Saldo' });
     expect(m).toEqual({ ok: false, missing: ['Saldo'] });
   });
+
+  it('takes the first of several accepted names that the header has', () => {
+    const wanted = { number: ['Uusi', 'Vanha'] };
+    expect(matchColumns(['vanha', 'Summa'], wanted)).toEqual({ ok: true, index: { number: 0 } });
+    expect(matchColumns(['Vanha', 'Uusi'], wanted)).toEqual({ ok: true, index: { number: 1 } });
+    expect(matchColumns(['Summa'], wanted)).toEqual({ ok: false, missing: ['Uusi'] });
+  });
 });

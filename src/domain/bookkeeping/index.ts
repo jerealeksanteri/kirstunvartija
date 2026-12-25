@@ -9,7 +9,7 @@ import { cleanedFileName, cleanStatement } from './clean';
 import { matchColumns, readCsv, type CsvTable } from './csv';
 import { reconcile, type Reconciliation } from './reconcile';
 import { parseReport, type ReportRow } from './report';
-import type { BookkeepingSettings } from './settings';
+import { reportColumnNames, type BookkeepingSettings } from './settings';
 import { buildLedgers, type Period } from './settlements';
 import { parseStatement, type Statement } from './statement';
 import { formatCents } from './values';
@@ -70,7 +70,7 @@ export interface BookkeepingRun {
 
 /** A report is recognised without `Viesti`, so `parseReport` can tell how to download it again. */
 const reportColumns = (s: BookkeepingSettings) => {
-  const { message: _message, ...others } = s.mpColumns;
+  const { message: _message, ...others } = reportColumnNames(s);
   return others;
 };
 
@@ -82,12 +82,12 @@ export function detectKind(header: readonly string[], s: BookkeepingSettings): F
 
 /** The missing columns of whichever kind matched more of its columns (the statement on a tie). */
 export function unknownError(header: readonly string[], s: BookkeepingSettings): string {
-  const missing = (wanted: Readonly<Record<string, string>>) => {
+  const missing = (wanted: Readonly<Record<string, string | readonly string[]>>) => {
     const m = matchColumns(header, wanted);
     return { matched: Object.keys(wanted).length - (m.ok ? 0 : m.missing.length), missing: m.ok ? [] : m.missing };
   };
   const op = missing(s.opColumns);
-  const mp = missing(s.mpColumns);
+  const mp = missing(reportColumnNames(s));
   const list = (mp.matched > op.matched ? mp : op).missing;
   return texts.bookkeeping.errors.unknownFile(list.join(', '));
 }

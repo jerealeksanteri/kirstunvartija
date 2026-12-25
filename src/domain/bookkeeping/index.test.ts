@@ -192,6 +192,26 @@ describe('runBookkeeping', () => {
     expect(twice.gate).toEqual({ open: true });
   });
 
+  it('joins overlapping reports downloaded before and after 12 January 2027', () => {
+    // A weekly settlement 29.12.–4.1.: the first report ends inside it, the second one starts before it.
+    const all = ledger('12345', days(21, '2026-12-22'), { payoutEvery: 7 });
+    const statement = file('tiliote-2027-01.csv', opCsv(payoutsIn('2027-01', all)));
+    const upTo = all.filter((r) => r.bookingDate! <= '2027-01-02');
+    const from = all.filter((r) => r.bookingDate! >= '2026-12-29');
+    const run = (...reports: Uint8Array[]) =>
+      runBookkeeping([statement, ...reports.map((b, i) => file(`r${i}.csv`, b))], S, SALES_POINTS);
+    const whole = resultOf(run(mpCsv(all)));
+    const mixed = run(mpCsv(upTo), mpCsv(from, { vipps: true }));
+    expect(mixed.files.map((f) => f.error)).toEqual([null, null, null]);
+    const r = resultOf(mixed);
+    expect(r.duplicates).toBe(upTo.filter((x) => x.bookingDate! >= '2026-12-29').length);
+    expect(r.duplicates).toBeGreaterThan(0);
+    expect(r.gate).toEqual({ open: true });
+    expect(r.counts).toEqual(whole.counts);
+    expect(r.current).toEqual(whole.current);
+    expect(r.voucherNetCents).toBe(whole.voucherNetCents);
+  });
+
   it('marks a second statement as not used', () => {
     const second = opCsv([{ date: '01.11.2026', amount: '+5,00', payer: 'Testi' }]);
     const run = runBookkeeping([...monthFiles(), file('tiliote-2026-11.csv', second)], S, SALES_POINTS);
@@ -243,11 +263,13 @@ describe('runBookkeeping', () => {
   });
 
   it('lists the missing columns of the kind that matched more of them', () => {
-    const almostReport = mpCsv([], { omit: ['Saldo', 'Tyyppi'] });
-    const run = runBookkeeping([file('raportti.csv', almostReport)], S, []);
-    expect(run.files[0]!.error).toBe(
-      'Tuntematon tiedosto. Odotettiin OP:n tiliotetta tai MobilePayn raporttia. Puuttuvat sarakkeet: Tyyppi, Saldo.',
-    );
+    for (const vipps of [{}, { vipps: true as const }]) {
+      const almostReport = mpCsv([], { omit: ['Saldo', 'Tyyppi'], ...vipps });
+      const run = runBookkeeping([file('raportti.csv', almostReport)], S, []);
+      expect(run.files[0]!.error).toBe(
+        'Tuntematon tiedosto. Odotettiin OP:n tiliotetta tai MobilePayn raporttia. Puuttuvat sarakkeet: Tyyppi, Saldo.',
+      );
+    }
   });
 
   it('keeps the outgoing Vipps MobilePay payment in the cleaned statement', () => {
